@@ -947,7 +947,7 @@ html.dfs-night .tk_copy:hover{background-color:#c2baa7}
 
 /* LEGAL PAGES (Privacy, Terms; Rim 27 Nov) — the "On this page" index on the right, near the page outline, after
    Cloudflare's article index in DFS style. The look is on Webflow's legal_* classes; here the placement and states.
-   Built by dfsToc (the blog's script) from the H2/H3s in [data-toc-content]; with [data-toc-rail] dfsTocRail draws one
+   Built by dfsToc (the blog's script) from the H2/H3s in [data-toc-content]; dfsTocRail draws one
    line beside the entries that curves in for an H3: dashed in the line colour, and a blue stretch at the section you're
    reading that slides along it on the site's curve. On tablets and phones the index goes and the text takes the width. */
 .legal_layout{grid-template-columns:minmax(0,1fr) minmax(0,42rem) minmax(12rem,1fr);max-width:none;column-gap:3rem}
@@ -968,6 +968,15 @@ html.dfs-night .tk_copy:hover{background-color:#c2baa7}
 .toc_rail.is-active path{stroke-width:1.5}
 @media (max-width:991px){.legal_layout{grid-template-columns:minmax(0,42rem);justify-content:center}.legal_body{grid-column:1}.legal_toc{display:none}}
 @media (prefers-reduced-motion:reduce){.toc_rail.is-active{transition:none}}
+/* Blog articles (Rim 29 Nov): the same index as the legal pages: the line instead of the old border on every entry,
+   entries in mono capitals, the label in grey. Here because the toc-* classes couldn't be reached from this chat; it can
+   move onto the classes in the Designer. The template's embed keeps the article text styles. */
+.toc-list.has-rail{position:relative}
+.toc-list.has-rail .toc-link{border-left:0;padding:.45rem 0 .45rem 1rem;color:var(--brand-colors--80-dark_gray);font-size:.6875rem;line-height:1.4;text-transform:uppercase;letter-spacing:.04em;transition:color .6s cubic-bezier(.625,.05,0,1)}
+.toc-list.has-rail .toc-link[data-toc-depth="3"]{padding-left:1.75rem}
+.toc-list.has-rail .toc-link:hover{color:var(--brand-colors--dark_gray)}
+.toc-list.has-rail .toc-link[data-toc-status="active"]{color:var(--brand-colors--blue)}
+.toc-sidebar:has(.has-rail) .toc-hero__label{color:var(--brand-colors--80-dark_gray);letter-spacing:.05em}
 /* Legal pages' opening (Rim 27 Nov): the footer's misty mountains behind the title, the opening stays put and the text
    section slides up over it like a sheet of paper. The date sits in the homepage's blue tag, with a thin blue outline. */
 .terms_conditions:has(.hero){position:sticky;top:4rem;z-index:0;min-height:28rem;display:flex;align-items:center;overflow:hidden}

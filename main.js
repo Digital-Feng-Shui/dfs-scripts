@@ -7326,7 +7326,8 @@
   // One link per H2/H3; the heading you're reading gets data-toc-status="active" (styles.css).
   // {skip} in a heading leaves it out of the list. The click scrolls through Lenis.
   // =========================================================
-  // The index line for [data-toc-rail] lists (legal pages; Rim 27 Nov, after Cloudflare's article index): one SVG path
+  // The index line on every list (legal pages, Rim 27 Nov, after Cloudflare's article index; blog articles too since
+  // 29 Nov): one SVG path
   // runs down beside the entries, straight next to each one and curving in one step for an H3 (and back out for the next
   // H2). Two copies: a dashed one in the line colour, and a blue one on top that's cut down to the active entry, so the
   // blue stretch slides along the same path (clip-path transition, styles.css). Redrawn when the list changes size.
@@ -7391,9 +7392,9 @@
       if (!levelSelector) return;
 
       const offset = parseInt(root.getAttribute('data-toc-offset')) || 50;
-      // Where a heading becomes the active entry. By default the same line a click scrolls it to (offset); the legal pages
-      // switch earlier, once a heading passes 40% of the screen (Rim 27 Nov: at 120px the index lagged behind the text).
-      const triggerAttr = root.getAttribute('data-toc-trigger') || (root.classList.contains('legal_layout') ? '40%' : '');
+      // Where a heading becomes the active entry: once it passes 40% of the screen (Rim 27 Nov: at the click line, 120px,
+      // the index lagged behind the text). data-toc-trigger sets another share of the screen ("30%").
+      const triggerAttr = root.getAttribute('data-toc-trigger') || '40%';
       const triggerPct = /^\d+(\.\d+)?%$/.test(triggerAttr) ? parseFloat(triggerAttr) : null;
       const triggerPx = () => triggerPct !== null ? window.innerHeight * triggerPct / 100 : offset;
       const marker = '{skip}';
@@ -7460,7 +7461,7 @@
       });
 
       listEl.querySelectorAll('[data-toc-link]').forEach(el => el.remove());
-      const rail = (root.hasAttribute('data-toc-rail') || root.classList.contains('legal_layout')) ? dfsTocRail(listEl, tocLinks) : null;
+      const rail = dfsTocRail(listEl, tocLinks);
 
       // Active state: the last heading that has passed the trigger line. Above the first heading the first entry stays
       // active; at the very bottom of the page the last entry lights up, even when its heading can't reach the line.

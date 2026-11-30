@@ -21,7 +21,7 @@
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(pointer: fine)').matches;
 const TUNE = new URLSearchParams(location.search).has('tune');   // /meet-tinko?tune: replay the intro, slowed down, with a clock
-// the feature layouts lab (meet/layouts.js): ?layout=rows|run|stages|scroll, and &you=1 = you press the keys
+// ?layout=rows keeps the rows on a wide screen (the story is the default there since 30 Nov; the old layouts lab is gone), and &you=1 = you press the keys
 const LAB = new URLSearchParams(location.search).get('layout');
 export const YOU = new URLSearchParams(location.search).get('you') === '1';
 
@@ -318,6 +318,10 @@ function makeTinko(host, shared) {
 /* ---------- the hero window: his first screen ---------- */
 
 const DEL = '<svg viewBox="0 0 22 18" aria-hidden="true"><path d="M7 2h13v14H7L1 9z"/><path d="M11 6l6 6M17 6l-6 6"/></svg>';
+// the cog (Apple's gearshape, redrawn: eight teeth and a hub), the cross it turns into, and the keyboard on the hotkeys strip
+const COG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M10.3 2.6h3.4l.5 2.5 1.7.7 2.1-1.4 2.4 2.4-1.4 2.1.7 1.7 2.5.5v3.4l-2.5.5-.7 1.7 1.4 2.1-2.4 2.4-2.1-1.4-1.7.7-.5 2.5h-3.4l-.5-2.5-1.7-.7-2.1 1.4-2.4-2.4 1.4-2.1-.7-1.7-2.5-.5v-3.4l2.5-.5.7-1.7-1.4-2.1 2.4-2.4 2.1 1.4 1.7-.7z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const KEYB = '<svg viewBox="0 0 26 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="24" height="16" rx="3"/><path stroke-linecap="round" d="M5 5.6h.01M8.2 5.6h.01M11.4 5.6h.01M14.6 5.6h.01M17.8 5.6h.01M21 5.6h.01M5 9h.01M8.2 9h.01M11.4 9h.01M14.6 9h.01M17.8 9h.01M21 9h.01M8 12.6h10"/></svg>';
 const MENU = '<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="1" width="9" height="1"/><rect x="0" y="4" width="9" height="1"/><rect x="0" y="7" width="9" height="1"/></svg>';
 // Day / night: the site's own pixel moon and sun (night.js), so it reads as what it does: it switches the page
 const px = rows => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${rows.map((r, y) => [...r].map((c, x) => c === 'X' ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : '').join('')).join('')}</svg>`;
@@ -327,12 +331,23 @@ const isNight = () => document.documentElement.classList.contains('dfs-night');
 const roll = t => `<span class="tkh-roll">${[...t.toUpperCase()].map(c => `<b>${c === ' ' ? '&nbsp;' : c}</b>`).join('')}</span>`;
 
 function initStage(host) {
-  host.innerHTML = `<div class="tkh"><div class="tkh-tilt"><div class="tkh-win">
+  // His window as the app has it now (Rim, 30 Nov: "its style has changed"): a strip on each side with its handle
+  // (hotkeys left, what he does right), the cog in his corner, and the cog's drawer of settings beside him
+  host.innerHTML = `<div class="tkh"><div class="tkh-tilt"><div class="tkh-pair">
+  <div class="tkh-drawer" aria-hidden="true">
+    <div class="tkh-dbar">Settings<button type="button" class="tkh-dclose" aria-label="Close">${CROSS}</button></div>
+    <div class="tkh-cell"><b>Appearance</b><div class="tkh-chips" role="group" aria-label="Appearance">
+      <button type="button" data-look="day"><span>${SUN}</span>Light</button><button type="button" data-look="night"><span>${MOON}</span>Dark</button><button type="button" data-look="system">System</button></div></div>
+    <div class="tkh-dfoot">Light, dark, or as your Mac has it</div>
+  </div>
+  <div class="tkh-win is-home">
     <div class="tkh-grain" aria-hidden="true"></div>
     <div class="tkh-lights" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="tkh-dash is-top"></div><div class="tkh-dash is-bottom"></div>
+    <button type="button" class="tkh-strip is-left" data-tkh="keys" aria-label="His hotkeys" title="His hotkeys">${KEYB}</button>
+    <button type="button" class="tkh-strip is-right" data-tkh="stages" aria-label="What he does" title="What he does">${MENU}</button>
     <div class="tkh-col">
-      <div class="tkh-tools"><span aria-hidden="true">${MENU}</span><button type="button" class="tkh-tool" data-tkh="theme"><span class="tkh-moon">${MOON}</span><span class="tkh-sun">${SUN}</span></button></div>
+      <div class="tkh-tools"><button type="button" class="tkh-tool" data-tkh="cog" aria-expanded="false" aria-label="Settings" title="Settings"><span class="tkh-cog">${COG}</span><span class="tkh-cross">${CROSS}</span></button></div>
       <div class="tkh-stage">
         <div class="tkh-tinko" role="img" aria-label="Tinko, a white pixel creature with two eyes. Click him."></div>
         <div class="tkh-screen">
@@ -342,7 +357,7 @@ function initStage(host) {
         </div>
       </div>
     </div>
-  </div></div></div>`;
+  </div></div></div></div>`;
   const win = host.querySelector('.tkh-win'), screen = host.querySelector('.tkh-screen'), btn = host.querySelector('[data-tkh="look"]');
   const tinkoEl = host.querySelector('.tkh-tinko'), shared = {};
   const tinko = makeTinko(tinkoEl, shared);
@@ -471,15 +486,28 @@ function initStage(host) {
     await hop; looking = false;
   }
   btn.addEventListener('click', look);
-  // day / night: the site's own switch (so the choice is remembered), and he blinks at the change
-  const themeBtn = host.querySelector('[data-tkh="theme"]');
-  const label = () => { const t = isNight() ? 'Switch to day mode' : 'Switch to night mode'; themeBtn.title = t; themeBtn.setAttribute('aria-label', t); };
-  label(); new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  themeBtn.addEventListener('click', () => {
-    const site = document.querySelector('.dfs-night-toggle');
-    if (site) site.click(); else if (window.dfsNight) window.dfsNight.set(!isNight()); else document.documentElement.classList.toggle('dfs-night');
-    tinko.bwoop();
+  // The cog: his settings come out beside him and he steps aside, as in the app. Appearance is the site's own day /
+  // night (Light and Dark are remembered as the nav's moon remembers them; System forgets the choice and follows the Mac)
+  const pair = host.querySelector('.tkh-pair'), cog = host.querySelector('[data-tkh="cog"]'), drawer = host.querySelector('.tkh-drawer');
+  const saved = () => { try { return localStorage.getItem('dfs-theme'); } catch (e) { return null; } };
+  const mark = () => { const m = saved() === 'night' ? 'night' : saved() === 'day' ? 'day' : 'system'; drawer.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === m)); };
+  const openDrawer = on => { pair.classList.toggle('is-drawer', on); cog.setAttribute('aria-expanded', on); cog.title = on ? 'Close' : 'Settings'; cog.setAttribute('aria-label', cog.title); drawer.setAttribute('aria-hidden', !on); drawer.inert = !on; };
+  drawer.inert = true; mark();
+  new MutationObserver(mark).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  cog.addEventListener('click', () => openDrawer(!pair.classList.contains('is-drawer')));
+  drawer.querySelector('.tkh-dclose').addEventListener('click', () => openDrawer(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && pair.classList.contains('is-drawer')) openDrawer(false); });
+  drawer.addEventListener('click', e => {
+    const b = e.target.closest('[data-look]'); if (!b) return;
+    const want = b.dataset.look === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : b.dataset.look === 'night';
+    if (want !== isNight()) { const site = document.querySelector('.dfs-night-toggle'); if (site) site.click(); else if (window.dfsNight) window.dfsNight.set(want); else document.documentElement.classList.toggle('dfs-night', want); tinko.bwoop(); }
+    try { if (b.dataset.look === 'system') localStorage.removeItem('dfs-theme'); else localStorage.setItem('dfs-theme', want ? 'night' : 'day'); } catch (x) {}
+    mark();
   });
+  // the strips: his hotkeys and what he does are further down the page
+  const goTo = sel => { const el = document.querySelector(sel); if (!el) return; const y = el.getBoundingClientRect().top + scrollY - 72; if (window.lenis?.scrollTo) window.lenis.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: 'smooth' }); };
+  host.querySelector('[data-tkh="keys"]').addEventListener('click', () => goTo(document.getElementById('hotkeys') ? '#hotkeys' : '#features'));
+  host.querySelector('[data-tkh="stages"]').addEventListener('click', () => goTo('#features'));
   // his keys, while his window is the thing you're looking at: Space = Take a look, ⌫ = a squint
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -640,7 +668,7 @@ export function buildDemo(host, key = host.dataset.tinkoDemo) {
     <div class="tkd-bar"><span class="tkd-apple">${APPLE}</span><b class="tkd-app">Tinko</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><i></i><span class="tkd-clock">Mon 10:24</span></div>
     <div class="tkd-ctx"></div>
     <div class="tkd-win"><div class="tkd-grain"></div>${LIGHTS}<div class="tkd-dash is-top"></div><div class="tkd-dash is-bottom"></div>
-      <div class="tkd-col"><div class="tkd-stage"><div class="tkh-tinko tkd-tinko"></div><div class="tkd-screen"></div></div></div></div>
+      <div class="tkd-col"><div class="tkd-cog">${COG}</div><div class="tkd-stage"><div class="tkh-tinko tkd-tinko"></div><div class="tkd-screen"></div></div></div></div>
   </div></div>`;
   host.setAttribute('role', 'img'); host.setAttribute('aria-label', D.label);
   const wrap = host.querySelector('.tkd'), scene = host.querySelector('.tkd-scene'), screen = host.querySelector('.tkd-screen'), ctx = host.querySelector('.tkd-ctx'), win = host.querySelector('.tkd-win');
@@ -707,7 +735,7 @@ export function buildDemo(host, key = host.dataset.tinkoDemo) {
     reset: () => D.reset?.(api),
   };
   live.add(me);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; tinko.show(on()); if (on()) wakeups.splice(0).forEach(r => r()); refocus(); }, { threshold: .15 }).observe(host);
+  new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; tinko.show(on()); if (on()) wakeups.splice(0).forEach(r => r()); refocus(); }, { threshold: [0, .15] }).observe(host);   // the last entry is the state now (two can arrive together)
   return me;
 }
 
@@ -716,6 +744,63 @@ export function initDemo(host) {
   if (!d) return;
   d.tinko.sleep(); d.tinko.wakeUp();
   (async () => { await d.until(); await d.wait(600); for (;;) { await d.D.play(d.api); await d.wait(d.D.hold || 3200); await d.reset(); await d.wait(500); } })();
+}
+
+/* The story (Rim, 30 Nov: from "A Setup That Lasts" on "this can be made cooler"). On a wide screen the rows become
+   one large Mac that stays in place while the results scroll past it: the one in the middle of the screen plays, with
+   Tinko arriving for each part as he does between stages. The Mac is about 40% larger than in a row, so his words can
+   be read. The rows stay in Webflow as they are (their text is moved, not copied), and phones and tablets keep them.
+   What it must say: one Mac, set up part by part. Verb: scroll. End frame: the last part done on that same Mac. */
+const STORY_MIN = 1200;   // narrower than this the one Mac would be smaller than a row's (and under 500px a demo turns tall)
+function initStory() {
+  const sec = document.getElementById('features');
+  const rows = sec ? [...sec.querySelectorAll('.tinko-feature')].filter(r => r.querySelector('[data-tinko-demo]') && r.querySelector('.tinko-feature_text') && DEMOS[r.querySelector('[data-tinko-demo]').dataset.tinkoDemo]) : [];
+  if (rows.length < 2 || innerWidth < STORY_MIN) return false;
+  const keys = rows.map(r => r.querySelector('[data-tinko-demo]').dataset.tinkoDemo);
+  const wrap = document.createElement('div'); wrap.className = 'tks';
+  wrap.innerHTML = `<div class="padding-global"><div class="tks-grid"><div class="tks-steps"></div><div class="tks-stage"><div class="tks-sticky"><div class="tks-frame">${keys.map(k => `<div class="tinko-demo tks-part" data-part="${k}"></div>`).join('')}</div><div class="tks-dots" aria-hidden="true">${keys.map(() => '<i></i>').join('')}</div></div></div></div></div>`;
+  rows[0].before(wrap);
+  const stepsEl = wrap.querySelector('.tks-steps'), sticky = wrap.querySelector('.tks-sticky'), frame = wrap.querySelector('.tks-frame');
+  // the grid and the pixel trail behind the first row's demo, now behind the one Mac
+  [...rows[0].querySelector('.tinko-feature_demo').children].forEach(c => { if (!c.matches('[data-tinko-demo]')) sticky.prepend(c); });
+  rows.forEach((r, i) => {
+    const step = document.createElement('div'); step.className = 'tks-step'; step.dataset.i = i;
+    // links to a row (the tiles, #settings…) land on its step; the inbox row's anchor is the empty div before it
+    const anchor = r.previousElementSibling?.classList.contains('tinko-anchor') ? r.previousElementSibling : (r.previousElementSibling?.previousElementSibling?.classList.contains('tinko-anchor') ? r.previousElementSibling.previousElementSibling : null);
+    const inner = r.querySelector('.tinko-anchor[id]');
+    if (r.id) { step.id = r.id; r.removeAttribute('id'); } else if (inner) { step.id = inner.id; inner.removeAttribute('id'); } else if (anchor?.id) { step.id = anchor.id; anchor.removeAttribute('id'); }
+    step.append(r.querySelector('.tinko-feature_text')); stepsEl.append(step);
+    r.style.display = 'none'; const d = r.nextElementSibling; if (d?.classList.contains('divider_horizontal') && i < rows.length - 1) d.style.display = 'none';
+  });
+  const steps = [...stepsEl.children], dots = [...wrap.querySelectorAll('.tks-dots i')];
+  const parts = keys.map(k => buildDemo(frame.querySelector(`[data-part="${k}"]`), k));
+  parts.forEach(p => { p.active = false; p.tinko.sleep(); });
+  let cur = -1, run = 0;
+  async function go(i) {
+    const my = ++run, was = parts[cur], p = parts[i];
+    if (was) { was.stop(); if (was !== p) { was.active = false; was.host.classList.remove('is-on'); setTimeout(() => { if (parts[cur] !== was) was.tinko.sleep(); }, 450); } }
+    cur = i;
+    steps.forEach((st, j) => st.classList.toggle('is-now', j === i)); dots.forEach((d, j) => { d.classList.toggle('is-now', j === i); d.classList.toggle('is-done', j < i); });
+    try { await p.reset(); } catch (e) {}
+    p.clock = 0; p.host.classList.add('is-on'); p.active = true;
+    p.tinko.sleep(); p.tinko.wakeUp(1, 'outline');
+    for (;;) {   // the part you stopped at plays, holds and plays again until you scroll on
+      try { await p.until(); await p.wait(1100); await p.play(); await p.wait(p.D.hold || 3200); await p.reset(); await p.wait(400); } catch (e) { if (e === ABORT || my !== run) return; throw e; }
+      if (my !== run) return;
+    }
+  }
+  const place = () => { sticky.style.top = Math.max(76, Math.round((innerHeight - sticky.offsetHeight) / 2) + 20) + 'px'; };
+  addEventListener('resize', place); new ResizeObserver(place).observe(sticky); place();
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && +e.target.dataset.i !== cur) go(+e.target.dataset.i); }), { rootMargin: '-48% 0px -48% 0px' });
+  steps.forEach(st => io.observe(st));
+  go(0);
+  window.tinkoStory = { parts, go, get cur() { return cur; } };   // for tests and the console
+  // a wide window made narrow: the rows as Webflow has them come back with a fresh load (rare, and simplest)
+  let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (innerWidth < STORY_MIN) location.reload(); }, 400); });
+  snapAll(); setTimeout(() => dispatchEvent(new Event('resize')), 60);
+  // a link straight to a step (#dock…): the browser looked for it before it existed
+  if (location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el?.classList.contains('tks-step')) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' })); }
+  return true;
 }
 
 /* the Dock and its icons, for the demos that need one */
@@ -929,38 +1014,63 @@ const DEMOS = {
     async reset(api) { const p = api.ctx.querySelector('.tkd-panel'); p.classList.remove('is-open', 'is-going'); p.querySelectorAll('.is-in').forEach(r => r.classList.remove('is-in')); this.dock.reset(); },
   },
 
-  /* 5. Notifications (Notifications.swift, WrapUpViews.swift): each app's page in System Settings beside him, ⌫ flips it */
+  /* 5. Notifications (Notifications.swift, WrapUpViews.swift): each app's page in System Settings beside him, ⌫ flips it.
+        Round 30 Nov (Rim: "the settings behind the mess doesn't feel correct, how that looks"): the Settings page
+        stood half behind his window, its lights and the app's icon cut off. Now it stands whole, in front of his
+        right edge, and what a switch does is on screen: each app's banner comes in at the top right as he gets to
+        it, and leaves for good when it is switched off. End frame: a quiet corner. */
   settings: {
-    label: 'Tinko opening each app’s notification page in System Settings and switching off the ones that can wait. Calendar stays on.',
-    apps: [['calendar', 'Calendar', 'The one I’d keep: a meeting can’t wait. Worth a look at recurring events you don’t need.', 'space'], ['messages', 'Messages', 'People, not an app. Do they need to reach you right away, or can it wait until you look?', 'space'], ['news', 'News', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del'], ['slack', 'Slack', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del'], ['photos', 'Photos', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del'], ['appstore', 'App Store', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del']],
+    label: 'Tinko opening each app’s notification page in System Settings and switching off the ones that can wait. Their banners stop coming. Calendar and Messages stay on.',
+    apps: [['calendar', 'Calendar', 'The one I’d keep: a meeting can’t wait. Worth a look at recurring events you don’t need.', 'space', 'Stand-up', 'In 10 minutes'],
+      ['messages', 'Messages', 'People, not an app. Do they need to reach you right away, or can it wait until you look?', 'space', 'Lisa', 'Still on for Saturday?'],
+      ['news', 'News', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del', 'News', '14 things to know today'],
+      ['slack', 'Slack', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del', 'Slack', '#random · 12 new messages'],
+      ['photos', 'Photos', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del', 'Photos', 'You have a new memory'],
+      ['appstore', 'App Store', 'Can it wait until you open it? Then it doesn’t get to interrupt you.', 'del', 'App Store', '5 updates available']],
     build(api) {
       api.app('Tinko');
-      api.ctx.insertAdjacentHTML('beforeend', macWin('is-settings', 'Notifications', `<div class="tkd-set"><div class="tkd-set-head"><img alt=""><b></b></div><div class="tkd-set-row"><span>Allow notifications</span><i class="tkd-switch is-on"></i></div><div class="tkd-set-row is-soft"><span>Show previews</span><em>When unlocked</em></div><div class="tkd-set-row is-soft"><span>Badge application icon</span><i class="tkd-switch is-on is-small"></i></div><div class="tkd-set-row is-soft"><span>Play sound for notifications</span><i class="tkd-switch is-on is-small"></i></div></div>`));
+      api.ctx.insertAdjacentHTML('beforeend', '<div class="tkd-banners"></div>' + macWin('is-settings', 'Notifications', `<div class="tkd-set"><div class="tkd-set-head"><img alt=""><b></b></div><div class="tkd-set-row"><span>Allow notifications</span><i class="tkd-switch is-on"></i></div><div class="tkd-set-row is-soft"><span>Show previews</span><em>When unlocked</em></div><div class="tkd-set-row is-soft"><span>Badge application icon</span><i class="tkd-switch is-on is-small"></i></div><div class="tkd-set-row is-soft"><span>Play sound for notifications</span><i class="tkd-switch is-on is-small"></i></div></div>`));
     },
     layout(api, L) {
-      api.winAt(L === 'tall' ? 33 : 16, L === 'tall' ? 50 : 50);
-      Object.assign(api.ctx.querySelector('.is-settings').style, L === 'tall' ? { left: '33px', top: '480px', width: '454px', height: '270px' } : { left: '440px', top: '84px', width: '266px', height: '360px' });
+      api.winAt(L === 'tall' ? 33 : 10, L === 'tall' ? 100 : 62);
+      Object.assign(api.ctx.querySelector('.is-settings').style, L === 'tall' ? { left: '33px', top: '516px', width: '454px', height: '250px' } : { left: '424px', top: '176px', width: '284px', height: '292px' });
+      Object.assign(api.ctx.querySelector('.tkd-banners').style, L === 'tall' ? { left: '134px', top: '32px' } : { left: '454px', top: '36px' });
+      this.max = L === 'tall' ? 1 : 2;
     },
+    banner(api, id, title, text) {
+      const box = api.ctx.querySelector('.tkd-banners'), b = document.createElement('div');
+      b.className = 'tkd-banner'; b.dataset.app = id;
+      b.innerHTML = `<img src="${MAC(id)}" alt=""><div><b>${title}</b><span>${text}</span></div><em>now</em>`;
+      box.prepend(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('is-in')));
+      [...box.children].filter(c => !c.classList.contains('is-out')).slice(this.max).forEach(c => this.leave(c));
+      return b;
+    },
+    leave(b) { if (!b || b.classList.contains('is-out')) return; b.classList.add('is-out'); setTimeout(() => b.remove(), 520); },
     async play(api) {
       const { S } = api, set = api.ctx.querySelector('.is-settings'), head = set.querySelector('.tkd-set-head'), sw = set.querySelector('.tkd-switch');
       let t = 'Last part of the cleanup: notifications. If it’s not time-sensitive or a person who needs you, it doesn’t get to interrupt you. 6 apps may right now.';
       api.show(S.tag('Notifications') + S.words(t) + S.btns(S.btn('One by one', 'space'), S.btn('Skip', 's', true)));
-      await api.wait(say(t)); await api.press('space');
+      // the noise as it is now: they come in while he talks
+      await api.wait(700); this.banner(api, 'slack', 'Slack', '#general · 3 new messages');
+      await api.wait(1100); this.banner(api, 'news', 'News', 'Breaking: something happened');
+      await api.wait(Math.max(600, say(t) - 1800)); await api.press('space');
       const off = [];
-      for (const [id, name, line, key] of this.apps) {
+      for (const [id, name, line, key, bt, bx] of this.apps) {
         head.querySelector('img').src = MAC(id); head.querySelector('b').textContent = name; set.querySelector('.tkd-mw-bar b').textContent = name;
         sw.classList.add('is-on'); set.classList.add('is-flip'); requestAnimationFrame(() => requestAnimationFrame(() => set.classList.remove('is-flip')));
         api.show(S.tag('Notifications') + S.title(name) + S.words(line) + S.btns(S.btn('Keep', 'space'), S.btn('Turn off', 'del', true)));
-        await api.wait(say(line) * .75); const k = await api.press(key, key === 'del' ? 'space' : 'del');
-        if (k === 'del') { off.push(name); sw.classList.remove('is-on'); await api.wait(650); }
+        await api.wait(350); const b = this.banner(api, id, bt, bx);
+        await api.wait(say(line) * .7); const k = await api.press(key, key === 'del' ? 'space' : 'del');
+        if (k === 'del') { off.push(name); sw.classList.remove('is-on'); b.classList.add('is-muted'); await api.wait(380); api.ctx.querySelectorAll(`.tkd-banner[data-app="${id}"]`).forEach(x => this.leave(x)); await api.wait(420); }
       }
+      api.ctx.querySelectorAll('.tkd-banner').forEach(x => this.leave(x));
       const still = this.apps.filter(a => !off.includes(a[1])).map(a => a[0] === 'messages' ? 'the people in Messages' : a[1]);
       t = off.length ? `${off.length} ${off.length === 1 ? 'app' : 'apps'} can’t interrupt you any more.${still.length ? ` ${and(still).replace(/^the/, 'The')} still can.` : ''}` : 'All 6 can still reach you.';
       api.show(S.tag('Notifications') + S.words(t) + S.btns(S.btn('Next', 'space')));
       api.tinko.cheer(1);
     },
     hold: 3400,
-    async reset() {},
+    async reset(api) { api.ctx.querySelectorAll('.tkd-banner').forEach(b => b.remove()); },
   },
 
   /* 6. The inbox (MailViews.swift, MailNewsletters.swift), in the app's order: one read of every inbox (seconds),
@@ -1161,32 +1271,72 @@ const DEMOS = {
     },
   },
 
-  /* 7. Instant setup (SetupViews.swift, Essentials.swift): both downloaded from their makers, each checked, into Applications */
+  /* 7. Instant setup (SetupViews.swift, Essentials.swift), as the app has it since November: Zen, Rhythms and Raycast
+        from their makers in one go, each checked, into Applications; what you had in Arc comes along into Zen */
   setup: {
-    label: 'Tinko installing Arc and Raycast in one go, each checked against its maker before it goes into Applications.',
-    build(api) { api.app('Tinko'); this.dock = dock(api.ctx, [['finder', 1], ['mail'], ['notes'], ['figma', 1], ['tinko', 1]]); },
+    label: 'Tinko installing Zen, Rhythms and Raycast in one go, each checked against its maker before it goes into Applications.',
+    tools: [['zen', 'Zen: a calmer browser', 'ZEN', 'MOZILLA-BASED · ZEN TEAM', 92], ['rhythms', 'Rhythms: keeps distractions out', 'RHYTHMS', 'DIGITAL FENG SHUI', 14], ['raycast', 'Raycast: everything a keystroke away', 'RAYCAST', 'RAYCAST TECHNOLOGIES', 138]],
+    build(api) { api.app('Tinko'); this.dock = dock(api.ctx, [['finder', 1], ['arc', 1], ['mail'], ['notes'], ['tinko', 1]]); },
     layout(api, L) { api.winAt(L === 'tall' ? 33 : 133, L === 'tall' ? 90 : 40); },
     async play(api) {
-      const { S } = api;
-      const list = (a, r) => `<div class="tkd-fixes">${[['Arc: the browser the course works in', a], ['Raycast: open anything with a few keys', r]].map(([t, s]) => `<div class="${s === 'done' ? 'is-done' : ''}"><i></i><span>${t}</span>${s === 'done' ? '<em>Installed</em>' : ''}</div>`).join('')}</div>`;
-      let t = 'Last stage: your essentials, the tools the course works with. I’ll install both in one go; the course explains them later.';
-      api.show(S.tag('Instant setup') + S.words(t) + list() + S.btns(S.btn('Install both', 'space'), S.btn('Skip', 's', true)));
+      const { S } = api, T = this.tools;
+      const list = n => `<div class="tkd-fixes">${T.map(([, t], i) => `<div class="${i < n ? 'is-done' : ''}"><i></i><span>${t}</span>${i < n ? '<em>Installed</em>' : ''}</div>`).join('')}</div>`;
+      let t = 'Last stage: your essentials, the tools the course works with. Instead of three websites, I’ll install all 3 in one go.';
+      api.show(S.tag('Instant setup') + S.words(t) + list(0) + S.btns(S.btn('Install them', 'space'), S.btn('Skip', 's', true)));
       await api.wait(say(t)); await api.press('space');
-      const bar = (label, a, r) => S.tag('Instant setup') + S.words('Downloading straight from their makers, and checking each one is really theirs…') + list(a, r) + `<div class="tkd-progress"><i style="width:${label[1]}%"></i></div>` + S.count(label[0]);
-      const steps = [['DOWNLOADING ARC · 120 OF 454 MB', 24], ['DOWNLOADING ARC · 318 OF 454 MB', 62], ['CHECKING ARC · THE BROWSER COMPANY', 80]];
-      for (const s of steps) { api.show(bar(s, '', '')); await api.wait(900); }
-      this.dock.add('arc');
-      const steps2 = [['DOWNLOADING RAYCAST · 40 OF 138 MB', 88], ['DOWNLOADING RAYCAST · 88 OF 138 MB', 94], ['CHECKING RAYCAST · RAYCAST TECHNOLOGIES', 99]];
-      for (const s of steps2) { api.show(bar(s, 'done', '')); await api.wait(900); }
-      this.dock.add('raycast');
-      t = 'All in Applications. They’ll be there when the course gets to them.';
-      api.show(S.tag('Instant setup') + S.words(t) + list('done', 'done') + S.btns(S.btn('Next', 'space')));
-      await api.wait(say(t)); await api.press('space');
-      api.show(S.tag('Instant setup, done') + S.words('Your essentials are ready. The course shows how to make each one yours.') + `<div class="tkd-fixes"><div class="is-done"><i></i><span>Arc installed</span></div><div class="is-done"><i></i><span>Raycast installed</span></div><div class="is-done"><i></i><span>Arc is your default browser</span></div></div>`);
+      const bar = (n, label, pct) => S.tag('Instant setup') + S.words('Downloading straight from their makers, and checking each one is really theirs…') + list(n) + `<div class="tkd-progress"><i style="width:${pct}%"></i></div>` + S.count(label);
+      for (let i = 0; i < T.length; i++) {
+        const [id, , name, maker, mb] = T[i], base = i / T.length * 100, span = 100 / T.length;
+        for (const [label, f] of [[`DOWNLOADING ${name} · ${Math.round(mb * .4)} OF ${mb} MB`, .35], [`DOWNLOADING ${name} · ${Math.round(mb * .85)} OF ${mb} MB`, .7], [`CHECKING ${name} · ${maker}`, .95]]) { api.show(bar(i, label, base + span * f)); await api.wait(720); }
+        this.dock.add(id);
+      }
+      t = 'All in Applications. Your tabs and passwords came along from Arc into Zen.';
+      api.show(S.tag('Instant setup, done') + S.words(t) + list(3) + S.btns(S.btn('Next', 'space')));
       api.tinko.cheer(1);
     },
     hold: 3600,
     async reset() { this.dock.reset(); },
+  },
+
+  /* 9. His hotkeys (HotkeyGuide.swift, HotkeyPractice.swift, the drawer in HotkeyPanelView.swift): the drawer on his
+        left with the keys in training, each with its five squares; a round of practice in his window: what the key
+        does, his own line, you press the keys, a square fills. Five clean and a key is learned. New on 30 Nov. */
+  hotkeys: {
+    label: 'Tinko’s hotkeys: the keys you’re learning in a drawer beside him, and a round of practice. He names what a key does, you press it, and its squares fill until you know it.',
+    keys: [['raycast', 'Raycast', ['✦', 'H'], 'Clipboard history', 4], ['raycast', 'Raycast', ['✦', '5'], 'Open Notes', 3], ['zen', 'Zen', ['⌃', 'Tab'], 'Switch tabs', 2], ['finder', 'Finder', ['⇧', '⌘', 'G'], 'Go to a folder', 3]],
+    card([app, name, keys, what, n], i) { return `<div class="tkd-hk" data-i="${i}"><div class="tkd-hk-top"><span>${name}</span><u>${[0, 1, 2, 3, 4].map(j => `<i class="${j < n ? 'is-on' : ''}"></i>`).join('')}</u></div><div class="tkd-caps">${keys.map(k => `<kbd>${k}</kbd>`).join('')}</div><p>${what}</p></div>`; },
+    build(api) {
+      api.app('Tinko');
+      api.ctx.insertAdjacentHTML('beforeend', `<div class="tkd-hkd"><div class="tkd-hkd-bar"><b>Training now</b><span>4</span><em>Practice →</em></div><div class="tkd-hkd-grid">${this.keys.map((k, i) => this.card(k, i)).join('')}</div></div>`);
+    },
+    layout(api, L) {
+      api.winAt(L === 'tall' ? 33 : 260, L === 'tall' ? 50 : 62);
+      Object.assign(api.ctx.querySelector('.tkd-hkd').style, L === 'tall' ? { left: '33px', top: '466px', width: '454px', height: '300px' } : { left: '8px', top: '82px', width: '250px', height: '360px' });
+    },
+    async play(api) {
+      const { S } = api, K = this.keys, n = K.map(k => k[4]);
+      const cards = [...api.ctx.querySelectorAll('.tkd-hk')];
+      const caps = (keys, down) => `<div class="tkd-caps is-big">${keys.map((k, j) => `<kbd class="${j < down ? 'is-down' : ''}">${k}</kbd>`).join('')}</div>`;
+      let t = 'These are the keys you’re learning now. I’ll ask you for each one.';
+      api.show(S.tag('Your hotkeys') + S.words(t) + S.btns(S.btn('Practice', 'space')));
+      await api.wait(say(t)); await api.press('space');
+      for (let i = 0; i < K.length; i++) {
+        const [, name, keys, what] = K[i], head = S.tag(`${name} · ${i + 1} of ${K.length}`) + S.title(what);
+        cards.forEach((c, j) => c.classList.toggle('is-now', j === i));
+        api.show(head + S.words('Press the keys. Only I hear them now, nothing opens.') + caps(keys.map(() => ''), 0));
+        await api.wait(1500);
+        for (let d = 1; d <= keys.length; d++) { const box = api.scene.querySelectorAll('.tkd-win .tkd-caps.is-big kbd')[d - 1]; if (box) { box.textContent = keys[d - 1]; box.classList.add('is-down'); } await api.wait(380); }
+        n[i]++; const sq = cards[i].querySelectorAll('u i'); sq[n[i] - 1]?.classList.add('is-on', 'is-new');
+        if (n[i] >= 5) cards[i].classList.add('is-learned');
+        api.tinko.cheer(1, true); await api.wait(900);
+      }
+      cards.forEach(c => c.classList.remove('is-now'));
+      t = 'That’s the round. Mark the ones you know by heart.';
+      api.show(S.tag('Done for now') + S.words(t) + S.btns(S.btn('Back to your keys', 'space')));
+      api.tinko.cheer(1);
+    },
+    hold: 3600,
+    async reset(api) { api.ctx.querySelectorAll('.tkd-hk').forEach((c, i) => { c.classList.remove('is-now', 'is-learned'); c.querySelectorAll('u i').forEach((q, j) => { q.classList.toggle('is-on', j < this.keys[i][4]); q.classList.remove('is-new'); }); }); },
   },
 };
 
@@ -1212,6 +1362,7 @@ const DEMO_CSS = `
 .tkd-lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}.tkd-lights i:nth-child(2){background:#febc2e}.tkd-lights i:nth-child(3){background:#28c840}
 .tkd-dash{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--c-line) 50%,transparent 0) 0 0/6px 1px}.tkd-dash.is-top{top:28px}.tkd-dash.is-bottom{bottom:28px}
 .tkd-col{position:absolute;left:28px;right:28px;top:28px;bottom:28px;border-inline:1px solid var(--c-line);background-image:linear-gradient(color-mix(in srgb,var(--c-ink) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--c-ink) 5%,transparent) 1px,transparent 1px);background-size:32px 32px;background-position:-.5px -.5px}
+.tkd-cog{position:absolute;right:12px;top:12px;width:34px;height:34px;box-sizing:border-box;display:grid;place-items:center;border:1px solid var(--c-line);border-radius:4px;background:var(--c-card);color:var(--c-ink)}.tkd-cog svg{width:17px;height:17px;display:block}
 .tkd-stage{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:20px}
 .tkd-tinko{cursor:default}
 .tkd-screen{display:grid;justify-items:center;text-align:center;width:100%;min-height:236px;align-content:start;transition:opacity .35s cubic-bezier(.33,1,.68,1),transform .35s cubic-bezier(.33,1,.68,1)}
@@ -1270,6 +1421,48 @@ const DEMO_CSS = `
 .tkd-pins-in i{flex:none;width:24px;height:24px;opacity:.55;transition:opacity .3s,transform .3s}
 .tkd-pins-in i img{width:100%;height:100%;display:block}
 .tkd-pins-in i.is-now{opacity:1;transform:scale(1.2)}.tkd-pins-in i.is-kept{opacity:.3}.tkd-pins-in i.is-gone{opacity:.08;transform:scale(.7)}
+.tkd-hkd{position:absolute;z-index:2;box-sizing:border-box;border-radius:10px 0 0 10px;background:#fbf7ef;color:#3d3a36;box-shadow:0 0 0 1px #dfd5ca,0 18px 44px -14px rgba(61,58,53,.45);font-family:"Space Mono",monospace;display:flex;flex-direction:column;overflow:hidden}
+.dfs-night .tkd-hkd{background:#292724;color:#fbf7ef;box-shadow:0 0 0 1px #3d3a36,0 18px 44px -14px rgba(0,0,0,.7)}
+.tkd-scene.is-tall .tkd-hkd{border-radius:10px}
+.tkd-hkd-bar{flex:none;height:40px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.tkd-hkd-bar b{font-family:var(--_typography---font-styles--heading,"PP Mondwest",serif);font-weight:400;font-size:17px}.tkd-hkd-bar span{font-size:10px;opacity:.55}
+.tkd-hkd-bar em{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:6px 8px;border-radius:3px;background:#3d3a36;color:#fbf7ef}.dfs-night .tkd-hkd-bar em{background:#fbf7ef;color:#292724}
+.tkd-hkd-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;align-content:start}
+.tkd-scene.is-tall .tkd-hkd-grid{grid-template-columns:repeat(4,1fr)}
+.tkd-hk{padding:9px 9px 10px;border-radius:5px;background:#edf5f9;transition:box-shadow .35s,background-color .35s;min-width:0}
+.dfs-night .tkd-hk{background:#173241}
+.tkd-hk.is-now{box-shadow:inset 0 0 0 1.5px #1a97d7}.tkd-hk.is-learned{background:#1a97d7;color:#fff}
+.tkd-hk-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.tkd-hk-top span{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#1a97d7}.tkd-hk.is-learned .tkd-hk-top span{color:inherit}
+.tkd-hk u{display:flex;gap:2px;text-decoration:none}.tkd-hk u i{width:5px;height:5px;background:color-mix(in srgb,currentColor 22%,transparent);transition:background-color .3s}
+.tkd-hk u i.is-on{background:#1a97d7}.tkd-hk.is-learned u i.is-on{background:#fff}.tkd-hk u i.is-new{animation:tkdSq .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tkdSq{from{transform:scale(2.6)}to{transform:none}}
+.tkd-hk p{margin:8px 0 0;font-size:10px;line-height:1.35}
+.tkd-caps{display:flex;gap:4px;flex-wrap:wrap}
+.tkd-caps kbd{all:unset;box-sizing:border-box;min-width:22px;height:22px;padding:0 6px;display:inline-grid;place-items:center;border-radius:4px;background:#fff;color:#3d3a36;box-shadow:0 0 0 1px rgba(61,58,53,.16),0 2px 0 rgba(61,58,53,.16);font-family:"Space Mono",monospace;font-size:11px}
+.tkd-caps.is-big{justify-content:center;gap:8px;margin:2px 0 6px}
+.tkd-caps.is-big kbd{min-width:46px;height:46px;font-size:19px;border-radius:7px;box-shadow:0 0 0 1px var(--c-line),0 4px 0 var(--c-line);background:var(--c-card);color:var(--c-ink);transition:transform .12s,box-shadow .12s,background-color .2s,color .2s}
+.tkd-caps.is-big kbd:empty{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ink) 28%,transparent);background:color-mix(in srgb,var(--c-ink) 3%,transparent)}
+.tkd-caps.is-big kbd.is-down{transform:translateY(3px);box-shadow:0 0 0 1px var(--c-calm),0 1px 0 var(--c-calm);background:var(--c-calmsoft);color:var(--c-calm)}
+.tks{position:relative}
+.tks-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.6fr);align-items:start}
+.tks-steps{display:grid;padding:12vh 0 16vh}
+.tks-step{position:relative;min-height:74vh;display:flex;flex-direction:column;justify-content:center;padding:0 2.25rem 0 3rem;scroll-margin-top:22vh}
+.tks-step::before{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:linear-gradient(color-mix(in srgb,currentColor 22%,transparent) 50%,transparent 0) 0 0/1px 6px}
+.tks-step::after{content:"";position:absolute;right:-.5px;top:18%;bottom:18%;width:2px;background:var(--brand-colors--blue,#0297db);transform:scaleY(0);transition:transform .6s cubic-bezier(.625,.05,0,1)}
+.tks-step.is-now::after{transform:none}
+.tks-step .tinko-feature_text{padding:0;opacity:.3;transition:opacity .5s cubic-bezier(.33,1,.68,1)}
+.tks-step.is-now .tinko-feature_text{opacity:1}
+.tks-step .tinko-feature_title{font-size:clamp(2rem,2.75vw,2.75rem)}
+.tks-stage{position:relative;align-self:stretch}
+.tks-sticky{position:sticky;top:96px;padding:2.75rem}
+.tks-sticky>.grid-background,.tks-sticky>.tinko-pixel-grid{inset:0 0 0 0}
+.tks-frame{position:relative;display:grid}
+.tks-frame>.tks-part{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .45s cubic-bezier(.33,1,.68,1),visibility 0s linear .45s}
+.tks-frame>.tks-part.is-on{opacity:1;visibility:visible;transition:opacity .45s cubic-bezier(.33,1,.68,1)}
+.tks-dots{position:relative;display:flex;justify-content:center;gap:6px;margin-top:1.1rem}
+.tks-dots i{width:6px;height:6px;background:color-mix(in srgb,currentColor 18%,transparent);transition:background-color .4s,width .5s cubic-bezier(.625,.05,0,1)}
+.tks-dots i.is-done{background:color-mix(in srgb,var(--brand-colors--blue,#0297db) 45%,transparent)}.tks-dots i.is-now{background:var(--brand-colors--blue,#0297db);width:22px}
 .tkd-progress{width:320px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--c-ink) 12%,transparent);overflow:hidden;margin:-4px 0 0}
 .tkd-progress i{display:block;height:100%;background:var(--c-calm);transition:width .8s linear}
 /* the Dock */
@@ -1322,6 +1515,12 @@ const DEMO_CSS = `
 .tkd-switch.is-on{background:#34c759}.tkd-switch.is-on::after{transform:translateX(12px)}
 .tkd-switch.is-small{transform:scale(.85)}
 .tkd-mw.is-settings{transition:opacity .25s}.tkd-mw.is-settings.is-flip{opacity:.4}
+.tkd-mw.is-settings{z-index:4}
+.tkd-banners{position:absolute;z-index:5;width:252px;display:grid;gap:7px;pointer-events:none}
+.tkd-banner{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:14px;background:#f4f3f1;color:#1d1d1f;box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 12px 28px -10px rgba(0,0,0,.4);font-size:11px;line-height:1.3;transform:translateX(118%);opacity:0;transition:transform .5s cubic-bezier(.3,.9,.25,1),opacity .35s,filter .3s}
+.tkd-banner.is-in{transform:none;opacity:1}.tkd-banner.is-out{transform:translateX(118%);opacity:0}.tkd-banner.is-muted{filter:grayscale(1);opacity:.55}
+.tkd-banner img{width:28px;height:28px;flex:none}.tkd-banner div{min-width:0}.tkd-banner b{display:block;font-weight:600}.tkd-banner span{display:block;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tkd-banner em{margin-left:auto;align-self:flex-start;font-style:normal;font-size:10px;opacity:.5}
+.dfs-night .tkd-banner{background:#3a3a3d;color:#ececec;box-shadow:0 0 0 .5px rgba(255,255,255,.14),0 12px 28px -10px rgba(0,0,0,.6)}
 .tkd-mw.is-mail .tkd-mw-body{flex-direction:row}
 .tkd-mside{width:98px;flex:none;display:flex;flex-direction:column;gap:1px;padding:10px 6px;background:rgba(0,0,0,.035);border-right:1px solid rgba(0,0,0,.07);font-size:10.5px}
 .tkd-mside-h{padding:1px 6px 5px;font-size:9px;font-weight:600;color:rgba(0,0,0,.4)}
@@ -1965,12 +2164,12 @@ const CLIPS = { 'dcf95851-4ac1-4e1a-b9a8-de42d1b05d05@28': ['lesson-0.1.mp4', 8]
 const wave = () => { let d = ''; for (let x = 0; x <= 66; x++) d += (x ? 'L' : 'M') + x + ' ' + (6 + 3.6 * Math.sin(x / 13 * Math.PI * 2)).toFixed(2); return `<svg class="tkc-wave" viewBox="0 0 40 12" fill="none" aria-hidden="true"><path d="${d}"/></svg>`; };
 const CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
 // the V2 menu (courses/fundamentals-v2, 24 Oct), a few lessons per module
-const COURSE = [
+const COURSE = [   // the V2 course menu as it stands on staging (30 Nov)
   ['0: Start', [['0.1', 'Welcome', '3:09'], ['0.2', 'Install Tinko', 'Action']]],
-  ['1: Clear', [['1.1', 'Before Tinko starts', '3:00'], ['1.2', 'Clear your Mac', 'Tinko'], ['1.3', 'Distractions purge', '3:00'], ['1.4', 'Clear your inbox', 'Tinko'], ['1.5', 'Purge YouTube', 'Action']]],
-  ['2: Setup', [['2.1', 'What’s inside', '3:00'], ['2.2', 'Set up your tools', 'Tinko'], ['2.3', 'Arc and your spaces', '8:00']]],
-  ['3: Tend', [['3.1', 'The invisible clutter', '3:59'], ['3.2', 'Clarity principles', '6:00'], ['3.3', 'Your new workspace', '10:00']]],
-  ['4: Flow', [['4.1', 'How I navigate', '10:00'], ['4.2', 'One-key capture', 'Action'], ['4.3', 'Shortcut masterclass', '14:13']]],
+  ['1: Clear', [['1.1', 'Before Tinko starts', '7:56'], ['1.2', 'Clear your Mac', 'Tinko'], ['1.3', 'Stop the flood', '4:47'], ['1.4', 'Clear your inbox', 'Tinko'], ['1.5', 'Clear your feeds', '4:20']]],
+  ['2: Setup', [['2.1', 'What’s inside', '3:00'], ['2.2', 'Set up your tools', 'Tinko'], ['2.3', 'Arc and your spaces', '8:00'], ['2.4', 'Extensions', 'Action'], ['2.5', 'Rhythms', '5:00'], ['2.6', 'Rhythms on your iPhone', 'Action'], ['2.7', 'Mac and iPhone as one', 'Action'], ['2.8', 'Raycast, in short', '2:00']]],
+  ['3: Tend', [['3.1', 'The invisible clutter', '3:59'], ['3.2', 'Clarity principles', '6:00'], ['3.3', 'Your new workspace', '10:00'], ['3.4', 'Normal Human Docs', 'Action'], ['3.5', 'Level 2: Plan', '3:00'], ['3.6', 'Level 3: Personal OS', '7:10']]],
+  ['4: Flow', [['4.1', 'How I navigate', '10:00'], ['4.2', 'One-key capture', 'Action'], ['4.3', 'Shortcut masterclass', '14:13'], ['4.4', 'The final layer', '1:44'], ['4.5', 'The art of doing nothing', '5:48'], ['4.6', 'Rituals for flow', '8:27'], ['4.7', 'Graduation', '2:00']]],
 ];
 const lessonName = n => COURSE.flatMap(m => m[1]).find(l => l[0] === n)?.[1] || '';
 function initCourse(host) {
@@ -2134,7 +2333,7 @@ function initTiles(row) {
    Tinko is notarized, with "NOTARIZED BY APPLE" on the ring, and only if Apple's rules allow the mark. */
 // Rim asked for a certificate-like line ("Apple Certified", "Safe Certified"): not true yet, and Apple doesn't allow
 // implying its approval, so a stamp of what's true; "NOTARIZED BY APPLE" once it is
-const BADGE_WORDS = 'SAFE BY DESIGN • SAFE BY DESIGN • SAFE BY DESIGN • ';
+const BADGE_WORDS = 'SAFE BY DESIGN • NOTARIZED BY APPLE • SAFE BY DESIGN • ';   // true since build 225 (29 Oct): Developer ID + Apple's notary
 function initBadge(host) {
   const N = 26, R = 100, A = 4.2;   // bumps, radius, bump depth (in a 220 box)
   let d = '';
@@ -2146,7 +2345,7 @@ function initBadge(host) {
         <text class="tkb-words"><textPath href="#${id}" textLength="476" lengthAdjust="spacing">${BADGE_WORDS}</textPath></text></g>
       </svg>
     <div class="tkb-apple">${APPLE}</div></div>`;
-  host.setAttribute('role', 'img'); host.setAttribute('aria-label', 'A sticker: safe by design.');
+  host.setAttribute('role', 'img'); host.setAttribute('aria-label', 'A sticker: safe by design, notarized by Apple.');
 }
 
 // the first colour behind an element (sections can be see-through), for eyes that should read as holes
@@ -2349,8 +2548,32 @@ function injectCSS() {
   background-image:linear-gradient(color-mix(in srgb,var(--c-ink) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--c-ink) 5%,transparent) 1px,transparent 1px);background-size:32px 32px;background-position:-.5px -.5px}
 .tkh-tools{position:absolute;right:clamp(10px,1.6cqw,16px);top:clamp(10px,1.4cqw,14px);display:flex;gap:8px;z-index:2}
 .tkh-tools>*{all:unset;width:clamp(30px,3.8cqw,38px);aspect-ratio:1;box-sizing:border-box;display:grid;place-items:center;border:1px solid var(--c-line);border-radius:4px;background:var(--c-card)}
-.tkh-tools svg{width:36%;height:36%;display:block;fill:var(--c-ink)}
-.tkh-sun{display:none}.dfs-night .tkh-sun{display:block}.dfs-night .tkh-moon{display:none}.tkh-moon,.tkh-sun{width:100%;height:100%;place-items:center}.tkh-moon{display:grid}.dfs-night .tkh-sun{display:grid}
+.tkh-tools svg{width:48%;height:48%;display:block;color:var(--c-ink)}
+.tkh-tool{position:relative}.tkh-cog,.tkh-cross{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .35s cubic-bezier(.33,1,.68,1),transform .5s cubic-bezier(.625,.05,0,1)}
+.tkh-cross{opacity:0;transform:rotate(-90deg) scale(.6)}.tkh-tool[aria-expanded="true"] .tkh-cog{opacity:0;transform:rotate(90deg) scale(.6)}.tkh-tool[aria-expanded="true"] .tkh-cross{opacity:1;transform:none}
+.tkh-pair{position:relative;transition:transform .75s cubic-bezier(.3,.9,.25,1);--dw:min(18rem,34cqw)}
+.tkh-win.is-home{--side:clamp(26px,5.6cqw,60px);z-index:1}
+.tkh-win.is-home .tkh-col{left:var(--side);right:var(--side)}
+.tkh-strip{all:unset;box-sizing:border-box;position:absolute;top:var(--chrome);bottom:var(--chrome);width:var(--side);display:grid;place-items:center;cursor:pointer;color:var(--c-ink);transition:background-color .35s;z-index:1}
+.tkh-strip.is-left{left:0}.tkh-strip.is-right{right:0}
+.tkh-strip svg{width:clamp(16px,3.3cqw,30px);height:auto;display:block;opacity:.75;transition:opacity .3s,transform .5s cubic-bezier(.625,.05,0,1)}.tkh-strip.is-right svg{width:clamp(13px,2.3cqw,21px);fill:currentColor}
+.tkh-strip:hover{background:color-mix(in srgb,var(--c-ink) 7%,transparent)}.tkh-strip:hover svg{opacity:1}.tkh-strip:focus-visible{outline:2px solid var(--c-calm);outline-offset:-3px}
+.tkh-drawer{--c-card:#fbf7ef;--c-ink:#3d3a36;--c-soft:#7d776f;--c-line:#dfd5ca;--c-calm:#1a97d7;position:absolute;left:100%;top:0;bottom:0;width:var(--dw);margin-left:-14px;padding-left:14px;box-sizing:content-box;display:flex;flex-direction:column;
+  border-radius:0 clamp(10px,1.3cqw,14px) clamp(10px,1.3cqw,14px) 0;background:var(--c-card);color:var(--c-ink);font-family:"Space Mono",monospace;-webkit-font-smoothing:antialiased;box-shadow:0 0 0 1px rgba(61,58,53,.1),0 30px 70px -40px rgba(61,58,53,.5);
+  transform:translateX(-101%);visibility:hidden;transition:transform .75s cubic-bezier(.3,.9,.25,1),visibility 0s linear .75s}
+.dfs-night .tkh-drawer{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;box-shadow:0 0 0 1px rgba(251,247,239,.08),0 30px 70px -40px rgba(0,0,0,.75)}
+.tkh-pair.is-drawer{transform:translateX(calc(var(--dw) / -2))}.tkh-pair.is-drawer .tkh-drawer{transform:none;visibility:visible;transition:transform .75s cubic-bezier(.3,.9,.25,1)}
+.tkh-dbar{height:var(--chrome,34px);min-height:44px;display:flex;align-items:center;padding:0 1.25rem;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--c-calm);border-bottom:1px solid var(--c-line)}
+.tkh-dclose{all:unset;display:none;margin-left:auto;width:28px;height:28px;place-items:center;cursor:pointer;color:var(--c-ink)}.tkh-dclose svg{width:16px;height:16px;display:block}
+.tkh-cell{padding:1.25rem;border-bottom:1px solid var(--c-line);display:grid;gap:.9rem}
+.tkh-cell b{font-family:var(--_typography---font-styles--heading,"PP Mondwest",serif);font-weight:400;font-size:1.35rem;line-height:1.1}
+.tkh-chips{display:flex;gap:5px}
+.tkh-chips button{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:.4em;padding:.65em .5em;border:1px solid var(--c-line);border-radius:4px;font-size:12px;line-height:1;transition:background-color .3s,color .3s,border-color .3s}
+.tkh-chips button span{width:10px;height:10px;display:block}.tkh-chips button svg{width:100%;height:100%;display:block;fill:currentColor}
+.tkh-chips button:hover{border-color:color-mix(in srgb,var(--c-ink) 35%,var(--c-line))}.tkh-chips button:focus-visible{outline:2px solid var(--c-calm);outline-offset:2px}
+.tkh-chips button[aria-pressed="true"]{background:var(--c-calm);border-color:var(--c-calm);color:#fff}
+.tkh-dfoot{margin-top:auto;min-height:44px;display:flex;align-items:center;padding:0 1.25rem;border-top:1px solid var(--c-line);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-soft)}
+@container (max-width:760px){.tkh-pair{--dw:min(15rem,78cqw)}.tkh-pair.is-drawer{transform:none}.tkh-drawer{left:auto;right:0;margin:0;padding:0;z-index:3;border-radius:0 clamp(10px,1.3cqw,14px) clamp(10px,1.3cqw,14px) 0;transform:none;opacity:0;transition:opacity .35s,visibility 0s linear .35s}.tkh-pair.is-drawer .tkh-drawer{opacity:1;transition:opacity .35s}.tkh-dclose{display:grid}}
 .tkh-intro{--c-card:#fbf7ef;--c-ink:#3d3a36;position:absolute;left:0;width:100%;z-index:60;display:grid;place-items:center;pointer-events:none}
 .dfs-night .tkh-intro{--c-card:#292724;--c-ink:#fbf7ef}
 .tkh-intro .tkh-tinko{transform-origin:50% 50%}
@@ -2417,9 +2640,8 @@ function init() {
   document.querySelectorAll('[data-tinko-badge]').forEach(initBadge);
   tilt(document.querySelector('.splitter-wrapper'), { max: 3, p: 2200 });
   initPixels();   // before the Osmo script in the footer starts (it waits for DOMContentLoaded)
-  const rows = () => document.querySelectorAll('[data-tinko-demo]').forEach(initDemo);
-  if (!LAB || LAB === 'rows') rows();
-  if (LAB) import('./layouts.js').then(m => m.initLayouts(LAB)).catch(e => { console.error(e); if (LAB !== 'rows') rows(); });
+  // ?layout=rows keeps the rows on a wide screen too, to compare
+  if (LAB === 'rows' || !initStory()) document.querySelectorAll('[data-tinko-demo]').forEach(initDemo);
   pauseOffscreen('section, [data-tinko-demo]');
 }
 

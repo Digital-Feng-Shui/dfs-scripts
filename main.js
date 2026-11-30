@@ -4674,6 +4674,193 @@
   // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) for the toast.
   // =========================================================
   // =========================================================
+  // RHYTHMS AMBER — the Amber section on the Rhythms page (Rim, 30 Nov: "no more eye strain, fix your
+  // sleep"). While its middle stays put, scrolling runs one evening from 12:00 to 23:45: daylight, then
+  // sunset at 17:30 (3400 K, halogen), then bedtime at 22:00 (1900 K, candle), each change eased over an
+  // hour like the app's schedule. The whole screen warms with it: a fixed layer multiplies the page by
+  // Amber's own channel factors (Light.Temperature: Kim et al. 2002, relative to 6500 K, sRGB-encoded),
+  // which is what Amber's gamma table does to a Mac. Past the section the morning comes back.
+  // =========================================================
+  function dfsRhythmsAmber() {
+    var sec = document.querySelector('[data-rhythms-amber]');
+    if (!sec) return;
+    var demo = sec.querySelector('[data-amber-demo]');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function linear(t) {
+      var t2 = t * t, t3 = t2 * t, x, y;
+      x = t <= 4000 ? -0.2661239e9 / t3 - 0.2343589e6 / t2 + 0.8776956e3 / t + 0.179910
+                    : -3.0258469e9 / t3 + 2.1070379e6 / t2 + 0.2226347e3 / t + 0.240390;
+      var x2 = x * x, x3 = x2 * x;
+      if (t <= 2222) y = -1.1063814 * x3 - 1.34811020 * x2 + 2.18555832 * x - 0.20219683;
+      else if (t <= 4000) y = -0.9549476 * x3 - 1.37418593 * x2 + 2.09137015 * x - 0.16748867;
+      else y = 3.0817580 * x3 - 5.87338670 * x2 + 3.75112997 * x - 0.37001483;
+      var X = x / y, Z = (1 - x - y) / y;
+      return [Math.max(0, 3.2404542 * X - 1.5371385 - 0.4985314 * Z), Math.max(0, -0.9692660 * X + 1.8760108 + 0.0415560 * Z),
+        Math.max(0, 0.0556434 * X - 0.2040259 + 1.0572252 * Z)];
+    }
+    var REF = linear(6500);
+    var enc = function (c) { return c >= 1 ? 1 : c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
+    function mult(k) {
+      if (k >= 6500) return [1, 1, 1];
+      k = Math.max(1667, k);
+      var raw = linear(k), rgb = [raw[0] / REF[0], raw[1] / REF[1], raw[2] / REF[2]], peak = Math.max.apply(null, rgb);
+      return rgb.map(function (c) { return enc(c / peak); });
+    }
+    var LAMPS = [[1900, 'Candle'], [2300, 'Dim bulb'], [2700, 'Warm bulb'], [3400, 'Halogen'], [4200, 'Fluorescent'], [5000, 'Morning sun'], [5500, 'Sunlight'], [6500, 'Daylight']];
+    var lamp = function (k) { var n = null; LAMPS.forEach(function (l) { if (Math.abs(l[0] - k) <= 150) n = l[1]; }); return n; };
+    var START = 12 * 60, END = 23 * 60 + 45, SUNSET = 17 * 60 + 30, BEDTIME = 22 * 60;
+    var smooth = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    function kelvinAt(min) {
+      var v = 6500;
+      [[SUNSET, 3400], [BEDTIME, 1900]].forEach(function (m) { v += (m[1] - v) * smooth((min - (m[0] - 30)) / 60); });
+      return v;
+    }
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var clock = function (min) { min = Math.round(min); return pad(Math.floor(min / 60) % 24) + ':' + pad(min % 60); };
+    var at = function (min) { return (min - START) / (END - START) * 100; };
+    // The day strip: the page's paper, warmed by each moment's factors
+    var stops = [];
+    for (var m = START; m <= END; m += 15) {
+      var f = mult(kelvinAt(m));
+      stops.push('rgb(' + Math.round(246 * f[0]) + ',' + Math.round(241 * f[1]) + ',' + Math.round(230 * f[2]) + ') ' + at(m).toFixed(1) + '%');
+    }
+    demo.innerHTML = '<div class="rhythms-amber_time" data-amber-time>12:00</div>' +
+      '<div class="rhythms-amber_lamp"><b data-amber-k>6500 K</b> · <span data-amber-name>Daylight</span></div>' +
+      '<div class="rhythms-amber_track"><div class="rhythms-amber_bar" style="background:linear-gradient(90deg,' + stops.join(',') + ')"></div>' +
+      '<div class="rhythms-amber_marker" data-amber-marker style="left:0%"></div>' +
+      '<div class="rhythms-amber_marks"><span style="left:0%">Daytime<b>6500 K</b></span>' +
+      '<span style="left:' + at(SUNSET) + '%">Sunset ' + clock(SUNSET) + '<b>3400 K</b></span>' +
+      '<span style="left:' + at(BEDTIME) + '%">Bedtime ' + clock(BEDTIME) + '<b>1900 K</b></span>' +
+      '<span style="left:100%">' + clock(END) + '</span></div></div>' +
+      '<div class="rhythms-amber_hint" data-amber-hint>Scroll into the evening</div>';
+    var timeEl = demo.querySelector('[data-amber-time]'), kEl = demo.querySelector('[data-amber-k]'), nameEl = demo.querySelector('[data-amber-name]');
+    var marker = demo.querySelector('[data-amber-marker]'), hint = demo.querySelector('[data-amber-hint]');
+    function paint(min, k) {
+      timeEl.textContent = clock(min);
+      var shown = Math.round(k / 50) * 50;
+      kEl.textContent = shown + ' K';
+      nameEl.textContent = lamp(shown) || (min < SUNSET ? 'Daylight' : min < BEDTIME ? 'Sunset light' : 'Bedtime light');
+      marker.style.left = Math.min(100, Math.max(0, at(min))) + '%';
+    }
+    if (reduce) { paint(BEDTIME + 30, kelvinAt(BEDTIME + 30)); hint.style.display = 'none'; return; }
+    var veil = document.createElement('div');
+    veil.className = 'rhythms-amber_veil';
+    document.body.appendChild(veil);
+    var ticking = false, lastK = null;
+    function update() {
+      ticking = false;
+      var r = sec.getBoundingClientRect(), vh = window.innerHeight;
+      var span = Math.max(1, r.height - vh);
+      var p = Math.min(1, Math.max(0, -r.top / span));
+      var min = START + p * (END - START), k = kelvinAt(min);
+      if (r.bottom < vh) k = k + (6500 - k) * smooth((vh - r.bottom) / (vh * 0.8));   // morning, as you move on
+      if (r.top > vh || r.bottom < 0) k = 6500;
+      paint(min, kelvinAt(min));
+      hint.style.opacity = p > 0.04 ? 0 : 1;
+      k = Math.round(k);
+      if (k === lastK) return;
+      lastK = k;
+      if (k >= 6490) { veil.style.display = 'none'; return; }
+      var f = mult(k);
+      veil.style.display = 'block';
+      veil.style.backgroundColor = 'rgb(255,' + Math.round(255 * f[1]) + ',' + Math.round(255 * f[2]) + ')';
+    }
+    var ask = function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    update();
+  }
+
+  // =========================================================
+  // RHYTHMS TIDY MENU BAR — a Mac menu bar full of icons on the Rhythms page. Once it's in view the
+  // icons left of the ··· slide away behind it, like Tidy menu bar's Hidden row; pointing at the ···
+  // (or tapping it) brings them back until the pointer leaves, and the switch under it turns Tidy off
+  // and on. Generic icons, no app's logo.
+  // =========================================================
+  function dfsRhythmsTidy() {
+    var demo = document.querySelector('[data-rhythms-tidy]');
+    if (!demo) return;
+    var gs = window.gsap, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var s = function (inner, extra) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + inner + '</svg>'; };
+    var HIDDEN = [
+      s('<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.5 4.5 4.5 0 0 0 7 18z"/>'),
+      s('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>'),
+      s('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>'),
+      s('<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>'),
+      s('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
+      s('<path d="M4 5h16v11H9l-5 4z"/>'),
+      s('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+      s('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>'),
+      s('<path d="M7 7l10 10-5 4V3l5 4L7 17"/>'),
+      s('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>'),
+      s('<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l2-3h4l2 3"/>')
+    ];
+    var star = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125ZM12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
+    var SHOWN = [star,
+      s('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>'),
+      s('<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/><rect x="4.5" y="9.5" width="10" height="5" rx=".5" fill="currentColor" stroke="none"/>'),
+      s('<rect x="3" y="4" width="18" height="7" rx="3.5"/><circle cx="16.5" cy="7.5" r="1.6" fill="currentColor"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><circle cx="7.5" cy="16.5" r="1.6" fill="currentColor"/>')];
+    var dots = '<svg viewBox="0 0 15 4" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="3.5" height="3.5"/><rect x="5.75" y="0" width="3.5" height="3.5"/><rect x="11.5" y="0" width="3.5" height="3.5"/></svg>';
+    var apple = '<svg class="rhythms-tidy_apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
+    var d = new Date(), DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    demo.innerHTML = '<div class="rhythms-tidy_screen"><div class="rhythms-tidy_bar">' +
+      '<div class="rhythms-tidy_menus">' + apple + '<b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div>' +
+      '<div class="rhythms-tidy_items">' + HIDDEN.map(function (i) { return '<div class="rhythms-tidy_item is-hidden">' + i + '</div>'; }).join('') +
+      '<div class="rhythms-tidy_item rhythms-tidy_dots" role="button" aria-label="Show hidden icons">' + dots + '</div>' +
+      SHOWN.map(function (i, n) { return '<div class="rhythms-tidy_item' + (n === 0 ? ' is-star' : '') + '">' + i + '</div>'; }).join('') + '</div>' +
+      '<div class="rhythms-tidy_clock"><span>' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '&nbsp;&nbsp;</span>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</div>' +
+      '</div><div class="rhythms-tidy_note">' + (window.matchMedia('(hover: hover)').matches ? 'Point here' : 'Tap the dots') + ' to bring them back</div></div>' +
+      '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false"><span class="rhythms-tidy_toggle"></span>Tidy menu bar</button>';
+    var hidden = [].slice.call(demo.querySelectorAll('.is-hidden'));
+    var dotsEl = demo.querySelector('.rhythms-tidy_dots'), sw = demo.querySelector('.rhythms-tidy_switch');
+    var note = demo.querySelector('.rhythms-tidy_note'), bar = demo.querySelector('.rhythms-tidy_bar');
+    var tidy = false, open = false, leaveTimer = null, noted = false;
+    function show(on, instant) {   // on: the hidden icons are in the bar
+      if (gs && !reduce && !instant) {
+        gs.to(hidden.slice().reverse(), { width: on ? 30 : 0, autoAlpha: on ? 1 : 0, duration: 0.5, ease: 'power3.inOut', stagger: 0.035, overwrite: true });
+      } else hidden.forEach(function (h) { h.style.width = on ? '30px' : '0px'; h.style.opacity = on ? 1 : 0; h.style.visibility = on ? 'visible' : 'hidden'; });
+    }
+    function setDots(on) {
+      if (gs && !reduce) gs.to(dotsEl, { width: on ? 30 : 0, autoAlpha: on ? 1 : 0, duration: 0.4, ease: 'power3.inOut', overwrite: true });
+      else { dotsEl.style.width = on ? '30px' : '0px'; dotsEl.style.opacity = on ? 1 : 0; }
+    }
+    function placeNote() {
+      var b = bar.getBoundingClientRect(), r = dotsEl.getBoundingClientRect();
+      note.style.left = Math.min(b.width - 110, Math.max(110, r.left - b.left + r.width / 2)) + 'px';
+    }
+    function setTidy(on) {
+      tidy = on; open = false;
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+      setDots(on);
+      show(!on);
+      if (on && !noted) { noted = true; setTimeout(function () { placeNote(); note.classList.add('is-shown'); setTimeout(function () { note.classList.remove('is-shown'); }, 3200); }, 900); }
+    }
+    dotsEl.style.width = '0px'; dotsEl.style.opacity = 0;
+    sw.addEventListener('click', function () { setTidy(!tidy); });
+    function reveal(on) {
+      if (!tidy || open === on) return;
+      open = on;
+      show(on);
+      if (on) note.classList.remove('is-shown');
+    }
+    var zone = demo.querySelector('.rhythms-tidy_items');
+    zone.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); if (e.target === zone) reveal(true); } });
+    dotsEl.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); reveal(true); } });
+    zone.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); leaveTimer = setTimeout(function () { reveal(false); }, 800); } });
+    dotsEl.addEventListener('click', function () { if (tidy) reveal(!open); });
+    // In view for the first time: a moment of clutter, then Tidy
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        io.disconnect();
+        setTimeout(function () { setTidy(true); }, reduce ? 0 : 1400);
+      }, { threshold: 0.6 });
+      io.observe(demo.querySelector('.rhythms-tidy_screen'));
+    } else setTidy(true);
+  }
+
+  // =========================================================
   // RHYTHMS BLOCK PAGE — the page a closed site turns into, as the app serves it (BlockServer), on the
   // Rhythms sales page (Rim, 30 Nov: the fake browser around it looked worse than the real thing). The
   // Keeper turns an eighth every 6 s (the ring one way, the star back), the closed site changes now and
@@ -8384,6 +8571,8 @@
     if (document.querySelector('.form-field-icon, .radiocheck-field-icon, .form-notification-icon, .toast-icon-c')) dfsSquareFieldIcons();
     if (document.querySelector('[data-rhythms-app]')) dfsRhythmsApp();
     if (document.querySelector('[data-rhythms-blockpage]')) dfsRhythmsBlockPage();
+    if (document.querySelector('[data-rhythms-amber]')) dfsRhythmsAmber();
+    if (document.querySelector('[data-rhythms-tidy]')) dfsRhythmsTidy();
     if (document.querySelector('[data-rhythms-marquee]')) dfsRhythmsMarquee();
     if (document.querySelector('[data-tinko-gate], [data-lesson-stage], [data-tinko-show]')) dfsTinko();
     if (document.querySelector('[data-tinko-mascot]')) dfsTinkoMascot();

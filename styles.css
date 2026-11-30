@@ -1064,3 +1064,16 @@ html.dfs-night .terms_conditions:has(.hero)::before{background-image:url(night/H
 
 /* COOKIE BANNER: its look lives in a code embed inside the banner on the Webflow page /consent-pro (moved 27 Nov,
    Rim: keep it in Webflow, not here). Consent Pro copies that embed into the banner's shadow root. */
+
+/* Chrome | Firefox switch on /extensions (main.js fills [data-browser-switch]): square, two halves, the picked one
+   filled a little; works in day and night because it only uses the text colour */
+[data-browser-switch]{display:inline-flex;margin-top:1.75rem;border:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.browser-switch_btn{font:inherit;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:inherit;background:transparent;border:0;padding:.55rem 1.1rem;cursor:pointer;opacity:.55;transition:opacity .2s ease,background-color .2s ease}
+.browser-switch_btn+.browser-switch_btn{border-left:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+.browser-switch_btn:hover{opacity:.85}
+.browser-switch_btn[aria-pressed=true]{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
+.browser-switch_btn:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+/* a card whose extension isn't in that browser's store: no link, no arrow, quieter button text */
+a.is-unavailable{cursor:default}
+a.is-unavailable .dash-card_arrow{display:none}
+a.is-unavailable .dash-card_cta{opacity:.5}

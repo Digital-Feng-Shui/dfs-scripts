@@ -382,11 +382,58 @@
     // Firefox and Zen (both say "Firefox/" in their user agent); every other browser keeps the href
     // (Chrome store: Chrome, Arc, Brave, Edge). Inside it, [data-text-firefox] swaps its text too
     if (/Firefox\//.test(navigator.userAgent)) {
-      document.querySelectorAll('a[data-href-firefox]').forEach(function (a) {
+      document.querySelectorAll('a[data-href-firefox]:not([data-href-chrome])').forEach(function (a) {
         a.href = a.getAttribute('data-href-firefox');
         a.querySelectorAll('[data-text-firefox]').forEach(function (t) { t.textContent = t.getAttribute('data-text-firefox'); });
       });
     }
+
+    // Chrome | Firefox switch (Rim, 30 Nov, /extensions): fills [data-browser-switch] with two buttons that
+    // start on the visitor's browser and remember a flip. Links with data-href-chrome / data-href-firefox
+    // follow it; their button text (.dash-card_cta's first div, or [data-browser-cta]) says "Add to Chrome",
+    // and a link without a store for that browser stops being a link and says "Not on Firefox yet"
+    (function () {
+      var box = document.querySelector('[data-browser-switch]');
+      if (!box) return;
+      var NAMES = { chrome: 'Chrome', firefox: 'Firefox' };
+      var links = document.querySelectorAll('a[data-href-chrome], a[data-href-firefox]');
+      var pick = /Firefox\//.test(navigator.userAgent) ? 'firefox' : 'chrome';
+      try { var kept = localStorage.getItem('dfs_browser'); if (NAMES[kept]) pick = kept; } catch (e) {}
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', 'Show the links for');
+      var buttons = Object.keys(NAMES).map(function (b) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'browser-switch_btn';
+        btn.textContent = NAMES[b];
+        btn.addEventListener('click', function () {
+          show(b);
+          try { localStorage.setItem('dfs_browser', b); } catch (e) {}
+        });
+        box.appendChild(btn);
+        return { b: b, el: btn };
+      });
+      function show(b) {
+        buttons.forEach(function (x) { x.el.setAttribute('aria-pressed', x.b === b ? 'true' : 'false'); });
+        links.forEach(function (a) {
+          var url = a.getAttribute('data-href-' + b);
+          var cta = a.querySelector('[data-browser-cta]') || a.querySelector('.dash-card_cta > div');
+          a.classList.toggle('is-unavailable', !url);
+          if (url) {
+            a.href = url;
+            a.removeAttribute('aria-disabled');
+            a.removeAttribute('tabindex');
+            if (cta) cta.textContent = 'Add to ' + NAMES[b];
+          } else {
+            a.removeAttribute('href');
+            a.setAttribute('aria-disabled', 'true');
+            a.setAttribute('tabindex', '-1');
+            if (cta) cta.textContent = 'Not on ' + NAMES[b] + ' yet';
+          }
+        });
+      }
+      show(pick);
+    })();
 
     // single interval timer (updates all [data-timer] elements)
     (function () {

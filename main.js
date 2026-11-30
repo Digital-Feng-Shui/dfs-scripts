@@ -4906,6 +4906,37 @@
     // ---------- the panel's parts, found once ----------
     var body = $('.rhythms-app_body');
     var edit = $('.rhythms-app_edit');
+    // The panel slides in and out on the app's Motion.panel (easeOutCubic, 0.55 s): the list narrows as the
+    // panel comes in from the window's right edge, and widens again as it leaves (Rim, 30 Nov: it flashed)
+    var listPane = $('.rhythms-app_list'), sliding = null;
+    function settle() {
+      if (sliding) { sliding.kill(); sliding = null; }
+      if (gs) gs.set(listPane, { clearProps: 'width,paddingLeft,paddingRight' });
+      edit.style.flex = '';
+      body.style.overflow = '';
+    }
+    function slide(opening, instant, done) {
+      settle();
+      var wasOpen = !body.classList.contains('is-closed');
+      if (wasOpen === opening) { if (done) done(); return; }
+      if (instant || !gs || reduce || !ready) { body.classList.toggle('is-closed', !opening); if (done) done(); return; }
+      var measure = function () {
+        var c = getComputedStyle(listPane);
+        return { width: listPane.offsetWidth, paddingLeft: parseFloat(c.paddingLeft), paddingRight: parseFloat(c.paddingRight) };
+      };
+      body.classList.remove('is-closed');
+      var openState = measure(), editW = edit.offsetWidth;
+      body.classList.add('is-closed');
+      var closedState = measure();
+      body.classList.remove('is-closed');   // the panel stays in the layout while it moves
+      edit.style.flex = '0 0 ' + editW + 'px';
+      body.style.overflow = 'hidden';
+      gs.set(listPane, opening ? closedState : openState);
+      sliding = gs.to(listPane, Object.assign({}, opening ? openState : closedState, {
+        duration: 0.55, ease: 'power2.out',
+        onComplete: function () { sliding = null; settle(); if (!opening) body.classList.add('is-closed'); if (done) done(); }
+      }));
+    }
     var scroll = $('.rhythms-app_edit-scroll');
     var nameEl = $('[data-app-name]');
     var statusEl = $('[data-app-status]');
@@ -5043,11 +5074,20 @@
     }
     $$('[data-app-card]').forEach(addStack);
 
-    // The header, like the app: the pixel moon is a sun at night; Settings is a gear that turns a
-    // quarter on hover, like the panel's ✕
+    // The header, like the app: the pixel moon is a sun at night (the app moved it into Settings, the
+    // site keeps it here: it switches the whole page, Rim 30 Nov). Settings is the app's CogCross: the
+    // cog spins a quarter away, shrinking, as the ✕ turns in out of it; a second click closes Settings
     var nightBtn = $('[data-app-night]');
     var settingsBtn = $$('.rhythms-app_icon-btn', $('.rhythms-app_tools'))[1];
-    if (settingsBtn) { settingsBtn.innerHTML = ICON.gear; settingsBtn.setAttribute('aria-label', 'Settings'); settingsBtn.setAttribute('role', 'button'); settingsBtn.classList.add('is-turning'); }
+    if (settingsBtn) {
+      settingsBtn.innerHTML = '<span class="rhythms-app_cogx"><span class="rhythms-app_cogx-gear">' + ICON.gear + '</span><span class="rhythms-app_cogx-x">' + ICON.x + '</span></span>';
+      settingsBtn.setAttribute('role', 'button');
+    }
+    function paintCog() {
+      if (!settingsBtn) return;
+      settingsBtn.classList.toggle('is-cross', inSettings);
+      settingsBtn.setAttribute('aria-label', inSettings ? 'Close settings' : 'Settings');
+    }
     closeBtn.classList.add('is-turning');
     function paintNight() { if (nightBtn) nightBtn.innerHTML = document.documentElement.classList.contains('dfs-night') ? ICON.sun : ICON.moon; }
     paintNight();
@@ -5431,24 +5471,23 @@
         ? { name: '', on: true, always: false, windows: blankTimes(), limit: null, days: EVERY.slice(), left: 0, sites: [], adult: false, lock: 'none', effort: 'medium' }
         : copy(saved[key]);
       addOnly = false; unlocked = false; unlocking = null; history = []; query = ''; input.value = ''; fresh = [];
-      body.classList.remove('is-closed');
+      paintCog();
       paintList();
       foldOpen = null;
       paintEditor(true);
       scroll.scrollTop = 0;
-      if (gs && !reduce && ready) {
-        if (fromClosed) gs.fromTo(edit, { autoAlpha: 0, x: 24 }, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'expo.out', clearProps: 'transform,opacity,visibility' });
-        else gs.fromTo(scroll, { autoAlpha: 0.2, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'expo.out' });
-      }
+      slide(true);
+      if (gs && !reduce && ready && !fromClosed) gs.fromTo(scroll, { autoAlpha: 0.2, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'expo.out' });
       if (key === 'new') setTimeout(function () { nameEl.focus({ preventScroll: true }); }, 60);
     }
-    function close() {
+    function close(instant) {
       open = null; draft = null; unlocking = null;
       inSettings = false;
-      edit.classList.remove('is-settings');
+      paintCog();
       if (document.activeElement === area) area.blur();
-      body.classList.add('is-closed');
       paintList();
+      // Settings stays in the panel while it slides out; it goes once the panel is gone
+      slide(false, instant === true, function () { if (!inSettings) edit.classList.remove('is-settings'); });
     }
 
     // ---------- Settings (SettingsView): the menu bar and Light, website blocking, updates, about ----------
@@ -5464,36 +5503,61 @@
     var group = function (title, rows, info) {
       return '<div class="rhythms-app_label"' + (info ? ' title="' + info + '"' : '') + '>' + title + (info ? infoSvg : '') + '</div><div class="rhythms-app_box rhythms-app_set-group">' + rows.join(rule) + '</div>';
     };
+    // As the app has it (SettingsView, 0.77) for someone with Pro and website blocking on, so the Websites
+    // group (only there while it needs you) and the Pro card are left out. Appearance switches the page.
+    var looks = [['light', ICON.sun + 'LIGHT'], ['dark', ICON.moon + 'DARK'], ['system', 'SYSTEM']];
     settingsEl.innerHTML = '<div class="rhythms-app_edit-name rhythms-app_set-name">Settings</div>' +
+      group('LOOK', [setRow('Appearance', '', '<div class="rhythms-app_set-chips">' + looks.map(function (l) {
+        return '<div class="rhythms-app_day rhythms-app_set-chip" data-set-look="' + l[0] + '" role="button">' + l[1] + '</div>';
+      }).join('') + '</div>')]) +
       group('MENU BAR', [setRow('Tidy menu bar', '', setButton('arrange', 'ARRANGE')),
-        setRow('Light', 'Warms your screen as the day goes', setToggle('light', false))]) +
-      group('WEBSITES', [setRow('Website blocking', 'On, in all your browsers', '', 'is-good')],
-        'A small helper blocks sites in every browser, without extensions. macOS asks for your password once to set it up.') +
-      group('UPDATES', [setRow('Rhythms 0.75', 'Up to date, checked ' + clock(NOW), setButton('check', 'CHECK FOR UPDATES'), 'is-good'),
-        setRow('Check automatically', 'Once a day', setToggle('auto', true)),
-        setRow('Download updates by itself', 'You still choose when it installs', setToggle('download', true))]) +
-      group('ABOUT', [setRow('Rhythms', 'By Digital Feng Shui', '<a class="rhythms-app_set-link" href="/">Website</a>'),
-        setRow('Feedback', 'Ideas, bugs, anything', setButton('send', 'SEND'))]);
+        setRow('Amber', 'Warms your screen as the day goes', setToggle('amber', false))]) +
+      group('UPDATES', [setRow('Rhythms v0.77', 'Up to date, checked ' + clock(NOW), setButton('check', 'CHECK FOR UPDATES'), 'is-good')]) +
+      group('ABOUT RHYTHMS', [setRow('Made by', '', '<span class="rhythms-app_set-link">digital-fengshui.com</span>'),
+        setRow('Feedback', 'Ideas, bugs, anything', setButton('send', 'SEND')),
+        setRow('Pro', 'Licence enabled', '', 'is-good')]);
     edit.appendChild(settingsEl);
     $$('[data-set]', settingsEl).forEach(function (b) { roll(b, b.textContent); });
+    function paintLooks() {
+      var stored = null;
+      try { stored = localStorage.getItem('dfs-theme'); } catch (e) {}
+      var mode = stored === 'night' ? 'dark' : stored === 'day' ? 'light' : 'system';
+      $$('[data-set-look]', settingsEl).forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-set-look') === mode); });
+    }
+    paintLooks();
+    new MutationObserver(paintLooks).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     function openSettings() {
       var fromClosed = open === null && !inSettings;
       if (document.activeElement === area) area.blur();
       open = null; draft = null; unlocking = null; inSettings = true;
-      body.classList.remove('is-closed');
+      paintCog();
       edit.classList.add('is-settings');
       paintList();
+      paintLooks();
       settingsEl.scrollTop = 0;
-      if (gs && !reduce && fromClosed) gs.fromTo(edit, { autoAlpha: 0, x: 24 }, { autoAlpha: 1, x: 0, duration: 0.5, ease: 'expo.out', clearProps: 'transform,opacity,visibility' });
+      slide(true);
+      if (gs && !reduce && !fromClosed) gs.fromTo(settingsEl, { autoAlpha: 0.2, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'expo.out', clearProps: 'transform,opacity,visibility' });
     }
-    if (settingsBtn) settingsBtn.addEventListener('click', openSettings);
+    if (settingsBtn) settingsBtn.addEventListener('click', function () { if (inSettings) close(); else openSettings(); });
     settingsEl.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-set-toggle]'), b = e.target.closest('[data-set]');
+      var t = e.target.closest('[data-set-toggle]'), b = e.target.closest('[data-set]'), look = e.target.closest('[data-set-look]');
+      if (look) {
+        var mode = look.getAttribute('data-set-look'), N = window.dfsNight;
+        if (!N) return;
+        if (mode === 'system') {
+          N.set(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+          try { localStorage.removeItem('dfs-theme'); } catch (x) {}   // no choice kept: the page follows the Mac again
+        } else N.set(mode === 'dark');
+        paintLooks();
+        return;
+      }
       if (t) {
         if (t.classList.contains('is-disabled')) { shake(t); return; }
         t.classList.toggle('is-off');
-        // Downloading by itself only makes sense while it checks by itself
-        if (t.getAttribute('data-set-toggle') === 'auto') $('[data-set-toggle="download"]', settingsEl).classList.toggle('is-disabled', t.classList.contains('is-off'));
+        if (t.getAttribute('data-set-toggle') === 'amber') {
+          t.parentNode.querySelector('.rhythms-app_set-detail').textContent = t.classList.contains('is-off')
+            ? 'Warms your screen as the day goes' : 'Warms your screen as the day goes. Its controls live in the menu bar.';
+        }
         return;
       }
       if (b && b.getAttribute('data-set') === 'check') {
@@ -5557,7 +5621,7 @@
           keyframes: { autoAlpha: [0, 0.4, 0.4, 0] }, onComplete: function () { line.remove(); zipLive--; } });
       })();
     }
-    if (listEl) listEl.appendChild(make('div', 'rhythms-app_beta', '<span>BETA V0.76</span><span class="rhythms-app_beta-link">GIVE FEEDBACK' + ICON.heart + '</span>'));
+    if (listEl) listEl.appendChild(make('div', 'rhythms-app_beta', '<span>BETA V0.77</span><span class="rhythms-app_beta-link">GIVE FEEDBACK' + ICON.heart + '</span>'));
     // Buttons with words roll their letters on hover, like the app
     var newWord = $('[data-app-new] span');
     if (newWord) roll(newWord, newWord.textContent.trim().toUpperCase());
@@ -5836,8 +5900,8 @@
         return k && saved[k].on ? saved[k].sites.slice() : [];
       }
     };
-    // Opens on Slow Sundays: no lock, so everything can be tried straight away
-    show(saved.sundays ? 'sundays' : order[0]);
+    // Starts closed, on the list, like the app when you open it (Rim, 30 Nov)
+    close(true);
     ready = true;
     window.dispatchEvent(new Event('dfs-rhythms-ready'));
   }
@@ -7661,6 +7725,19 @@
   }
 
   // =========================================================
+  // BLOG: CARD LINKS — every article card ([data-blog-slug], bound to the article's Slug field)
+  // The Webflow connector can't set a card's link to "Current Article" (it writes a literal href like "slug"), so the
+  // card carries its slug and gets its address here. Once a card's link is set to Current Article in the Designer its
+  // href is already right and this changes nothing. Runs before Recommended, which looks for the article you're on.
+  // =========================================================
+  function dfsBlogLinks() {
+    document.querySelectorAll('a[data-blog-slug]').forEach(function (a) {
+      var slug = a.getAttribute('data-blog-slug');
+      if (slug) a.setAttribute('href', '/blog/' + slug);
+    });
+  }
+
+  // =========================================================
   // BLOG: RECOMMENDED — under an article ([data-blog-more] collection list)
   // The list fetches the newest four; its last card is hidden by its class (post_more-item, last-child), so three
   // show, in the Designer too. When the article you're on is one of the first three, it goes and the fourth fills in.
@@ -7701,7 +7778,7 @@
     var PAL = { // [day, night], each [back, front]: the homepage journal's colours
       ink: [['#16181d', '#e9e3d6'], ['#16181d', '#c9c3b6']],
       sea: [['#e3dccf', '#0297db'], ['#1b2236', '#1dabfa']],
-      dusk: [['#0e1628', '#7f90bb'], ['#0e1628', '#8a9bc6']],
+      dusk: [['#0e1628', '#7f90bb'], ['#1b2236', '#8a9bc6']], // night back a step lighter than the page (Rim 30 Nov: at the page's own navy the cover had no edge and looked shorter than its neighbours)
       paper: [['#e3dccf', '#3d3a35'], ['#1f2024', '#c9c3b6']]
     };
     var PI = Math.PI;
@@ -8208,6 +8285,7 @@
     dfsTinkoClaim();                                                          // Tinko's Connect (?tinko-claim=…)
     if (document.querySelector('[data-toc-wrap]')) dfsToc();                 // blog article: On this page
     if (document.querySelector('[data-filter-group]')) dfsFilter();          // /resources: topic filter
+    if (document.querySelector('[data-blog-slug]')) dfsBlogLinks();          // blog cards: their article's address
     if (document.querySelector('[data-blog-more]')) dfsBlogMore();           // blog article: Recommended
     if (document.querySelector('[data-foot]')) dfsFooter();                  // the new footer (component)
     if (document.querySelector('[data-art]')) dfsBlogArt(); // blog covers: drawn dither scenes

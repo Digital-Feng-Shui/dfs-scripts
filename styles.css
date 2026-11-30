@@ -820,6 +820,19 @@ input:-webkit-autofill:focus {
 .rhythms-app_set-rule{height:1px;background-color:var(--brand-colors--dark-bage)}
 .rhythms-app_set-link{font-size:10px;color:var(--brand-colors--blue);text-decoration:none}
 .rhythms-app_set-link:hover{text-decoration:underline}
+/* Made by: looks like the app's link, goes nowhere (Rim, 30 Nov) */
+.rhythms-app_set-link{cursor:pointer}
+/* Appearance: Light, Dark, System, as the app's compact chips */
+.rhythms-app_set-chips{display:flex;gap:5px;flex:none}
+.rhythms-app_set-chip{display:flex;align-items:center;gap:5px;white-space:nowrap}
+/* Settings' cog turns into the ✕ while Settings is open (the app's CogCross, Motion.panel) */
+.rhythms-app_cogx{position:relative;display:block;width:14px;height:14px}
+.rhythms-app_cogx>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:transform .55s cubic-bezier(.33,1,.68,1),opacity .55s cubic-bezier(.33,1,.68,1)}
+.rhythms-app_cogx svg{transition:transform .6s cubic-bezier(.625,.05,0,1)}
+.rhythms-app_cogx-x{opacity:0;transform:rotate(-90deg) scale(.4)}
+.is-cross .rhythms-app_cogx-gear{opacity:0;transform:rotate(90deg) scale(.4)}
+.is-cross .rhythms-app_cogx-x{opacity:1;transform:none}
+.rhythms-app_icon-btn:not(.is-cross):hover .rhythms-app_cogx-gear svg,.rhythms-app_icon-btn.is-cross:hover .rhythms-app_cogx-x svg{transform:rotate(90deg)}
 .rhythms-app_toggle.is-disabled{opacity:.45}
 
 /* Typing to unlock inside the demo (the app's UnlockView, UnlockTags and UnlockFooter) */
@@ -977,6 +990,21 @@ html.dfs-night .tk_copy:hover{background-color:#c2baa7}
 .toc-list.has-rail .toc-link:hover{color:var(--brand-colors--dark_gray)}
 .toc-list.has-rail .toc-link[data-toc-status="active"]{color:var(--brand-colors--blue)}
 .toc-sidebar:has(.has-rail) .toc-hero__label{color:var(--brand-colors--80-dark_gray);letter-spacing:.05em}
+/* Blog article opening (Rim 30 Nov, the "BLOG load" of his Rimbo Designs article page): the back link, title, intro,
+   date line and cover each rise 1.25rem out of a 5px blur, one after the other, then the text and the index come up.
+   One-shot and CSS only, so nothing shows unstyled before the script loads. The long text rises without the blur
+   (a blur over a few thousand pixels of text is heavy). */
+@keyframes dfs-post-rise{from{opacity:0;transform:translateY(1.25rem);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+@keyframes dfs-post-up{from{opacity:0;transform:translateY(1.25rem)}to{opacity:1;transform:none}}
+.post_head>*{animation:dfs-post-rise .7s cubic-bezier(.215,.61,.355,1) both}
+.post_head>:nth-child(1){animation-delay:.05s}
+.post_head>:nth-child(2){animation-delay:.15s}
+.post_head>:nth-child(3){animation-delay:.3s}
+.post_head>:nth-child(4){animation-delay:.4s}
+.post_head>:nth-child(n+5){animation-delay:.55s}
+.post_section .toc-layout>*{animation:dfs-post-up .7s cubic-bezier(.215,.61,.355,1) .7s both}
+.post_section .toc-layout>.toc-sidebar{animation-delay:.85s}
+@media (prefers-reduced-motion:reduce){.post_head>*,.post_section .toc-layout>*{animation:none}}
 /* Legal pages' opening (Rim 27 Nov): the footer's misty mountains behind the title, the opening stays put and the text
    section slides up over it like a sheet of paper. The date sits in the homepage's blue tag, with a thin blue outline. */
 .terms_conditions:has(.hero){position:sticky;top:4rem;z-index:0;min-height:28rem;display:flex;align-items:center;overflow:hidden}

@@ -1118,32 +1118,48 @@ html.dfs-night [data-rhythms-blockpage]{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-h
 .rhythms-amber_hint{font:.6875rem/1.4 var(--_typography---font-styles--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brand-colors--light-gray);transition:opacity .4s}
 .rhythms-amber_veil{position:fixed;inset:0;z-index:2147483000;pointer-events:none;mix-blend-mode:multiply;display:none}
 @media (max-width:767px){.rhythms-amber_marks span:not(:first-child) b{display:none}.rhythms-amber_marks span:last-child{display:none}.rhythms-amber_marks span:nth-child(3){transform:translateX(-62%)}}
-/* Rhythms page: Tidy menu bar. A Mac menu bar full of icons; Tidy tucks them behind the ··· and back. */
+/* Rhythms page: Tidy menu bar, a working copy of the app's (Rim, 1 Dec). The bar close up, then the
+   app's rows: drag icons between Visible, Hidden and Always hidden; the bar follows. */
 #tidy-menu-bar>.padding-global>div{display:flex;flex-direction:column;align-items:center;gap:3rem;padding-top:7rem;padding-bottom:7rem}
-[data-rhythms-tidy]{width:100%;max-width:62rem;display:flex;flex-direction:column;align-items:center;gap:1.5rem}
-.rhythms-tidy_screen{position:relative;width:100%;aspect-ratio:16/7;border-radius:12px;overflow:hidden;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 70%/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
-html.dfs-night .rhythms-tidy_screen{background-color:#141e34;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
-.rhythms-tidy_bar{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:18px;padding:0 12px 0 16px;background:rgba(246,241,230,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:#2b2925;font:13px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;white-space:nowrap}
-html.dfs-night .rhythms-tidy_bar{background:rgba(16,24,44,.7);color:#ecebe8}
-.rhythms-tidy_menus{display:flex;align-items:center;gap:18px;min-width:0;overflow:hidden;flex:1 1 auto}
-.rhythms-tidy_menus b{font-weight:600}
-.rhythms-tidy_apple{width:13px;height:16px;flex:none}
-.rhythms-tidy_items{display:flex;align-items:center;flex:none}
-.rhythms-tidy_item{display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;overflow:hidden}
-.rhythms-tidy_item svg{width:16px;height:16px;flex:none}
-.rhythms-tidy_item.is-star svg{width:15px;height:15px}
-.rhythms-tidy_dots{cursor:pointer}
-.rhythms-tidy_dots svg{width:15px;height:4px}
-.rhythms-tidy_clock{margin-left:8px;flex:none}
-.rhythms-tidy_note{position:absolute;top:44px;padding:6px 10px;border-radius:4px;background:rgba(246,241,230,.86);color:#3d3a36;font:.6875rem/1.3 var(--_typography---font-styles--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .4s}
-html.dfs-night .rhythms-tidy_note{background:rgba(16,24,44,.86);color:#ddd8cc}
-.rhythms-tidy_note.is-shown{opacity:1}
-.rhythms-tidy_switch{display:flex;align-items:center;gap:.75rem;padding:.5rem .25rem;background:none;border:0;cursor:pointer;color:inherit;font:.8125rem/1 var(--_typography---font-styles--mono);letter-spacing:.1em;text-transform:uppercase}
+[data-rhythms-tidy]{width:100%;max-width:46rem}
+.rhythms-tidy_card{border-radius:12px;overflow:hidden;background:#f6f1e7;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
+html.dfs-night .rhythms-tidy_card{background:#101a2f;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
+.rhythms-tidy_desk{height:9.5rem;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 62%/cover no-repeat}
+html.dfs-night .rhythms-tidy_desk{background-color:#141e34;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp)}
+.rhythms-tidy_bar{display:flex;align-items:center;justify-content:flex-end;height:46px;padding:0 18px 0 0;background:rgba(246,241,230,.74);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:#26231f;font:500 18px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%);mask-image:linear-gradient(90deg,transparent,#000 14%)}
+html.dfs-night .rhythms-tidy_bar{background:rgba(16,24,44,.72);color:#ecebe8}
+.rhythms-tidy_items{display:flex;align-items:center;justify-content:flex-end;min-width:0;overflow:hidden}
+.rhythms-tidy_item{display:flex;align-items:center;justify-content:center;width:40px;height:46px;flex:none;overflow:hidden;transition:width .5s cubic-bezier(.65,.05,.36,1),opacity .35s}
+.rhythms-tidy_item svg{width:21px;height:21px;flex:none}
+.rhythms-tidy_item.is-star svg{width:19px;height:19px}
+.rhythms-tidy_item.is-dots{cursor:pointer}
+.rhythms-tidy_item.is-dots svg{width:17px;height:5px}
+.rhythms-tidy_item.is-dots.is-open{opacity:.5}
+.rhythms-tidy_item.is-gone{width:0;opacity:0}
+.rhythms-tidy_clock{margin-left:12px;flex:none;font-variant-numeric:tabular-nums}
+.rhythms-tidy_panel{position:relative;padding:1.25rem 1.25rem 1.5rem}
+.rhythms-tidy_head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font:400 1.75rem/1 var(--_typography---font-styles--heading)}
+.rhythms-tidy_switch{display:flex;align-items:center;gap:.6rem;padding:.4rem 0;background:none;border:0;cursor:pointer;color:inherit;font:.75rem/1 var(--_typography---font-styles--mono);letter-spacing:.12em;text-transform:uppercase}
 .rhythms-tidy_toggle{position:relative;width:34px;height:20px;border-radius:3px;background:var(--brand-colors--dark-bage);transition:background-color .3s}
 .rhythms-tidy_toggle::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:2px;background:#fbf7ef;transition:transform .45s cubic-bezier(.625,.05,0,1)}
 .rhythms-tidy_switch[aria-checked="true"] .rhythms-tidy_toggle{background:var(--brand-colors--blue)}
 .rhythms-tidy_switch[aria-checked="true"] .rhythms-tidy_toggle::after{transform:translateX(14px)}
-@media (max-width:767px){.rhythms-tidy_screen{aspect-ratio:4/3}.rhythms-tidy_menus span:not(:first-child){display:none}.rhythms-tidy_clock span{display:none}#tidy-menu-bar>.padding-global>div{padding-top:4.5rem;padding-bottom:4.5rem}}
+.rhythms-tidy_rows{display:grid;gap:.75rem;transition:opacity .3s}
+.rhythms-tidy_rows.is-off{opacity:.45;pointer-events:none}
+.rhythms-tidy_row{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:1rem;align-items:center;padding:.75rem;border:1px dashed var(--brand-colors--dark-bage);border-radius:4px;transition:border-color .2s,background-color .2s}
+.rhythms-tidy_row.is-over{border-color:var(--brand-colors--blue);background:rgba(26,151,215,.07)}
+.rhythms-tidy_label b{display:block;font-weight:400;font:.8125rem/1.3 var(--_typography---font-styles--mono);letter-spacing:.1em;text-transform:uppercase}
+.rhythms-tidy_label span{display:block;margin-top:.25rem;font:.6875rem/1.45 var(--_typography---font-styles--mono);color:var(--brand-colors--light-gray)}
+.rhythms-tidy_chips{display:flex;flex-wrap:wrap;gap:.4rem;min-height:2.5rem}
+.rhythms-tidy_chip{display:flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;border-radius:4px;background:var(--brand-colors--light-bage);box-shadow:inset 0 0 0 1px var(--brand-colors--dark-bage);cursor:grab;touch-action:none;transition:opacity .2s}
+html.dfs-night .rhythms-tidy_chip{background:#172138}
+.rhythms-tidy_chip svg{width:18px;height:18px}
+.rhythms-tidy_chip.is-lifted{opacity:.25}
+.rhythms-tidy_chip.is-ghost{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;cursor:grabbing;box-shadow:inset 0 0 0 1px var(--brand-colors--blue),0 12px 24px -10px rgba(0,0,0,.4)}
+.rhythms-tidy_desk{position:relative}
+.rhythms-tidy_toast{position:absolute;left:1.25rem;right:1.25rem;top:58px;padding:.6rem .8rem;border-radius:4px;background:var(--brand-colors--dark_gray);color:var(--brand-colors--light-bage);font:.6875rem/1.45 var(--_typography---font-styles--mono);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
+.rhythms-tidy_toast.is-shown{opacity:1;transform:none}
+@media (max-width:767px){#tidy-menu-bar>.padding-global>div{padding-top:4.5rem;padding-bottom:4.5rem}.rhythms-tidy_row{grid-template-columns:1fr;gap:.5rem}.rhythms-tidy_bar{font-size:16px;padding-right:12px}.rhythms-tidy_item{width:34px}.rhythms-tidy_item svg{width:19px;height:19px}.rhythms-tidy_desk{height:7rem}}
 /* Rhythms page compare table: no row hover at night (the page's light hover turned rows grey with
    unreadable text, Rim 1 Dec) */
 html.dfs-night .rhythms-table_row:not(.is-head):hover{background-color:transparent}

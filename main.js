@@ -4772,92 +4772,147 @@
   }
 
   // =========================================================
-  // RHYTHMS TIDY MENU BAR — a Mac menu bar full of icons on the Rhythms page. Once it's in view the
-  // icons left of the ··· slide away behind it, like Tidy menu bar's Hidden row; pointing at the ···
-  // (or tapping it) brings them back until the pointer leaves, and the switch under it turns Tidy off
-  // and on. Generic icons, no app's logo.
+  // RHYTHMS TIDY MENU BAR — a working copy of Tidy menu bar on the Rhythms page (Rim, 1 Dec: "a true
+  // prototype"). Up top the right side of a Mac menu bar, close up; under it the app's three rows
+  // (MenuBarView: Visible, Hidden, Always hidden, each with its line) and Activate. Drag an icon to
+  // another row and the bar follows. Point at the ··· (tap on a phone) and Hidden comes back until the
+  // pointer leaves; hold ⌥ as well for Always hidden. Rhythms' own star can't go in Always hidden,
+  // like the app. Icons: Phosphor, fill weight (MIT).
   // =========================================================
   function dfsRhythmsTidy() {
     var demo = document.querySelector('[data-rhythms-tidy]');
     if (!demo) return;
-    var gs = window.gsap, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var s = function (inner, extra) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + inner + '</svg>'; };
-    var HIDDEN = [
-      s('<path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.5 4.5 4.5 0 0 0 7 18z"/>'),
-      s('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/>'),
-      s('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>'),
-      s('<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>'),
-      s('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
-      s('<path d="M4 5h16v11H9l-5 4z"/>'),
-      s('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
-      s('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>'),
-      s('<path d="M7 7l10 10-5 4V3l5 4L7 17"/>'),
-      s('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>'),
-      s('<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l2-3h4l2 3"/>')
-    ];
-    var star = '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125ZM12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
-    var SHOWN = [star,
-      s('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>'),
-      s('<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/><rect x="4.5" y="9.5" width="10" height="5" rx=".5" fill="currentColor" stroke="none"/>'),
-      s('<rect x="3" y="4" width="18" height="7" rx="3.5"/><circle cx="16.5" cy="7.5" r="1.6" fill="currentColor"/><rect x="3" y="13" width="18" height="7" rx="3.5"/><circle cx="7.5" cy="16.5" r="1.6" fill="currentColor"/>')];
-    var dots = '<svg viewBox="0 0 15 4" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="3.5" height="3.5"/><rect x="5.75" y="0" width="3.5" height="3.5"/><rect x="11.5" y="0" width="3.5" height="3.5"/></svg>';
-    var apple = '<svg class="rhythms-tidy_apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>';
-    var d = new Date(), DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canHover = window.matchMedia('(hover: hover)').matches;
+    var P = {
+      cloud: 'M247.93,124.52C246.11,77.54,207.07,40,160.06,40A88.1,88.1,0,0,0,81.29,88.67h0A87.48,87.48,0,0,0,72,127.73,8.18,8.18,0,0,1,64.57,136,8,8,0,0,1,56,128a103.66,103.66,0,0,1,5.34-32.92,4,4,0,0,0-4.75-5.18A64.09,64.09,0,0,0,8,152c0,35.19,29.75,64,65,64H160A88.09,88.09,0,0,0,247.93,124.52Zm-50.27,9.14a8,8,0,0,1-11.32,0L168,115.31V176a8,8,0,0,1-16,0V115.31l-18.34,18.35a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32A8,8,0,0,1,197.66,133.66Z',
+      clip: 'M200,32H163.74a47.92,47.92,0,0,0-71.48,0H56A16,16,0,0,0,40,48V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm-72,0a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z',
+      timer: 'M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm45.66,61.66-40,40a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,11.32ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z',
+      music: 'M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z',
+      shield: 'M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm-34.32,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z',
+      chat: 'M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24ZM84,140a12,12,0,1,1,12-12A12,12,0,0,1,84,140Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,128,140Zm44,0a12,12,0,1,1,12-12A12,12,0,0,1,172,140Z',
+      mic: 'M80,128V64a48,48,0,0,1,96,0v64a48,48,0,0,1-96,0Zm128,0a8,8,0,0,0-16,0,64,64,0,0,1-128,0,8,8,0,0,0-16,0,80.11,80.11,0,0,0,72,79.6V240a8,8,0,0,0,16,0V207.6A80.11,80.11,0,0,0,208,128Z',
+      drop: 'M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z',
+      bt: 'M200,176a8,8,0,0,1-3.2,6.4l-64,48A8,8,0,0,1,128,232a8,8,0,0,1-8-8V144L68.8,182.4a8,8,0,0,1-9.6-12.8L114.67,128,59.2,86.4a8,8,0,0,1,9.6-12.8L120,112V32a8,8,0,0,1,12.8-6.4l64,48a8,8,0,0,1,0,12.8L141.33,128l55.47,41.6A8,8,0,0,1,200,176Z',
+      head: 'M232,128v56a24,24,0,0,1-24,24H192a24,24,0,0,1-24-24V144a24,24,0,0,1,24-24h23.65a87.71,87.71,0,0,0-87-80H128a88,88,0,0,0-87.64,80H64a24,24,0,0,1,24,24v40a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V128A104.11,104.11,0,0,1,201.89,54.66,103.41,103.41,0,0,1,232,128Z',
+      search: 'M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z',
+      wifi: 'M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z',
+      batt: 'M152,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h96A8,8,0,0,1,152,96Zm72-16v96a24,24,0,0,1-24,24H32A24,24,0,0,1,8,176V80A24,24,0,0,1,32,56H200A24,24,0,0,1,224,80Zm-16,0a8,8,0,0,0-8-8H32a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8H200a8,8,0,0,0,8-8Zm40,8a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,248,88Z',
+      cc: 'M176,56H80a72,72,0,0,0,0,144h96a72,72,0,0,0,0-144Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,176,168Z'
+    };
+    var icon = function (n) {
+      if (n === 'star') return '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125ZM12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
+      return '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + P[n] + '"/></svg>';
+    };
+    var NAMES = { cloud: 'Cloud sync', clip: 'Clipboard', timer: 'Timer', music: 'Music', shield: 'VPN', chat: 'Chat', mic: 'Microphone', drop: 'Colour picker',
+      bt: 'Bluetooth', head: 'Headphones', search: 'Search', wifi: 'Wi-Fi', batt: 'Battery', cc: 'Control Centre', star: 'Rhythms' };
+    var ROWS = [['visible', 'Visible', 'Always in your menu bar.'],
+      ['hidden', 'Hidden', canHover ? 'Out of sight. Point at ··· and they’re back, until you move away.' : 'Out of sight. Tap ··· and they’re back.'],
+      ['never', 'Always hidden', canHover ? 'Tucked away deeper. Hold ⌥ while pointing at ··· to see them.' : 'Tucked away deeper.']];
+    var place = { visible: ['star', 'wifi', 'batt', 'cc'], hidden: ['cloud', 'music', 'shield', 'chat', 'bt', 'head'], never: ['clip', 'timer', 'mic', 'drop', 'search'] };
+    var ALL = ['clip', 'timer', 'mic', 'drop', 'search', 'cloud', 'music', 'shield', 'chat', 'bt', 'head', 'star', 'wifi', 'batt', 'cc'];
+    var on = false, reveal = 0;   // reveal: 0 none, 1 Hidden, 2 Hidden + Always hidden
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    demo.innerHTML = '<div class="rhythms-tidy_screen"><div class="rhythms-tidy_bar">' +
-      '<div class="rhythms-tidy_menus">' + apple + '<b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div>' +
-      '<div class="rhythms-tidy_items">' + HIDDEN.map(function (i) { return '<div class="rhythms-tidy_item is-hidden">' + i + '</div>'; }).join('') +
-      '<div class="rhythms-tidy_item rhythms-tidy_dots" role="button" aria-label="Show hidden icons">' + dots + '</div>' +
-      SHOWN.map(function (i, n) { return '<div class="rhythms-tidy_item' + (n === 0 ? ' is-star' : '') + '">' + i + '</div>'; }).join('') + '</div>' +
-      '<div class="rhythms-tidy_clock"><span>' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '&nbsp;&nbsp;</span>' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</div>' +
-      '</div><div class="rhythms-tidy_note">' + (window.matchMedia('(hover: hover)').matches ? 'Point here' : 'Tap the dots') + ' to bring them back</div></div>' +
-      '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false"><span class="rhythms-tidy_toggle"></span>Tidy menu bar</button>';
-    var hidden = [].slice.call(demo.querySelectorAll('.is-hidden'));
-    var dotsEl = demo.querySelector('.rhythms-tidy_dots'), sw = demo.querySelector('.rhythms-tidy_switch');
-    var note = demo.querySelector('.rhythms-tidy_note'), bar = demo.querySelector('.rhythms-tidy_bar');
-    var tidy = false, open = false, leaveTimer = null, noted = false;
-    function show(on, instant) {   // on: the hidden icons are in the bar
-      if (gs && !reduce && !instant) {
-        gs.to(hidden.slice().reverse(), { width: on ? 30 : 0, autoAlpha: on ? 1 : 0, duration: 0.5, ease: 'power3.inOut', stagger: 0.035, overwrite: true });
-      } else hidden.forEach(function (h) { h.style.width = on ? '30px' : '0px'; h.style.opacity = on ? 1 : 0; h.style.visibility = on ? 'visible' : 'hidden'; });
+    var now = new Date();
+    demo.innerHTML = '<div class="rhythms-tidy_card">' +
+      '<div class="rhythms-tidy_desk"><div class="rhythms-tidy_bar"><div class="rhythms-tidy_items"></div>' +
+      '<div class="rhythms-tidy_clock">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div><div class="rhythms-tidy_toast" aria-live="polite"></div></div>' +
+      '<div class="rhythms-tidy_panel"><div class="rhythms-tidy_head"><span>Menu bar</span>' +
+      '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false"><span class="rhythms-tidy_toggle"></span>Activate</button></div>' +
+      '<div class="rhythms-tidy_rows">' + ROWS.map(function (r) {
+        return '<div class="rhythms-tidy_row" data-row="' + r[0] + '"><div class="rhythms-tidy_label"><b>' + r[1] + '</b><span>' + r[2] + '</span></div><div class="rhythms-tidy_chips"></div></div>';
+      }).join('') + '</div></div></div>';
+    var itemsEl = demo.querySelector('.rhythms-tidy_items'), sw = demo.querySelector('.rhythms-tidy_switch');
+    var rowsEl = demo.querySelector('.rhythms-tidy_rows'), toast = demo.querySelector('.rhythms-tidy_toast');
+    // One node per icon in the bar, kept, so a move slides instead of jumping
+    var nodes = {};
+    ALL.concat(['dots']).forEach(function (n) {
+      var el = document.createElement('div');
+      el.className = 'rhythms-tidy_item' + (n === 'star' ? ' is-star' : '') + (n === 'dots' ? ' is-dots' : '');
+      el.innerHTML = n === 'dots' ? '<svg viewBox="0 0 15 4" fill="currentColor" aria-hidden="true"><rect width="3.5" height="3.5"/><rect x="5.75" width="3.5" height="3.5"/><rect x="11.5" width="3.5" height="3.5"/></svg>' : icon(n);
+      if (n !== 'dots') el.title = NAMES[n];
+      nodes[n] = el;
+    });
+    var dots = nodes.dots;
+    function paintBar() {
+      // Left to right like the real bar: Always hidden, Hidden, the ···, Visible
+      var order = on ? place.never.concat(place.hidden, ['dots'], place.visible) : ALL.filter(function (n) { return n !== 'star'; }).concat(['star']);
+      order.forEach(function (n) { itemsEl.appendChild(nodes[n]); });
+      ALL.forEach(function (n) {
+        var shown = !on || place.visible.indexOf(n) > -1 || (reveal >= 1 && place.hidden.indexOf(n) > -1) || (reveal >= 2 && place.never.indexOf(n) > -1);
+        nodes[n].classList.toggle('is-gone', !shown);
+      });
+      dots.classList.toggle('is-gone', !on);
+      dots.classList.toggle('is-open', reveal > 0);
     }
-    function setDots(on) {
-      if (gs && !reduce) gs.to(dotsEl, { width: on ? 30 : 0, autoAlpha: on ? 1 : 0, duration: 0.4, ease: 'power3.inOut', overwrite: true });
-      else { dotsEl.style.width = on ? '30px' : '0px'; dotsEl.style.opacity = on ? 1 : 0; }
+    function paintRows() {
+      ROWS.forEach(function (r) {
+        var box = rowsEl.querySelector('[data-row="' + r[0] + '"] .rhythms-tidy_chips');
+        box.innerHTML = place[r[0]].map(function (n) { return '<div class="rhythms-tidy_chip" data-chip="' + n + '" title="' + NAMES[n] + '">' + icon(n) + '</div>'; }).join('');
+      });
+      rowsEl.classList.toggle('is-off', !on);
     }
-    function placeNote() {
-      var b = bar.getBoundingClientRect(), r = dotsEl.getBoundingClientRect();
-      note.style.left = Math.min(b.width - 110, Math.max(110, r.left - b.left + r.width / 2)) + 'px';
+    var toastTimer;
+    function say(text) { toast.textContent = text; toast.classList.add('is-shown'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('is-shown'); }, 3200); }
+    function setOn(v) { on = v; reveal = 0; sw.setAttribute('aria-checked', v ? 'true' : 'false'); paintBar(); paintRows(); }
+    sw.addEventListener('click', function () { setOn(!on); });
+    // Reveal: pointing at the ··· (⌥ for Always hidden), away 0.8 s after leaving the bar
+    var leave;
+    var bar = demo.querySelector('.rhythms-tidy_bar');
+    dots.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse' || !on) return; clearTimeout(leave); reveal = e.altKey ? 2 : 1; paintBar(); });
+    bar.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse' || !reveal) return; clearTimeout(leave); leave = setTimeout(function () { reveal = 0; paintBar(); }, 800); });
+    bar.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') clearTimeout(leave); });
+    dots.addEventListener('click', function (e) { if (!on) return; reveal = reveal ? 0 : (e.altKey ? 2 : 1); paintBar(); });
+    // Dragging between the rows
+    var drag = null;
+    rowsEl.addEventListener('pointerdown', function (e) {
+      var chip = e.target.closest('[data-chip]');
+      if (!chip || !on) return;
+      e.preventDefault();
+      var r = chip.getBoundingClientRect();
+      drag = { name: chip.getAttribute('data-chip'), chip: chip, ghost: chip.cloneNode(true), dx: e.clientX - r.left, dy: e.clientY - r.top };
+      drag.ghost.classList.add('is-ghost');
+      drag.ghost.style.width = r.width + 'px'; drag.ghost.style.height = r.height + 'px';
+      document.body.appendChild(drag.ghost);
+      chip.classList.add('is-lifted');
+      move(e);
+    });
+    function rowAt(x, y) {
+      var hit = null;
+      [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { var b = row.getBoundingClientRect(); if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) hit = row; });
+      return hit;
     }
-    function setTidy(on) {
-      tidy = on; open = false;
-      sw.setAttribute('aria-checked', on ? 'true' : 'false');
-      setDots(on);
-      show(!on);
-      if (on && !noted) { noted = true; setTimeout(function () { placeNote(); note.classList.add('is-shown'); setTimeout(function () { note.classList.remove('is-shown'); }, 3200); }, 900); }
+    function move(e) {
+      if (!drag) return;
+      drag.ghost.style.transform = 'translate(' + (e.clientX - drag.dx) + 'px,' + (e.clientY - drag.dy) + 'px)';
+      var hit = rowAt(e.clientX, e.clientY);
+      [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { row.classList.toggle('is-over', row === hit); });
     }
-    dotsEl.style.width = '0px'; dotsEl.style.opacity = 0;
-    sw.addEventListener('click', function () { setTidy(!tidy); });
-    function reveal(on) {
-      if (!tidy || open === on) return;
-      open = on;
-      show(on);
-      if (on) note.classList.remove('is-shown');
-    }
-    var zone = demo.querySelector('.rhythms-tidy_items');
-    zone.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); if (e.target === zone) reveal(true); } });
-    dotsEl.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); reveal(true); } });
-    zone.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') { clearTimeout(leaveTimer); leaveTimer = setTimeout(function () { reveal(false); }, 800); } });
-    dotsEl.addEventListener('click', function () { if (tidy) reveal(!open); });
-    // In view for the first time: a moment of clutter, then Tidy
-    if ('IntersectionObserver' in window) {
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', function (e) {
+      if (!drag) return;
+      var hit = rowAt(e.clientX, e.clientY), to = hit && hit.getAttribute('data-row');
+      [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { row.classList.remove('is-over'); });
+      drag.ghost.remove();
+      if (to === 'never' && drag.name === 'star') say('Rhythms’ icon can’t go in Always hidden: you’d lose your way back in. Hidden works.');
+      else if (to && place[to].indexOf(drag.name) < 0) {
+        Object.keys(place).forEach(function (k) { place[k] = place[k].filter(function (n) { return n !== drag.name; }); });
+        place[to].push(drag.name);
+      }
+      drag = null;
+      paintBar(); paintRows();
+    });
+    window.addEventListener('pointercancel', function () { if (drag) { drag.ghost.remove(); drag = null; paintRows(); } });
+    // Off at first: the full, busy bar. In view: Activate turns on by itself, once
+    setOn(false);
+    if ('IntersectionObserver' in window && !reduce) {
       var io = new IntersectionObserver(function (es) {
         if (!es[0].isIntersecting) return;
         io.disconnect();
-        setTimeout(function () { setTidy(true); }, reduce ? 0 : 1400);
+        setTimeout(function () { if (!on) setOn(true); }, 1400);
       }, { threshold: 0.6 });
-      io.observe(demo.querySelector('.rhythms-tidy_screen'));
-    } else setTidy(true);
+      io.observe(demo);
+    } else setOn(true);
   }
 
   // =========================================================

@@ -1,15 +1,22 @@
 /* Cadence (/cadence): the hero demo. One module, loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.1.0/cadence/demo.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.2.0/cadence/demo.min.js"></script>
 
    [data-cadence-demo]: an empty Webflow div. This fills it with Cadence's panel as the app draws it (DFS/timer:
    Theme.swift for the colours, TimerView / TodoPane / Overview for the sizes): the timer, then To do sliding out from
-   behind its handle, then Insights with its columns growing in. Like the app, tab walks the panes (to do, insights,
-   close): here the tab keycap, the handles and the × buttons do it. Space (the keycap or the square button) stops and
-   starts the clock. In Insights, Week / Month / Year and ‹ › work, and a column under the pointer splits into its
-   projects.
+   behind its handle, then Insights with its columns growing in.
 
-   Sizes: everything is drawn in "u", one point of the app. Wide (the box is 900px or more) = the three panes side by
-   side, 1240u in all; narrower = one pane at a time, the next one coming in from the right, with a switch underneath.
+   It works like the app, with your own keys while it is on screen (Rim, 1 Dec: "the tab can actually control them"):
+   tab / shift-tab walk the panes (to do, insights, close), space stops and starts the clock, esc steps back, c makes a
+   to-do, up / down light a to-do, return puts the clock on it and space finishes it. The same by pointer: the keycaps,
+   the handles and the x; a to-do's tick and play; the project in the timer's field opens the project list (1 to 4
+   pick); the play on a day's row switches to that project; the project chips filter To do. In Insights, Week / Month /
+   Year and the steppers work, and a column under the pointer splits into its projects.
+   Tab is only taken while the demo is at least half in view and the cursor isn't in a field: scroll on and Tab is the
+   page's again.
+
+   Sizes: everything is drawn in "u", one point of the app. Wide (the box is 1000px or more) = the three panes side by
+   side, 1240u in all, kept 40px inside the page's side lines; narrower = one pane at a time, the next one coming in
+   from the right, with a switch underneath.
    Day and night follow the site (html.dfs-night), with the app's own light and dark colours.
    It plays once when it comes into view; the clock and the breathing row only run while it's on screen.
    All names, to-dos and hours are made up (Rim's real projects never go on the page). */
@@ -27,14 +34,17 @@ const PROJECTS = [
 ];
 const P = Object.fromEntries(PROJECTS.map(p => [p.key, p]));
 const TASK = 'Write the script for lesson 3';
-// stage: doing | waiting | next | later; priority: 4 urgent, 3 high, 2 medium, 1 low
+// project, stage (doing | waiting | next | later), title, priority (4 urgent, 3 high, 2 medium, 1 low, 0 none)
 const TODOS = [
-  ['doing', TASK, 4], ['doing', 'Test the new onboarding', 3], ['doing', 'Finish module 2', 2],
-  ['waiting', 'Feedback on the landing page', 2],
-  ['next', 'Plan the beta test', 3], ['next', 'Draft the launch email', 3], ['next', 'Update the pricing page', 3],
-  ['later', 'Record the intro video', 2], ['later', 'Tidy the lesson notes', 2], ['later', 'Write the welcome email', 1],
-];
-const STAGES = [['doing', 'Doing', 3], ['waiting', 'Waiting', 1], ['next', 'To do', 3], ['later', 'Backlog', 12]];
+  ['dfs', 'doing', TASK, 4], ['dfs', 'doing', 'Test the new onboarding', 3], ['dfs', 'doing', 'Finish module 2', 2],
+  ['dfs', 'waiting', 'Feedback on the landing page', 2],
+  ['dfs', 'next', 'Plan the beta test', 3], ['dfs', 'next', 'Draft the launch email', 3], ['dfs', 'next', 'Update the pricing page', 3],
+  ['dfs', 'later', 'Record the intro video', 2], ['dfs', 'later', 'Tidy the lesson notes', 2], ['dfs', 'later', 'Write the welcome email', 1],
+  ['cw', 'doing', 'Homepage wireframes', 3], ['cw', 'next', 'Send the proposal', 3], ['cw', 'next', 'Prepare the review call', 2], ['cw', 'later', 'Collect testimonials', 1],
+  ['adm', 'waiting', 'Reply from the accountant', 2], ['adm', 'next', 'Send this month\'s invoices', 4], ['adm', 'next', 'Renew the domain', 2],
+  ['lea', 'doing', 'Typography course, chapter 4', 2], ['lea', 'next', 'Read up on spring animations', 1],
+].map(([p, stage, title, prio], id) => ({ id, p, stage, title, prio }));
+const STAGES = [['doing', 'Doing'], ['waiting', 'Waiting'], ['next', 'To do'], ['later', 'Backlog']];
 const TODAY = { dfs: 190, cw: 125, adm: 25 };   // minutes, before the running hour
 
 /* ---------- time ---------- */
@@ -79,6 +89,8 @@ function dayParts(d) {
 }
 const sum = parts => Object.values(parts).reduce((a, b) => a + b, 0);
 
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 /* ---------- small drawings ---------- */
 
 const svg = (box, body, cls = '') => `<svg class="cd-i ${cls}" viewBox="0 0 ${box} ${box}" fill="none" aria-hidden="true">${body}</svg>`;
@@ -92,6 +104,9 @@ const ICON = {
   stop: svg(12, '<rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="currentColor"/>'),
   back: svg(12, '<path d="M4.4 3h6.1v6H4.4L1.5 6z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M6.2 4.8l2.4 2.4M8.6 4.8L6.2 7.2" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>'),
   cog: svg(16, '<circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="2.2" stroke-dasharray="2.2 2.2"/><circle cx="8" cy="8" r="4.3" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" stroke="currentColor" stroke-width="1.2"/>'),
+  check: svg(12, '<path d="M2.4 6.4l2.4 2.4 4.8-5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+  enter: svg(12, '<path d="M9.5 2.5v4.2h-6M5.6 4.4L3.2 6.7l2.4 2.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>'),
+  globe: svg(12, '<circle cx="6" cy="6" r="4.4" stroke="currentColor" stroke-width="1"/><path d="M1.6 6h8.8M6 1.6c-2.2 2.4-2.2 6.4 0 8.8M6 1.6c2.2 2.4 2.2 6.4 0 8.8" stroke="currentColor" stroke-width="1"/>'),
   donut: svg(12, '<circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.2"/><path d="M6 3.4V6l1.8 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'),
   bars: svg(12, '<rect x="1.5" y="6" width="2.4" height="4.5" rx=".5" fill="currentColor"/><rect x="4.8" y="3.5" width="2.4" height="7" rx=".5" fill="currentColor"/><rect x="8.1" y="1.5" width="2.4" height="9" rx=".5" fill="currentColor"/>'),
 };
@@ -101,19 +116,22 @@ function stageIcon(stage) {
   const s = 'stroke-width="1.4" stroke-linejoin="round"';
   const body = stage === 'doing' ? `<path d="M1.4 7h11.2L7 12.6z" fill="var(--calm)"/><path d="${DIA}" stroke="var(--calm)" ${s}/>`
     : stage === 'waiting' ? `<path d="${DIA}" stroke="var(--p-violet)" ${s}/><circle cx="7" cy="7" r="1.7" fill="var(--p-violet)"/>`
+    : stage === 'done' ? `<path d="${DIA}" fill="var(--calm)" stroke="var(--calm)" ${s}/>`
     : stage === 'later' ? `<path d="${DIA}" stroke="var(--soft)" ${s} stroke-dasharray="2 1.8"/>`
     : `<path d="${DIA}" stroke="var(--soft)" ${s}/>`;
   return svg(14, body, 'cd-stage-i');
 }
 // Priority (PriorityIcon): three small diamonds, as many filled as it matters; all three vermilion for urgent
 function priorityIcon(p) {
+  if (!p) return '<span class="cd-prio"></span>';
   const filled = p >= 3 ? 3 : p, tint = p === 4 ? 'var(--p-vermilion)' : 'var(--soft)';
   let out = '';
   for (let i = 0; i < 3; i++) out += i < filled ? `<path d="M${3.5 + i * 9} 0.5l3 3-3 3-3-3z" fill="${tint}"/>` : `<path d="M${3.5 + i * 9} 1l2.5 2.5-2.5 2.5-2.5-2.5z" stroke="${tint}" stroke-opacity=".6"/>`;
   return `<svg class="cd-prio" viewBox="0 0 25 7" fill="none" aria-hidden="true">${out}</svg>`;
 }
 const dia = (size, cls = '', inner = '') => `<span class="cd-dia ${cls}" style="--s:${size}">${inner ? `<b>${inner}</b>` : ''}</span>`;
-const key = (label, act) => act ? `<button type="button" class="cd-key is-live" data-act="${act}" aria-label="${label}">${label === 'del' ? ICON.back : label}</button>` : `<span class="cd-key">${label === 'del' ? ICON.back : label}</span>`;
+const KEYFACE = { del: ICON.back, enter: ICON.enter, fn: ICON.globe + 'fn' };
+const key = (label, act) => act ? `<button type="button" class="cd-key is-live" data-act="${act}" aria-label="${label}">${KEYFACE[label] || label}</button>` : `<span class="cd-key">${KEYFACE[label] || label}</span>`;
 
 /* ---------- the panes ---------- */
 
@@ -123,12 +141,14 @@ function timerPane() {
     <div class="cd-row1"><div class="cd-clock" data-clock>1:02:41</div><span class="cd-sq cd-cog">${ICON.cog}</span></div>
     <div class="cd-hints" data-hints></div>
     <div class="cd-row3">
-      <div class="cd-field p-dfs"><span class="cd-proj">${dia(12)}<span class="cd-proj-name">${P.dfs.name}</span>${ICON.down}</span><i class="cd-vr"></i><span class="cd-task">${TASK}</span></div>
-      <button type="button" class="cd-go p-dfs" data-act="space" data-go aria-label="Stop the clock">${ICON.stop}</button>
+      <div class="cd-field" data-field><button type="button" class="cd-proj" data-act="picker" aria-label="Pick a project">${dia(12)}<span class="cd-proj-name" data-proj-name></span>${ICON.down}</button><i class="cd-vr"></i><span class="cd-task" data-task></span></div>
+      <button type="button" class="cd-go" data-act="go" data-go aria-label="Stop the clock">${ICON.stop}</button>
+      <div class="cd-menu" data-menu></div>
     </div>
   </div>
   <div class="cd-hr"></div>
   <div class="cd-list" data-list></div>
+  <div class="cd-pop" data-pop></div>
 </div>`;
 }
 
@@ -153,18 +173,33 @@ function listDays() {
 }
 function listHTML(days) {
   return days.map(day => `<div class="cd-day"><div class="cd-day-h"><span>${day.label}</span><span${day.today ? ' data-today-total' : ''}>${hm(day.rows.reduce((a, r) => a + r.min, 0))}</span></div>
-  <div class="cd-card">${day.rows.map(r => `<div class="cd-entry p-${r.key}"${day.today && r.key === 'dfs' ? ' data-today-dfs' : ''}><span class="cd-lead">${dia(28, '', r.count)}</span><span class="cd-entry-t"><span>${P[r.key].name}</span><small>${hhmm(r.from)} – ${hhmm(r.to)}</small></span><span class="cd-entry-d">${hm(r.min)}</span></div>`).join('')}</div></div>`).join('');
+  <div class="cd-card">${day.rows.map(r => `<div class="cd-entry p-${r.key}"><span class="cd-lead">${dia(28, '', r.count)}</span><span class="cd-entry-t"><span>${P[r.key].name}</span><small>${hhmm(r.from)} – ${hhmm(r.to)}</small></span><button type="button" class="cd-again" data-again="${r.key}" aria-label="Switch the clock to ${P[r.key].name}">${ICON.play}</button><span class="cd-entry-d">${hm(r.min)}</span></div>`).join('')}</div></div>`).join('');
 }
 
 function todoPane() {
-  const chips = `<span class="cd-chip is-all">All</span>` + PROJECTS.map((p, i) => `<span class="cd-chip p-${p.key}${i === 0 ? ' is-on' : ''}"><span class="cd-tag">${p.tag}</span>${i === 0 ? `<span>${p.name}</span>` : ''}</span>`).join('') + `<span class="cd-chip is-plus">${ICON.plus}</span>`;
-  const sections = STAGES.map(([stage, title, count]) => `<div class="cd-sec"><div class="cd-sec-h">${stageIcon(stage)}<span>${title}</span><span class="cd-soft">${count}</span></div>
-  <div class="cd-card">${TODOS.filter(t => t[0] === stage).map(t => `<div class="cd-todo${t[1] === TASK ? ' is-current' : ''}"><span class="cd-lead">${stageIcon(stage)}</span><span class="cd-todo-t">${t[1]}</span>${priorityIcon(t[2])}</div>`).join('')}</div></div>`).join('');
   return `<div class="cd-pane cd-todos">
-  <div class="cd-head"><span class="cd-title">To do</span><i class="cd-grow"></i><span class="cd-ghost">+ New ${key('c')}</span><button type="button" class="cd-sq" data-act="close-todo" aria-label="Close To do">${ICON.x}</button></div>
-  <div class="cd-chips">${chips}</div>
-  <div class="cd-secs">${sections}</div>
+  <div class="cd-head"><span class="cd-title">To do</span><i class="cd-grow"></i><button type="button" class="cd-ghost" data-act="new" aria-label="New to-do">+ New ${key('c')}</button><button type="button" class="cd-sq" data-act="close-todo" aria-label="Close To do">${ICON.x}</button></div>
+  <div class="cd-chips" data-chips></div>
+  <div class="cd-secs" data-secs></div>
 </div>`;
+}
+function chipsHTML(picked) {
+  return `<button type="button" class="cd-chip is-all${picked ? '' : ' is-on'}" data-chip="">All</button>` + PROJECTS.map(p => `<button type="button" class="cd-chip p-${p.key}${picked === p.key ? ' is-on' : ''}" data-chip="${p.key}" aria-label="${p.name}"><span class="cd-tag">${p.tag}</span>${picked === p.key ? `<span>${p.name}</span>` : ''}</button>`).join('') + `<span class="cd-chip is-plus">${ICON.plus}</span>`;
+}
+// One to-do: its stage, its title, tick and play (they come with the pointer or the keys; the one the clock is on
+// keeps its tick), its project's tag in All, its priority
+function todoHTML(t, st) {
+  const current = st.clock.todo === t.id, cls = (current ? ' is-current' : '') + (st.lit === t.id ? ' is-lit' : '') + (t.done ? ' is-done' : '');
+  return `<div class="cd-todo${cls}" data-todo="${t.id}"><span class="cd-lead">${stageIcon(t.done ? 'done' : t.stage)}</span><span class="cd-todo-t">${esc(t.title)}</span><span class="cd-do"><button type="button" data-done="${t.id}" aria-label="Done: ${esc(t.title)}">${ICON.check}</button>${current ? '' : `<button type="button" class="is-play" data-start="${t.id}" aria-label="Start the clock on: ${esc(t.title)}">${ICON.play}</button>`}</span>${st.project ? '' : `<span class="cd-tag p-${t.p}">${P[t.p].tag}</span>`}${priorityIcon(t.prio)}</div>`;
+}
+function todosHTML(st) {
+  const mine = st.todos.filter(t => !st.project || t.p === st.project);
+  const form = st.adding ? `<form class="cd-form" data-form><input type="text" data-new maxlength="60" placeholder="What needs doing?" aria-label="New to-do" autocomplete="off" enterkeyhint="done"><div class="cd-form-row"><span class="cd-tag p-${st.project || 'dfs'}">${P[st.project || 'dfs'].tag}</span><span class="cd-form-stage">${stageIcon('next')}To do</span><i class="cd-grow"></i><button type="submit" class="cd-solid">Add ${key('enter')}</button></div></form>` : '';
+  const secs = STAGES.map(([stage, title]) => {
+    const rows = mine.filter(t => t.stage === stage);
+    return rows.length ? `<div class="cd-sec"><div class="cd-sec-h">${stageIcon(stage)}<span>${title}</span><span class="cd-soft">${rows.filter(t => !t.done).length}</span></div><div class="cd-card">${rows.map(t => todoHTML(t, st)).join('')}</div></div>` : '';
+  }).join('');
+  return form + (secs || (st.adding ? '' : `<div class="cd-card cd-empty">No to-dos for ${P[st.project].name} yet.</div>`));
 }
 
 function insightsPane() {
@@ -240,7 +275,8 @@ function scaleFor(maxMin) {
 function drawRange(host, r, extra) {
   const q = s => host.querySelector(s), list = buckets(r), n = list.length;
   list.forEach(b => { b.total = sum(b.parts); });
-  if (extra) { const t = list.find(b => b.now); if (t) { t.parts = { ...t.parts, dfs: (t.parts.dfs || 0) + extra }; t.total += extra; } }
+  const more = sum(extra || {});
+  if (more) { const t = list.find(b => b.now); if (t) { t.parts = { ...t.parts }; for (const k in extra) t.parts[k] = (t.parts[k] || 0) + extra[k]; t.total += more; t.days = t.days || 1; } }
   const total = list.reduce((a, b) => a + b.total, 0), days = list.reduce((a, b) => a + b.days, 0);
   const scale = scaleFor(Math.max(...list.map(b => b.total))), values = n <= 14, inset = n <= 7 ? 7 : n <= 14 ? 4 : n <= 31 ? 2 : 1;
   q('[data-range]').textContent = rangeTitle(r);
@@ -285,17 +321,19 @@ function build(host) {
     </div></div>
   </div></div>
   <div class="cd-switch" data-switch><i class="cd-seg-pill"></i><button type="button" data-level="0">Timer</button><button type="button" data-level="1">To do</button><button type="button" data-level="2">Insights</button></div>
+  <p class="cd-try"><span class="cd-try-keys"><span>Try it with your own keys:</span><span>${key('tab')}next pane</span><span>${key('space')}stop or start</span><span>${key('c')}new to-do</span><span>${key('esc')}back</span></span><span class="cd-try-touch">Tap the keys, the to-dos and the tabs to try it.</span></p>
 </div></div>`;
 
   const root = host.querySelector('.cd'), stage = host.querySelector('.cd-stage'), q = s => root.querySelector(s);
-  const ins = q('[data-ins]'), clock = q('[data-clock]'), hints = q('[data-hints]'), go = q('[data-go]');
-  const wide = () => stage.clientWidth >= 900;
-  const state = { level: 0, running: true, base: 3761, since: Date.now(), tab: 'month', range: firstRange('month'), extra: 0, auto: [], played: false, visible: false };
-
-  // the timer's list, and today's totals
+  const ins = q('[data-ins]'), clockEl = q('[data-clock]'), hints = q('[data-hints]'), go = q('[data-go]'), menu = q('[data-menu]'), popEl = q('[data-pop]');
+  const wide = () => stage.clientWidth >= 1000;
+  const state = {
+    level: 0, clock: { running: true, base: 3761, since: Date.now(), p: 'dfs', task: TASK, todo: 0 },
+    todos: TODOS.map(t => ({ ...t })), nextId: TODOS.length, project: 'dfs', lit: null, adding: false, picker: false, pickLit: 0,
+    tab: 'month', range: firstRange('month'), extra: {}, auto: [], played: false, visible: false, keys: false,
+  };
+  const clock = state.clock, todo = id => state.todos.find(t => t.id === id);
   const days = listDays();
-  q('[data-list]').innerHTML = listHTML(days);
-  const todayRow = days[0] && days[0].today ? days[0].rows.find(r => r.key === 'dfs') : null;
 
   /* the panes */
   function setLevel(n) {
@@ -306,6 +344,7 @@ function build(host) {
     q('[data-act="handle-1"]').setAttribute('aria-label', n ? 'Close To do' : 'Open To do');
     q('[data-act="handle-2"]').setAttribute('aria-label', n > 1 ? 'Close Insights' : 'Open Insights');
     root.querySelectorAll('[data-switch] button').forEach(b => b.classList.toggle('is-on', +b.dataset.level === n));
+    if (n === 0 && state.adding) { state.adding = false; paintTodos(); }
     paintHints();
     if (n === 2 && was !== 2) grow();
   }
@@ -315,46 +354,148 @@ function build(host) {
     if (reduce) { ins.classList.add('is-grown'); return; }
     requestAnimationFrame(() => requestAnimationFrame(() => ins.classList.add('is-grown')));
   }
+
+  /* the keys under the clock: what they do right now (TimerView.timerHints) */
   const tabLabel = () => state.level === 0 ? 'to do' : state.level === 1 ? 'insights' : 'close';
-  function paintHints() {
-    hints.innerHTML = state.running
-      ? `<span class="cd-hint">${key('space', 'space')}stop</span><span class="cd-hint">${key('tab', 'tab')}${tabLabel()}</span>`
-      : `<span class="cd-hint">${key('space', 'space')}start</span><span class="cd-hint">${key('del')}change</span><span class="cd-hint">${key('tab', 'tab')}${tabLabel()}</span>`;
+  function hintList() {
+    const lit = state.level >= 1 && state.lit != null ? todo(state.lit) : null;
+    if (lit) return [['enter', 'enter', clock.todo === lit.id && clock.running ? 'stop the clock' : clock.running ? 'switch to it' : 'start the clock'], ['space', 'space', 'done'], ['esc', 'esc', 'let go']];
+    if (clock.running) return [['space', 'space', 'stop'], ['tab', 'tab', tabLabel()]];
+    if (clock.task) return [['space', 'space', 'start'], ['del', '', 'change'], ['tab', 'tab', tabLabel()]];
+    return [['fn', 'picker', 'project'], ['tab', 'tab', tabLabel()], ['space', 'space', 'start']];
   }
+  function paintHints() { hints.innerHTML = hintList().map(h => `<span class="cd-hint">${key(h[0], h[1])}${h[2]}</span>`).join(''); }
   function press(act) {
     const k = hints.querySelector(`[data-act="${act}"]`);
     if (!k || reduce) return;
     k.classList.add('is-down');
     setTimeout(() => k.classList.remove('is-down'), 160);
   }
+  // A message after a switch, at the top for a few seconds (TimerView.messagePop)
+  let popTimer = 0;
+  function pop(text) {
+    popEl.innerHTML = `<span>${esc(text)}</span>`;
+    popEl.classList.add('is-on');
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => popEl.classList.remove('is-on'), 3500);
+  }
 
   /* the clock */
-  const seconds = () => state.running ? state.base + Math.floor((Date.now() - state.since) / 1000) : 0;
+  const seconds = () => clock.running ? clock.base + Math.floor((Date.now() - clock.since) / 1000) : 0;
   let shownClock = '';
-  function paintClock() { const t = clockText(seconds()); if (t !== shownClock) { shownClock = t; clock.textContent = t; } }
+  function paintClock() { const t = clockText(seconds()); if (t !== shownClock) { shownClock = t; clockEl.textContent = t; } }
   let ticking = 0;
   function tick(on) {
     clearInterval(ticking); ticking = 0;
-    if (on && state.running) { paintClock(); ticking = setInterval(paintClock, 1000); }
+    if (on && clock.running) { paintClock(); ticking = setInterval(paintClock, 1000); }
   }
-  // Space: stops and saves (the time lands in today's list and in Insights), or starts again from zero
+  function paintField() {
+    q('[data-field]').className = 'cd-field p-' + clock.p;
+    q('[data-proj-name]').textContent = P[clock.p].name;
+    const task = q('[data-task]');
+    task.textContent = clock.task || (clock.running ? 'no task' : 'task');
+    task.classList.toggle('is-empty', !clock.task);
+    go.className = 'cd-go p-' + clock.p;
+    go.innerHTML = clock.running ? ICON.stop : ICON.play;
+    go.setAttribute('aria-label', clock.running ? 'Stop the clock' : 'Start the clock');
+    root.classList.toggle('is-idle', !clock.running);
+  }
+  function paintList() { q('[data-list]').innerHTML = listHTML(days); }
+  // What ran is saved: it lands in today's list and in Insights
+  function save() {
+    if (!clock.running) return null;
+    const sec = seconds(), min = Math.floor(sec / 60), was = { p: clock.p, sec };
+    if (min) {
+      const at = NOW.getHours() * 60 + NOW.getMinutes();
+      let row = days[0].rows.find(r => r.key === clock.p);
+      if (!row) { row = { key: clock.p, min: 0, count: 0, from: Math.max(0, at - min), to: at }; days[0].rows.push(row); }
+      row.min += min; row.count += 1;
+      state.extra[clock.p] = (state.extra[clock.p] || 0) + min;
+      paintList(); redraw(false);
+    }
+    return was;
+  }
+  function begin(p, task, id) { Object.assign(clock, { running: true, base: 0, since: Date.now(), p, task, todo: id }); }
+  function afterClock() { paintField(); paintHints(); paintClock(); tick(state.visible); paintTodos(); }
+  // Space or the square button: stops and saves, or starts again from zero
   function toggleClock() {
-    if (state.running) {
-      const min = Math.floor(seconds() / 60);
-      state.running = false;
-      if (min && todayRow) {
-        todayRow.min += min; todayRow.count += 1; state.extra += min;
-        const row = q('[data-today-dfs]');
-        if (row) { row.querySelector('.cd-entry-d').textContent = hm(todayRow.min); row.querySelector('.cd-dia b').textContent = todayRow.count; }
-        const total = q('[data-today-total]');
-        if (total) total.textContent = hm(days[0].rows.reduce((a, r) => a + r.min, 0));
-        redraw(false);
-      }
-    } else { state.running = true; state.base = 0; state.since = Date.now(); }
-    root.classList.toggle('is-idle', !state.running);
-    go.innerHTML = state.running ? ICON.stop : ICON.play;
-    go.setAttribute('aria-label', state.running ? 'Stop the clock' : 'Start the clock');
-    paintHints(); paintClock(); tick(state.visible);
+    if (clock.running) { save(); clock.running = false; } else begin(clock.p, clock.task, clock.todo);
+    afterClock();
+  }
+  // Something else gets the clock: what ran is saved first, and the line at the top says so (TimerView.again)
+  function switchTo(p, task, id) {
+    const was = save();
+    begin(p, task, id);
+    pop(was && was.sec >= 10 ? `Saved ${P[was.p].name} · ${was.sec < 60 ? was.sec + 's' : hm(was.sec / 60)} · now ${task || P[p].name}` : `Now ${task || P[p].name}`);
+    afterClock();
+  }
+
+  /* the project list under the field (ProjectPicker): 1 to 4 pick */
+  function paintMenu() {
+    menu.classList.toggle('is-on', state.picker);
+    q('[data-act="picker"]').setAttribute('aria-expanded', state.picker);
+    if (state.picker) menu.innerHTML = `<div class="cd-menu-find">Find a project, or press 1–${PROJECTS.length}</div>` + PROJECTS.map((p, i) => `<button type="button" class="cd-pick p-${p.key}${i === state.pickLit ? ' is-lit' : ''}" data-pick="${p.key}"><span class="cd-num">${i + 1}</span><span>${p.name}</span>${p.key === clock.p ? ICON.check : ''}</button>`).join('');
+  }
+  function setPicker(on) { state.picker = on; if (on) state.pickLit = Math.max(0, PROJECTS.findIndex(p => p.key === clock.p)); paintMenu(); }
+  function pick(p) {
+    state.picker = false; paintMenu();
+    if (p === clock.p) return;
+    Object.assign(clock, { p, task: null, todo: null });   // the running entry changes project, as in the app
+    afterClock();
+  }
+
+  /* To do */
+  function paintTodos() {
+    const input = q('[data-new]'), typed = input ? input.value : '', had = input && document.activeElement === input;
+    q('[data-chips]').innerHTML = chipsHTML(state.project);
+    q('[data-secs]').innerHTML = todosHTML(state);
+    const now = q('[data-new]');
+    if (now) { now.value = typed; if (had) now.focus({ preventScroll: true }); }
+  }
+  const listed = () => STAGES.flatMap(([stage]) => state.todos.filter(t => t.stage === stage && !t.done && (!state.project || t.p === state.project)));
+  function light(id) { state.lit = id; paintTodos(); paintHints(); }
+  function moveLit(by) {
+    const all = listed();
+    if (!all.length) return;
+    const i = all.findIndex(t => t.id === state.lit);
+    light(all[i < 0 ? (by > 0 ? 0 : all.length - 1) : Math.min(Math.max(i + by, 0), all.length - 1)].id);
+  }
+  // return or play: the clock goes on it (and it moves to Doing); on the one it's already on, it stops
+  function startTodo(id) {
+    const t = todo(id);
+    if (!t || t.done) return;
+    state.lit = null;
+    if (clock.todo === id) { toggleClock(); return; }
+    t.stage = 'doing';
+    switchTo(t.p, t.title, id);
+  }
+  // space or the tick: done. It strikes through, then leaves the list
+  function doneTodo(id) {
+    const t = todo(id);
+    if (!t || t.done) return;
+    t.done = true;
+    if (state.lit === id) state.lit = null;
+    paintTodos(); paintHints();
+    setTimeout(() => {
+      state.todos = state.todos.filter(x => x.id !== id);
+      if (clock.todo === id) clock.todo = null;
+      paintTodos();
+    }, reduce ? 0 : 700);
+  }
+  function setAdding(on) {
+    if (on && state.level < 1) setLevel(1);
+    state.adding = on;
+    if (on) state.lit = null;
+    paintTodos(); paintHints();
+    if (on) { const i = q('[data-new]'); if (i) i.focus({ preventScroll: true }); }
+  }
+  function addTodo(title) {
+    title = title.trim();
+    if (!title) return;
+    const t = { id: state.nextId++, p: state.project || 'dfs', stage: 'next', title, prio: 0 };
+    state.todos.push(t);
+    state.adding = false; state.lit = t.id;
+    paintTodos(); paintHints();
   }
 
   /* Insights */
@@ -382,23 +523,77 @@ function build(host) {
   plot.addEventListener('pointermove', e => { const c = e.target.closest('.cd-col'); hover(c ? +c.dataset.i : -1); });
   plot.addEventListener('pointerleave', () => hover(-1));
 
-  /* clicks: the keys, the handles, the ×, the tabs */
+  /* what a key or a click does */
   function stopAuto() { state.auto.forEach(clearTimeout); state.auto = []; }
+  // false = nothing to do here (a key is then left to the page)
   function act(name) {
     if (name === 'tab') setLevel(state.level === 2 ? 0 : state.level + 1);
-    else if (name === 'space') toggleClock();
+    else if (name === 'tab-back') { if (!state.level) return false; setLevel(state.level - 1); }
+    else if (name === 'space') { if (state.level >= 1 && state.lit != null) doneTodo(state.lit); else toggleClock(); }
+    else if (name === 'go') toggleClock();
+    else if (name === 'enter') { if (state.picker) pick(PROJECTS[state.pickLit].key); else if (state.level >= 1 && state.lit != null) startTodo(state.lit); else toggleClock(); }
+    else if (name === 'esc') {
+      if (state.picker) setPicker(false);
+      else if (state.adding) setAdding(false);
+      else if (state.lit != null) light(null);
+      else if (state.level) setLevel(state.level - 1);
+      else return false;
+    }
+    else if (name === 'picker') setPicker(!state.picker);
+    else if (name === 'new') setAdding(true);
     else if (name === 'handle-1' || name === 'close-todo') setLevel(state.level ? 0 : 1);
     else if (name === 'handle-2') setLevel(state.level === 2 ? 1 : 2);
     else if (name === 'close-ins') setLevel(1);
+    else return false;
+    return true;
   }
   root.addEventListener('click', e => {
-    const t = e.target.closest('[data-act],[data-tab],[data-step],[data-switch] button');
-    if (!t || t.disabled) return;
+    const hit = s => e.target.closest(s);
+    if (state.picker && !hit('[data-menu]') && !hit('[data-act="picker"]')) setPicker(false);
+    const t = hit('[data-pick],[data-done],[data-start],[data-again],[data-chip],[data-act],[data-tab],[data-step],[data-switch] button,[data-todo]');
+    if (!t || t.disabled || hit('[data-form]')) return;
     stopAuto();
-    if (t.dataset.act) { act(t.dataset.act); if (t.classList.contains('cd-key')) press(t.dataset.act); }
-    else if (t.dataset.tab) { if (t.dataset.tab !== 'days' && t.dataset.tab !== state.tab) { state.tab = t.dataset.tab; state.range = firstRange(state.tab); redraw(); } }
-    else if (t.dataset.step) { state.range = stepRange(state.range, +t.dataset.step); redraw(); }
-    else setLevel(+t.dataset.level);
+    const d = t.dataset;
+    if (d.pick) pick(d.pick);
+    else if (d.done) doneTodo(+d.done);
+    else if (d.start) startTodo(+d.start);
+    else if (d.again) switchTo(d.again, null, null);
+    else if (d.chip !== undefined) { state.project = d.chip || null; state.lit = null; paintTodos(); paintHints(); }
+    else if (d.act) { act(d.act); if (t.classList.contains('cd-key')) press(d.act); }
+    else if (d.tab) { if (d.tab !== 'days' && d.tab !== state.tab) { state.tab = d.tab; state.range = firstRange(state.tab); redraw(); } }
+    else if (d.step) { state.range = stepRange(state.range, +d.step); redraw(); }
+    else if (d.todo !== undefined) light(state.lit === +d.todo ? null : +d.todo);
+    else setLevel(+d.level);
+    // a clicked button doesn't keep the keyboard: the next space is the clock's again
+    if (e.detail && document.activeElement && root.contains(document.activeElement) && !document.activeElement.matches('[data-new]')) document.activeElement.blur();
+  });
+  // the new to-do's field: return adds it, esc lets it go
+  root.addEventListener('submit', e => { e.preventDefault(); const i = q('[data-new]'); if (i && i.value.trim()) addTodo(i.value); else setAdding(false); });
+  root.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.matches('[data-new]')) { e.stopPropagation(); setAdding(false); } });
+
+  /* your own keys, while the demo is at least half on screen and the cursor isn't in a field */
+  document.addEventListener('keydown', e => {
+    if (!state.keys || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+    const el = e.target instanceof Element ? e.target : null;
+    if (el && el.closest('input,textarea,select,[contenteditable]')) return;
+    const onButton = el && el.closest('button,a,summary,[role="button"]'), k = e.key;
+    let name = '';
+    if (k === 'Tab') name = e.shiftKey ? 'tab-back' : 'tab';
+    else if (k === ' ' || k === 'Enter') { if (onButton) return; name = k === ' ' ? 'space' : 'enter'; }
+    else if (k === 'Escape') name = 'esc';
+    else if (k === 'c' || k === 'C') name = 'new';
+    else if (state.picker && /^[1-9]$/.test(k) && PROJECTS[k - 1]) { e.preventDefault(); stopAuto(); pick(PROJECTS[k - 1].key); return; }
+    else if (k === 'ArrowDown' || k === 'ArrowUp') {
+      const by = k === 'ArrowDown' ? 1 : -1;
+      if (state.picker) { state.pickLit = Math.min(Math.max(state.pickLit + by, 0), PROJECTS.length - 1); paintMenu(); }
+      else if (state.level >= 1) moveLit(by);
+      else return;
+      e.preventDefault(); stopAuto(); return;
+    }
+    else return;
+    if (act(name) === false) return;
+    e.preventDefault(); stopAuto();
+    press(name === 'tab-back' ? 'tab' : name);
   });
 
   /* once, when it comes into view: the panel drops in, then tab opens To do, tab opens Insights */
@@ -414,16 +609,18 @@ function build(host) {
     if (!wide()) later(5600, tab);   // one pane at a time: tab's third press ("close") brings the timer back
   }
 
+  paintList(); paintField(); paintTodos(); paintMenu();
   redraw(false);
   setLevel(0);
   paintClock();
 
   new IntersectionObserver(([e]) => {
     state.visible = e.isIntersecting;
+    state.keys = e.intersectionRatio >= 0.5;
     root.classList.toggle('is-off', !state.visible);
     tick(state.visible);
     if (e.intersectionRatio >= 0.35) play();
-  }, { threshold: [0, 0.35] }).observe(root);
+  }, { threshold: [0, 0.35, 0.5] }).observe(q('.cd-panel'));
 }
 
 /* ---------- the look ---------- */
@@ -435,7 +632,7 @@ function injectCSS() {
   const s = document.createElement('style');
   s.textContent = `@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url("${HERE}SpaceMono-Regular.woff2") format("woff2")}` + u(`
 .cd-stage{container-type:inline-size;width:100%}
-.cd{--u:min(1px,calc(100cqw/1240));--calm:#1a97d7;--sand:#f1ede3;--card:#fbf7ef;--ink:#3d3a36;--soft:#7d776f;--line:#dfd5ca;--bar:#5e5a55;--seg:#e6ddd2;--pill:#fbf7ef;
+.cd{--u:min(1px,calc((100cqw - 80px)/1240));--calm:#1a97d7;--sand:#f1ede3;--card:#fbf7ef;--ink:#3d3a36;--soft:#7d776f;--line:#dfd5ca;--bar:#5e5a55;--seg:#e6ddd2;--pill:#fbf7ef;
   --p-vermilion:#e9502e;--p-mint:#1c9e83;--p-violet:#7b52de;--p-sky:#2a9fd6;--p-marigold:#e5a532;--shade:rgba(61,58,54,.4);
   display:flex;flex-direction:column;align-items:center;font-family:"Space Mono",ui-monospace,Menlo,monospace;font-size:12u;line-height:1.48;letter-spacing:0;font-weight:400;color:var(--ink);text-align:left;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default}
 html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--soft:#b3aca2;--line:#3d3a36;--bar:#e6e0d6;--seg:#1a1816;--pill:#4a4640;
@@ -462,13 +659,19 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd[data-level="1"] .cd-handle:not(.is-second) .cd-i,.cd[data-level="2"] .cd-handle .cd-i{display:none}
 .cd[data-level="1"] .cd-handle:not(.is-second) .cd-i:last-child,.cd[data-level="2"] .cd-handle .cd-i:last-child{display:block}
 .cd-switch{display:none}
+.cd-try{display:flex;justify-content:center;margin:26px 0 0;font-size:12px;line-height:1.6;color:var(--soft);text-align:center}
+.cd-try-keys{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px}
+.cd-try-keys span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.cd-try .cd-key{min-width:20px;height:19px;margin:0 0 2px;padding:0 6px;border-radius:4px;font-size:11px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
+.cd-try-touch{display:none}
+@media (hover:none),(pointer:coarse){.cd-try-keys{display:none}.cd-try-touch{display:inline}.cd-again{opacity:1;transform:none}.cd-form input{font-size:16px}}
 
 .cd-card{background:var(--card);border-radius:4u;box-shadow:inset 0 0 0 1px var(--line)}
 .cd-sq{flex:none;display:grid!important;place-items:center;width:30u;height:30u;border-radius:4u;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft)!important}
 .cd-sq .cd-i{width:11u;height:11u}
 .cd-sq:disabled{opacity:.35;cursor:default}
-.cd-key{display:inline-grid!important;place-items:center;min-width:18u;height:17u;padding:0 5u!important;margin-bottom:1.5u;border-radius:4u;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line),0 1.5u 0 var(--line);font-size:10u!important;line-height:1;color:var(--ink)!important;transition:transform .1s,box-shadow .1s}
-.cd-key .cd-i{width:10u;height:10u}
+.cd-key{display:inline-grid!important;grid-auto-flow:column;gap:3u;place-items:center;white-space:nowrap;min-width:18u;height:17u;padding:0 5u!important;margin-bottom:1.5u;border-radius:4u;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line),0 1.5u 0 var(--line);font-size:10u!important;line-height:1;color:var(--ink)!important;transition:transform .1s,box-shadow .1s}
+.cd-key .cd-i{width:9u;height:9u}
 .cd-key.is-down{transform:translateY(1.5u);box-shadow:inset 0 0 0 1px var(--calm),0 0 0 var(--line)}
 .cd-dia{position:relative;display:inline-grid;place-items:center;flex:none;width:calc(var(--u)*var(--s));height:calc(var(--u)*var(--s))}
 .cd-dia::before{content:"";grid-area:1/1;width:70.7%;height:70.7%;border-radius:19%;background:var(--c);transform:rotate(45deg)}
@@ -484,15 +687,30 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd-cog .cd-i{width:15u;height:15u;transition:transform .6s cubic-bezier(.625,.05,0,1)}
 .cd-hints{display:flex;align-items:center;gap:12u;height:24u}
 .cd-hint{display:flex;align-items:center;gap:5u;font-size:10u;color:var(--soft);white-space:nowrap}
-.cd-row3{display:flex;gap:8u}
+.cd-timer{position:relative}
+.cd-row3{position:relative;display:flex;gap:8u}
 .cd-field{flex:1 1 0;min-width:0;display:flex;align-items:center;height:38u;background:var(--card);border-radius:4u;box-shadow:inset 0 0 0 1px var(--line)}
-.cd-proj{flex:none;display:flex;align-items:center;gap:7u;max-width:180u;padding:0 10u;font-size:13u}
+.cd-proj{flex:none;display:flex;align-items:center;gap:7u;max-width:180u;height:100%;padding:0 10u;font-size:13u}
 .cd-proj-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cd-proj .cd-i{width:8u;height:8u;color:var(--soft)}
 .cd-vr{flex:none;width:1px;height:20u;background:var(--line)}
 .cd-task{flex:1 1 0;min-width:0;padding:0 10u;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cd-task.is-empty{color:color-mix(in srgb,var(--soft) 70%,transparent)}
 .cd-go{flex:none;display:grid!important;place-items:center;width:38u;height:38u;border-radius:4u;background:var(--c)!important;color:var(--on)!important;transition:filter .12s}
 .cd-go .cd-i{width:13u;height:13u}
+.cd-menu{position:absolute;left:0;top:44u;z-index:3;min-width:200u;padding:5u;border-radius:8u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 6u 14u rgba(0,0,0,.16);opacity:0;transform:translateY(-4u);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.33,1,.68,1)}
+.cd-menu.is-on{opacity:1;transform:none;pointer-events:auto}
+.cd-menu-find{padding:4u 8u 7u;font-size:11u;color:var(--soft);white-space:nowrap}
+.cd-pick{display:flex;align-items:center;gap:8u;height:28u;padding:0 8u;border-radius:3u;white-space:nowrap}
+.cd-pick.is-lit{background:color-mix(in srgb,var(--calm) 12%,transparent)}
+.cd-pick .cd-i{width:10u;height:10u;margin-left:auto;color:var(--calm)}
+.cd-num{flex:none;display:grid;place-items:center;width:18u;height:18u;margin-bottom:1.5u;border-radius:4u;background:var(--c);color:var(--on);font-size:10u;line-height:1;box-shadow:0 1.5u 0 color-mix(in srgb,var(--c) 80%,#000)}
+.cd-pop{position:absolute;left:16u;right:16u;top:5u;z-index:4;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-8u);transition:opacity .2s,transform .2s}
+.cd-pop.is-on{opacity:1;transform:none}
+.cd-pop span{max-width:100%;height:26u;padding:0 12u;border-radius:6u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 4u 10u rgba(0,0,0,.14);font-size:10u;line-height:26u;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cd-again{flex:none;display:grid;place-items:center;width:25u;height:25u;margin:-5u 0;border-radius:4u;background:var(--c);color:var(--on);opacity:0;transform:scale(.7);transition:opacity .15s,transform .15s}
+.cd-again .cd-i{width:10u;height:10u}
+.cd-again:focus-visible{opacity:1;transform:none}
 .cd-list{display:flex;flex-direction:column;gap:18u;padding:16u}
 .cd-day{display:flex;flex-direction:column;gap:6u}
 .cd-day-h{display:flex;justify-content:space-between;padding:0 2u;font-size:10u;color:var(--soft)}
@@ -508,7 +726,7 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd-title{font-size:13u;text-transform:uppercase;color:var(--soft)}
 .cd-ghost{display:flex;align-items:center;gap:7u;height:32u;padding:0 12u;border-radius:4u;background:color-mix(in srgb,var(--soft) 7%,transparent);font-size:11u;color:var(--soft)}
 .cd-chips{display:flex;flex-wrap:wrap;gap:6u}
-.cd-chip{display:flex;align-items:center;gap:7u;height:26u;padding:0 6u;border-radius:4u;box-shadow:inset 0 0 0 1px var(--line);font-size:11u;color:var(--soft);white-space:nowrap}
+.cd-chip{display:flex;align-items:center;gap:7u;flex:none;height:26u;padding:0 6u;border-radius:4u;box-shadow:inset 0 0 0 1px var(--line);font-size:11u;color:var(--soft);white-space:nowrap}
 .cd-chip.is-all{padding:0 10u}
 .cd-chip.is-on{padding:0 10u;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--soft) 40%,transparent)}
 .cd-chip.is-plus{width:26u;justify-content:center;padding:0}
@@ -520,11 +738,31 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-sec-h{display:flex;align-items:center;gap:8u;padding:0 2u;font-size:11u}
 .cd-stage-i{width:14u;height:14u}
 .cd-sec-h .cd-stage-i{width:13u;height:13u}
-.cd-todo{position:relative;display:flex;align-items:center;gap:10u;min-height:38u;padding:0 12u;transition:background-color .12s}
+.cd-todo{position:relative;display:flex;align-items:center;gap:10u;min-height:38u;padding:0 12u;cursor:pointer;transition:background-color .12s,opacity .4s .15s}
 .cd-todo-t{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cd-prio{flex:none;width:25u;height:7u}
+.cd-do{flex:none;display:flex;justify-content:flex-end;gap:6u;width:50u;opacity:0;transition:opacity .12s}
+.cd-do button{display:grid;place-items:center;width:22u;height:22u;border-radius:4u;background:color-mix(in srgb,var(--calm) 12%,transparent);color:var(--calm)}
+.cd-do button.is-play{background:var(--calm);color:#fff}
+.cd-do .cd-i{width:9u;height:9u}
+.cd-todo.is-current .cd-do,.cd-todo.is-lit .cd-do,.cd-do:focus-within{opacity:1}
+.cd-todo.is-lit{background:color-mix(in srgb,var(--calm) 6%,transparent)}
+.cd-todo.is-lit:not(.is-current)::after{content:"";position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--calm) 70%,transparent);pointer-events:none}
+.cd-todo.is-done{opacity:.55}
+.cd-todo.is-done .cd-todo-t{color:var(--soft);text-decoration:line-through}
+.cd-todo.is-done .cd-do{visibility:hidden}
+.cd-todo .cd-tag{flex:none}
+.cd-form{display:flex;flex-direction:column;gap:10u;margin:0;padding:12u;border-radius:6u;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--calm) 50%,transparent)}
+.cd-form input{all:unset;box-sizing:border-box;width:100%;font-size:14u;line-height:1.48;color:var(--ink);-webkit-user-select:text;user-select:text;cursor:text}
+.cd-form input::placeholder{color:color-mix(in srgb,var(--soft) 70%,transparent)}
+.cd-form-row{display:flex;align-items:center;gap:6u}
+.cd-form-stage{display:flex;align-items:center;gap:5u;padding:0 4u;font-size:10u;color:var(--soft)}
+.cd-form-stage .cd-stage-i{width:12u;height:12u}
+.cd-solid{display:flex;align-items:center;gap:6u;height:32u;padding:0 14u;border-radius:4u;background:var(--calm);color:#fff;font-size:11u;text-transform:uppercase}
+.cd-solid .cd-key{min-width:16u;height:16u;margin:0;padding:0 3u;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);color:#fff}
+.cd-empty{padding:16u;color:var(--soft)}
 .cd-todo.is-current{background:color-mix(in srgb,var(--calm) 9%,transparent);border-radius:4u}
-.cd-todo.is-current::after{content:"";position:absolute;inset:1u;border-radius:4u;border:1.5u solid var(--calm);opacity:.95;animation:cd-breathe 3.6s ease-in-out infinite}
+.cd-todo.is-current::after{content:"";position:absolute;inset:1u;pointer-events:none;border-radius:4u;border:1.5u solid var(--calm);opacity:.95;animation:cd-breathe 3.6s ease-in-out infinite}
 .cd.is-idle .cd-todo.is-current::after{animation:none;opacity:.5}
 @keyframes cd-breathe{0%,100%{opacity:.95}50%{opacity:.5}}
 
@@ -588,20 +826,27 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   .cd-sq:not(:disabled):hover{color:var(--ink)!important}
   .cd-cog:hover .cd-i{transform:rotate(90deg)}
   .cd-key.is-live:hover{box-shadow:inset 0 0 0 1px var(--calm),0 1.5u 0 var(--line)}
-  .cd-go:hover{filter:brightness(.94)}
+  .cd-go:hover,.cd-solid:hover,.cd-again:hover{filter:brightness(.94)}
+  .cd-entry:hover .cd-again{opacity:1;transform:none}
+  .cd-todo:hover .cd-do{opacity:1}
+  .cd-ghost:hover{background:color-mix(in srgb,var(--soft) 14%,transparent)}
+  .cd-chip:not(.is-on):not(.is-plus):hover{color:var(--ink)}
+  .cd-pick:hover{background:color-mix(in srgb,var(--calm) 12%,transparent)}
+  .cd-proj:hover .cd-i{color:var(--ink)}
   .cd-entry:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
   .cd-todo:not(.is-current):hover{background:color-mix(in srgb,var(--calm) 6%,transparent)}
   .cd-seg button:not([aria-disabled]):hover{color:var(--ink)!important}
 }
 
 /* narrower than three panes fit: one at a time, the next one from the right */
-@container (max-width:899px){
-  .cd{--u:min(1px,calc(100cqw/392))}
+@container (max-width:999px){
+  .cd{--u:min(1px,calc((100cqw - 24px)/392))}
   .cd-panel{width:392u}
   .cd-track{width:max-content;transform:translateX(calc(var(--lvl,0)*-392u));transition:transform .6s cubic-bezier(.33,1,.68,1)}
   .cd-handle{display:none!important}
   .cd .cd-out,.cd .cd-inw{width:auto!important;overflow:visible;transition:none}
   .cd-switch{display:flex;margin-top:16u}
+  .cd-try{margin-top:18px}
   .cd-switch button{width:92u;height:30u}
   .cd-switch .cd-seg-pill{width:92u;height:30u;transform:translateX(calc(var(--lvl,0)*94u))}
 }

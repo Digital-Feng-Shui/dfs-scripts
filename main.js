@@ -389,7 +389,8 @@
     }
 
     // Chrome | Firefox switch (Rim, 30 Nov, /extensions): fills [data-browser-switch] with two buttons that
-    // start on the visitor's browser and remember a flip. Links with data-href-chrome / data-href-firefox
+    // start on the visitor's browser on every load (a flip isn't remembered: Rim expected a refresh in Zen
+    // to bring Firefox back). Links with data-href-chrome / data-href-firefox
     // follow it; their button text (.dash-card_cta's first div, or [data-browser-cta]) says "Add to Chrome",
     // and a link without a store for that browser stops being a link and says "Not on Firefox yet"
     (function () {
@@ -398,7 +399,6 @@
       var NAMES = { chrome: 'Chrome', firefox: 'Firefox' };
       var links = document.querySelectorAll('a[data-href-chrome], a[data-href-firefox]');
       var pick = /Firefox\//.test(navigator.userAgent) ? 'firefox' : 'chrome';
-      try { var kept = localStorage.getItem('dfs_browser'); if (NAMES[kept]) pick = kept; } catch (e) {}
       box.setAttribute('role', 'group');
       box.setAttribute('aria-label', 'Show the links for');
       var buttons = Object.keys(NAMES).map(function (b) {
@@ -406,10 +406,7 @@
         btn.type = 'button';
         btn.className = 'browser-switch_btn';
         btn.textContent = NAMES[b];
-        btn.addEventListener('click', function () {
-          show(b);
-          try { localStorage.setItem('dfs_browser', b); } catch (e) {}
-        });
+        btn.addEventListener('click', function () { show(b); });
         box.appendChild(btn);
         return { b: b, el: btn };
       });
@@ -4676,6 +4673,67 @@
   // Icons come from the marquee chips further down the page; names, domains and the "all at once"
   // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) for the toast.
   // =========================================================
+  // =========================================================
+  // RHYTHMS BLOCK PAGE — the page a closed site turns into, as the app serves it (BlockServer), on the
+  // Rhythms sales page (Rim, 30 Nov: the fake browser around it looked worse than the real thing). The
+  // Keeper turns an eighth every 6 s (the ring one way, the star back), the closed site changes now and
+  // then, and Close page "closes the tab": the page goes and the next closed site comes in.
+  // =========================================================
+  function dfsRhythmsBlockPage() {
+    var bp = document.querySelector('[data-rhythms-blockpage]');
+    if (!bp) return;
+    var q = function (s) { return bp.querySelector(s); };
+    var gs = window.gsap, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var mark = q('[data-bp-mark]'), main = q('[data-bp-main]'), msg = q('[data-bp-message]'), tag = q('[data-bp-tag]');
+    mark.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
+      '<path class="rhythms-bp_outer" d="M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125Z"/>' +
+      '<path class="rhythms-bp_inner" d="M12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
+    var icons = q('[data-bp-icons]');
+    if (icons) {
+      var x = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 10 10" fill="none" data-button-anim-target class="btn-icon-icon__arrow"><path d="M2 2L8 8M8 2L2 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"></path></svg>';
+      icons.innerHTML = x + x + x;
+    }
+    // Sites and rhythms from the app window at the top of the page (Evenings 21:30–07:00, Deep work 09:00–12:30)
+    var SITES = [['YouTube', 'Evenings', 'until tomorrow 07:00'], ['Instagram', 'Deep work', 'until 12:30'],
+      ['Netflix', 'Evenings', 'until tomorrow 07:00'], ['Reddit', 'Deep work', 'until 12:30'], ['TikTok', 'Evenings', 'until tomorrow 07:00']];
+    var index = 0, seen = false, busy = false, timer = null;
+    function paint() {
+      var s = SITES[index % SITES.length];
+      msg.textContent = s[0] + ' is resting ' + s[2] + '.';
+      tag.textContent = 'Blocked by your “' + s[1] + '” rhythm';
+    }
+    paint();
+    if (reduce || !gs) return;
+    // The Keeper (BlockPage's script): 4 s in, then every 6 s
+    var outer = q('.rhythms-bp_outer'), inner = q('.rhythms-bp_inner'), turn = 0;
+    setTimeout(function tick() {
+      if (seen && !document.hidden) { turn += 45; outer.style.transform = 'rotate(' + turn + 'deg)'; inner.style.transform = 'rotate(' + (-turn) + 'deg)'; }
+      setTimeout(tick, 6000);
+    }, 4000);
+    function next() {
+      if (busy) return;
+      busy = true;
+      index++;
+      gs.timeline({ onComplete: function () { busy = false; } })
+        .to([msg, tag], { autoAlpha: 0, y: -6, filter: 'blur(4px)', duration: 0.35, ease: 'power2.in', stagger: 0.05 })
+        .add(paint)
+        .fromTo([msg, tag], { autoAlpha: 0, y: 6, filter: 'blur(4px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.06, clearProps: 'filter,transform' });
+    }
+    function schedule() { clearTimeout(timer); if (seen) timer = setTimeout(function () { next(); schedule(); }, 5000); }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; schedule(); }, { threshold: 0.3 }).observe(bp);
+    // Close page: the tab goes; a moment later the next closed site, as if you'd tried it
+    q('[data-bp-close]').addEventListener('click', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      clearTimeout(timer);
+      gs.timeline({ onComplete: function () { busy = false; schedule(); } })
+        .to(main, { autoAlpha: 0, scale: 0.98, duration: 0.4, ease: 'power2.in' })
+        .add(function () { index++; paint(); }, '+=0.7')
+        .fromTo(main, { autoAlpha: 0, y: 14, scale: 1 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'power2.out', clearProps: 'transform' });
+    });
+  }
+
   function dfsRhythmsApp() {
     var app = document.querySelector('[data-rhythms-app]');
     if (!app) return;
@@ -8325,6 +8383,7 @@
     if (document.querySelector('[data-login-help]')) dfsLoginHelp();
     if (document.querySelector('.form-field-icon, .radiocheck-field-icon, .form-notification-icon, .toast-icon-c')) dfsSquareFieldIcons();
     if (document.querySelector('[data-rhythms-app]')) dfsRhythmsApp();
+    if (document.querySelector('[data-rhythms-blockpage]')) dfsRhythmsBlockPage();
     if (document.querySelector('[data-rhythms-marquee]')) dfsRhythmsMarquee();
     if (document.querySelector('[data-tinko-gate], [data-lesson-stage], [data-tinko-show]')) dfsTinko();
     if (document.querySelector('[data-tinko-mascot]')) dfsTinkoMascot();

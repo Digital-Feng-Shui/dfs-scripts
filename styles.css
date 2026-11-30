@@ -1077,3 +1077,23 @@ html.dfs-night .terms_conditions:has(.hero)::before{background-image:url(night/H
 a.is-unavailable{cursor:default}
 a.is-unavailable .dash-card_arrow{display:none}
 a.is-unavailable .dash-card_cta{opacity:.5}
+/* Rhythms page: the block page, as the app serves it (BlockServer's BlockPage), not a browser around it
+   (Rim, 30 Nov). Mountains, the site's grid, the glow, the Keeper in its breathing circle, the words. */
+.rhythms-bp{--bp-mid:#f1ede3;--bp-ink:#3d3a36;--bp-calm:#1a97d7;--bp-hl:#edf5f9;--bp-glow:rgba(251,247,239,.88);--bp-line:rgba(0,0,0,.05);container-type:inline-size;position:relative;width:100%;max-width:62rem;aspect-ratio:16/10;border-radius:12px;overflow:hidden;display:grid;place-items:center;text-align:center;color:var(--bp-ink);background:repeating-linear-gradient(to right,var(--bp-line) 0 1px,transparent 1px 32px) 0 0/64px 64px,repeating-linear-gradient(var(--bp-line) 0 1px,transparent 1px 32px) 0 0/64px 64px,var(--bp-mid) url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center bottom/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
+.rhythms-bp::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,var(--bp-glow),transparent 46%)}
+html.dfs-night .rhythms-bp{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-hl:#11233d;--bp-glow:rgba(14,22,40,.86);--bp-line:rgba(255,255,255,.035);background-image:repeating-linear-gradient(to right,var(--bp-line) 0 1px,transparent 1px 32px),repeating-linear-gradient(var(--bp-line) 0 1px,transparent 1px 32px),url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
+.rhythms-bp_main{position:relative;padding:2rem 1.25rem}
+.rhythms-bp_mark{position:relative;width:clamp(84px,13.3cqw,132px);aspect-ratio:1;margin:0 auto clamp(22px,4cqw,40px);display:grid;place-items:center}
+.rhythms-bp_mark::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--bp-hl);animation:rhythms-bp-breathe 8s ease-in-out infinite}
+@keyframes rhythms-bp-breathe{0%,100%{transform:scale(.88)}50%{transform:scale(1.12)}}
+.rhythms-bp_mark svg{position:relative;width:39.4%;height:auto;overflow:visible}
+.rhythms-bp_outer,.rhythms-bp_inner{transform-box:view-box;transform-origin:16px 16px;transition:transform .6s cubic-bezier(.625,.05,0,1)}
+.rhythms-bp_outer{fill:var(--bp-ink)}
+.rhythms-bp_inner{fill:var(--bp-hl)}
+.rhythms-bp_title{font:400 clamp(44px,9.3cqw,92px)/1.05 var(--_typography---font-styles--heading);margin-bottom:clamp(14px,2.6cqw,26px)}
+.rhythms-bp_msg,.rhythms-bp_soft{margin:0;font:clamp(11px,1.5cqw,15px)/1.6 var(--_typography---font-styles--mono);text-transform:uppercase;letter-spacing:.04em}
+.rhythms-bp_soft{opacity:.6;margin-top:8px}
+.rhythms-bp_tag{display:inline-block;margin-top:clamp(16px,2.6cqw,26px);padding:5px 10px;border-radius:2px;background:var(--bp-hl);color:var(--bp-calm);font:clamp(10px,1.2cqw,12px)/1.6 var(--_typography---font-styles--mono);letter-spacing:.1em;text-transform:uppercase}
+.rhythms-bp_actions{margin-top:clamp(22px,3.6cqw,36px);display:flex;justify-content:center;font-size:clamp(13px,1.5cqw,15px)}
+@media (max-width:767px){.rhythms-bp{aspect-ratio:auto;min-height:30rem}.rhythms-bp_main{padding:3rem 1rem}}
+@media (prefers-reduced-motion:reduce){.rhythms-bp_mark::before{animation:none}.rhythms-bp_outer,.rhythms-bp_inner{transition:none}}

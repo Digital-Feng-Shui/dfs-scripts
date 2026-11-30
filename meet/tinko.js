@@ -1298,9 +1298,10 @@ const DEMOS = {
 
   /* 9. His hotkeys (HotkeyGuide.swift, HotkeyPractice.swift, the drawer in HotkeyPanelView.swift): the drawer on his
         left with the keys in training, each with its five squares; a round of practice in his window: what the key
-        does, his own line, you press the keys, a square fills. Five clean and a key is learned. New on 30 Nov. */
+        does, his own line, you press the keys. The drawer is away while you practise, as in the app (its cards would
+        give the answers); back out afterwards, each key takes its square. Five clean ones and a key is ready. */
   hotkeys: {
-    label: 'Tinko’s hotkeys: the keys you’re learning in a drawer beside him, and a round of practice. He names what a key does, you press it, and its squares fill until you know it.',
+    label: 'Tinko’s hotkeys: the keys you’re learning in a drawer beside him. For a round of practice the drawer goes away: he names what a key does and you press it from memory. Then the drawer comes back and each key has earned a square.',
     keys: [['raycast', 'Raycast', ['✦', 'H'], 'Clipboard history', 4], ['raycast', 'Raycast', ['✦', '5'], 'Open Notes', 3], ['zen', 'Zen', ['⌃', 'Tab'], 'Switch tabs', 2], ['finder', 'Finder', ['⇧', '⌘', 'G'], 'Go to a folder', 3]],
     card([app, name, keys, what, n], i) { return `<div class="tkd-hk" data-i="${i}"><div class="tkd-hk-top"><span>${name}</span><u>${[0, 1, 2, 3, 4].map(j => `<i class="${j < n ? 'is-on' : ''}"></i>`).join('')}</u></div><div class="tkd-caps">${keys.map(k => `<kbd>${k}</kbd>`).join('')}</div><p>${what}</p></div>`; },
     build(api) {
@@ -1313,28 +1314,44 @@ const DEMOS = {
     },
     async play(api) {
       const { S } = api, K = this.keys, n = K.map(k => k[4]);
-      const cards = [...api.ctx.querySelectorAll('.tkd-hk')];
+      const cards = [...api.ctx.querySelectorAll('.tkd-hk')], drawer = api.ctx.querySelector('.tkd-hkd'), win = api.scene.querySelector('.tkd-win');
       const caps = (keys, down) => `<div class="tkd-caps is-big">${keys.map((k, j) => `<kbd class="${j < down ? 'is-down' : ''}">${k}</kbd>`).join('')}</div>`;
       let t = 'These are the keys you’re learning now. I’ll ask you for each one.';
       api.show(S.tag('Your hotkeys') + S.words(t) + S.btns(S.btn('Practice', 'space')));
       await api.wait(say(t)); await api.press('space');
+      // practice happens in his window with the drawer tucked away, as in the app: its cards would give the answers
+      // (Rim, 1 Dec: "it feels like cheating when… the training now thing is just open during the practice")
+      drawer.classList.add('is-away'); win.style.transition = 'left .7s cubic-bezier(.3,.9,.25,1)';
+      if (api.layout !== 'tall') api.winAt(133, 62);
+      await api.wait(650);
       for (let i = 0; i < K.length; i++) {
         const [, name, keys, what] = K[i], head = S.tag(`${name} · ${i + 1} of ${K.length}`) + S.title(what);
-        cards.forEach((c, j) => c.classList.toggle('is-now', j === i));
         api.show(head + S.words('Press the keys. Only I hear them now, nothing opens.') + caps(keys.map(() => ''), 0));
         await api.wait(1500);
         for (let d = 1; d <= keys.length; d++) { const box = api.scene.querySelectorAll('.tkd-win .tkd-caps.is-big kbd')[d - 1]; if (box) { box.textContent = keys[d - 1]; box.classList.add('is-down'); } await api.wait(380); }
-        n[i]++; const sq = cards[i].querySelectorAll('u i'); sq[n[i] - 1]?.classList.add('is-on', 'is-new');
-        if (n[i] >= 5) cards[i].classList.add('is-learned');
+        n[i]++;
         api.tinko.cheer(1, true); await api.wait(900);
       }
-      cards.forEach(c => c.classList.remove('is-now'));
       t = 'That’s the round. Mark the ones you know by heart.';
       api.show(S.tag('Done for now') + S.words(t) + S.btns(S.btn('Back to your keys', 'space')));
+      await api.wait(say(t)); await api.press('space');
+      // back to his keys: the drawer comes out again and each key takes the square it earned
+      if (api.layout !== 'tall') api.winAt(260, 62);
+      drawer.classList.remove('is-away'); await api.wait(750);
+      api.show(S.tag('Your hotkeys') + S.words('One more square each. Five clean ones and a key is ready.'));
+      for (let i = 0; i < K.length; i++) {
+        cards[i].querySelectorAll('u i')[n[i] - 1]?.classList.add('is-on', 'is-new');
+        if (n[i] >= 5) cards[i].classList.add('is-learned');
+        await api.wait(320);
+      }
       api.tinko.cheer(1);
     },
     hold: 3600,
-    async reset(api) { api.ctx.querySelectorAll('.tkd-hk').forEach((c, i) => { c.classList.remove('is-now', 'is-learned'); c.querySelectorAll('u i').forEach((q, j) => { q.classList.toggle('is-on', j < this.keys[i][4]); q.classList.remove('is-new'); }); }); },
+    async reset(api) {
+      const win = api.scene.querySelector('.tkd-win'); win.style.transition = 'none'; if (api.layout !== 'tall') api.winAt(260, 62);
+      api.ctx.querySelector('.tkd-hkd').classList.remove('is-away'); api.show('');   // (his last line would stand beside squares already taken back)
+      api.ctx.querySelectorAll('.tkd-hk').forEach((c, i) => { c.classList.remove('is-now', 'is-learned'); c.querySelectorAll('u i').forEach((q, j) => { q.classList.toggle('is-on', j < this.keys[i][4]); q.classList.remove('is-new'); }); });
+    },
   },
 };
 
@@ -1422,6 +1439,7 @@ const DEMO_CSS = `
 .tkd-hkd{position:absolute;z-index:2;box-sizing:border-box;border-radius:10px 0 0 10px;background:#fbf7ef;color:#3d3a36;box-shadow:0 0 0 1px #dfd5ca,0 18px 44px -14px rgba(61,58,53,.45);font-family:"Space Mono",monospace;display:flex;flex-direction:column;overflow:hidden}
 .dfs-night .tkd-hkd{background:#292724;color:#fbf7ef;box-shadow:0 0 0 1px #3d3a36,0 18px 44px -14px rgba(0,0,0,.7)}
 .tkd-scene.is-tall .tkd-hkd{border-radius:10px}
+.tkd-hkd{transition:transform .65s cubic-bezier(.3,.9,.25,1),opacity .4s}.tkd-hkd.is-away{transform:translateX(70%);opacity:0}.tkd-scene.is-tall .tkd-hkd.is-away{transform:translateY(-45%)}
 .tkd-hkd-bar{flex:none;height:40px;display:flex;align-items:center;gap:7px;padding:0 12px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .tkd-hkd-bar b{font-family:var(--_typography---font-styles--heading,"PP Mondwest",serif);font-weight:400;font-size:17px}.tkd-hkd-bar span{font-size:10px;opacity:.55}
 .tkd-hkd-bar em{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:6px 8px;border-radius:3px;background:#3d3a36;color:#fbf7ef}.dfs-night .tkd-hkd-bar em{background:#fbf7ef;color:#292724}

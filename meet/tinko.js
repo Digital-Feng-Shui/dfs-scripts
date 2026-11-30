@@ -833,16 +833,16 @@ const DEMOS = {
     label: 'Tinko going through a full Dock, app by app: the apps you never open are unpinned and the Dock shrinks.',
     build(api) {
       api.app('Tinko');
-      const apps = [['finder', 1], ['safari'], ['messages'], ['mail'], ['maps'], ['photos'], ['facetime'], ['calendar'], ['contacts'], ['reminders'], ['notes'], ['tv'], ['music'], ['news'], ['appstore'], ['settings'], ['arc', 1], ['figma', 1], ['claude', 1], ['slack'], ['chrome'], ['spotify', 1], ['zoom'], ['tinko', 1]];
+      const apps = [['finder', 1], ['safari', 1], ['messages'], ['mail'], ['maps'], ['photos'], ['facetime'], ['calendar'], ['contacts'], ['reminders'], ['notes'], ['tv'], ['music'], ['news'], ['appstore'], ['settings'], ['figma', 1], ['claude', 1], ['slack'], ['chrome'], ['spotify', 1], ['zoom'], ['tinko', 1]];
       this.dock = dock(api.ctx, apps);
     },
     layout(api, L) { api.winAt(L === 'tall' ? 33 : 133, L === 'tall' ? 70 : 40); },
     pass: [
-      ['safari', 'Safari', 'Last opened 2 months ago.', 'del'], ['messages', 'Messages', 'Last opened yesterday.', 'space'], ['maps', 'Maps', 'Last opened 8 months ago.', 'del'],
+      ['safari', 'Safari', 'Open right now. Unpin it and it leaves the Dock once you quit it.', 'space'], ['messages', 'Messages', 'Last opened yesterday.', 'space'], ['maps', 'Maps', 'Last opened 8 months ago.', 'del'],
       ['photos', 'Photos', 'Last opened 4 months ago.', 'del'], ['facetime', 'FaceTime', 'Last opened a year ago.', 'del'], ['calendar', 'Calendar', 'Last opened 5 days ago.', 'space'],
       ['contacts', 'Contacts', 'Last opened 7 months ago.', 'del'], ['reminders', 'Reminders', 'Last opened 9 months ago.', 'del'], ['notes', 'Notes', 'Last opened 2 weeks ago.', 'space'],
       ['tv', 'TV', 'Last opened 11 months ago.', 'del'], ['music', 'Music', 'Last opened 3 months ago.', 'del'], ['news', 'News', 'Last opened a year ago.', 'del'],
-      ['appstore', 'App Store', 'Last opened 2 weeks ago.', 'del'], ['settings', 'System Settings', 'Last opened 4 days ago.', 'del'], ['arc', 'Arc', 'Open right now. Unpin it and it leaves the Dock once you quit it.', 'space'],
+      ['appstore', 'App Store', 'Last opened 2 weeks ago.', 'del'], ['settings', 'System Settings', 'Last opened 4 days ago.', 'del'],
       ['figma', 'Figma', 'Last opened today.', 'space'], ['claude', 'Claude', 'Open right now. Unpin it and it leaves the Dock once you quit it.', 'space'], ['slack', 'Slack', 'Last opened 2 months ago.', 'del'],
       ['chrome', 'Google Chrome', 'Last opened 5 months ago.', 'del'], ['spotify', 'Spotify', 'Open right now. Unpin it and it leaves the Dock once you quit it.', 'space'], ['zoom', 'zoom.us', 'Last opened 6 weeks ago.', 'del'],
     ],
@@ -883,7 +883,7 @@ const DEMOS = {
     build(api) {
       api.app('Tinko');
       api.ctx.insertAdjacentHTML('beforeend', `<div class="tkd-desk">${this.files.map(([id, kind, img, name]) => `<div class="tkd-file is-${kind}" data-id="${id}">${kind === 'shot' ? `<img class="tkd-thumb" src="${MAC(img)}" alt="">` : `<img class="tkd-ficon" src="${MAC(img)}" alt="">`}<span>${name.length > 22 ? name.slice(0, 11) + '…' + name.slice(-8) : name}</span></div>`).join('')}<div class="tkd-file is-folder is-new" data-id="shots"><img class="tkd-ficon" src="${MAC('file-folder')}" alt=""><span>Screenshots</span></div></div>`);
-      this.dock = dock(api.ctx, [['finder', 1], ['mail'], ['arc', 1], ['figma'], ['tinko', 1]]);
+      this.dock = dock(api.ctx, [['finder', 1], ['mail'], ['safari', 1], ['figma'], ['tinko', 1]]);
     },
     layout(api, L) {
       api.winAt(L === 'tall' ? 33 : 18, L === 'tall' ? 50 : 50);
@@ -980,7 +980,7 @@ const DEMOS = {
       api.app('Tinko');
       const rows = [['Application Support/Google/Chrome', '486 MB'], ['Caches/Google/Chrome', '212 MB'], ['Saved Application State', '1.2 MB'], ['Preferences/com.google.Chrome.plist', '24 KB'], ['LaunchAgents/com.google.keystone.agent.plist', '4 KB']];
       api.ctx.insertAdjacentHTML('beforeend', `<div class="tkd-panel"><div class="tkd-ph">TO THE BIN</div><div class="tkd-prow is-app"><span><img src="${MAC('chrome')}" alt="">Google Chrome</span><b>1.2 GB</b></div><div class="tkd-ph">WHAT IT LEFT BEHIND · GOES TOO</div>${rows.map(([p, s]) => `<div class="tkd-prow"><span>~/Library/${p}</span><b>${s}</b></div>`).join('')}<div class="tkd-ptotal"><span>TOTAL</span><b>1.9 GB</b></div></div>`);
-      this.dock = dock(api.ctx, [['finder', 1], ['mail'], ['arc', 1], ['chrome'], ['figma'], ['tinko', 1]]);
+      this.dock = dock(api.ctx, [['finder', 1], ['mail'], ['safari', 1], ['chrome'], ['figma'], ['tinko', 1]]);
     },
     layout(api, L) { api.winAt(L === 'tall' ? 33 : 100, L === 'tall' ? 40 : 44); api.ctx.querySelector('.tkd-panel').classList.toggle('is-tall', L === 'tall'); },
     async play(api) {
@@ -1269,11 +1269,12 @@ const DEMOS = {
   },
 
   /* 7. Instant setup (SetupViews.swift, Essentials.swift), as the app has it since November: Zen, Rhythms and Raycast
-        from their makers in one go, each checked, into Applications; what you had in Arc comes along into Zen */
+        from their makers in one go, each checked, into Applications. The Dock is the clean one from the steps before
+        (Rim, 30 Nov: no Mail or Notes here, and no Arc anywhere) */
   setup: {
     label: 'Tinko installing Zen, Rhythms and Raycast in one go, each checked against its maker before it goes into Applications.',
     tools: [['zen', 'Zen: a calmer browser', 'ZEN', 'MOZILLA-BASED · ZEN TEAM', 92], ['rhythms', 'Rhythms: keeps distractions out', 'RHYTHMS', 'DIGITAL FENG SHUI', 14], ['raycast', 'Raycast: everything a keystroke away', 'RAYCAST', 'RAYCAST TECHNOLOGIES', 138]],
-    build(api) { api.app('Tinko'); this.dock = dock(api.ctx, [['finder', 1], ['arc', 1], ['mail'], ['notes'], ['tinko', 1]]); },
+    build(api) { api.app('Tinko'); this.dock = dock(api.ctx, [['finder', 1], ['safari', 1], ['tinko', 1]]); },
     layout(api, L) { api.winAt(L === 'tall' ? 33 : 133, L === 'tall' ? 90 : 40); },
     async play(api) {
       const { S } = api, T = this.tools;
@@ -1287,7 +1288,7 @@ const DEMOS = {
         for (const [label, f] of [[`DOWNLOADING ${name} · ${Math.round(mb * .4)} OF ${mb} MB`, .35], [`DOWNLOADING ${name} · ${Math.round(mb * .85)} OF ${mb} MB`, .7], [`CHECKING ${name} · ${maker}`, .95]]) { api.show(bar(i, label, base + span * f)); await api.wait(720); }
         this.dock.add(id);
       }
-      t = 'All in Applications. Your tabs and passwords came along from Arc into Zen.';
+      t = 'All in Applications. They’ll be there when the course gets to them.';
       api.show(S.tag('Instant setup, done') + S.words(t) + list(3) + S.btns(S.btn('Next', 'space')));
       api.tinko.cheer(1);
     },
@@ -1585,7 +1586,7 @@ const DEMO_CSS = `
    piles them (columns from the top right, about three times his own 64; the thumbnails are real screenshots of the
    DFS site, meet/media/shots), a busy menu bar, three banners in the corner, a 24-app Dock with badges.
    [data-tinko-ba="after"]: the same Mac after Tinko: nothing on the desk, a quiet menu bar (the menu bar manager's •••, the
-   Personal Hotspot link, the battery), a Dock of Finder and Arc, then the Bin (full: he moves things to the Bin,
+   Personal Hotspot link, the battery), a Dock of Finder and Safari, then the Bin (full: he moves things to the Bin,
    nothing is deleted). No badges. (Rim, 20 Oct: no Raycast, no Downloads: people use their software of choice.) Wide 3:2 on a desktop, tall 4:5 on a phone (by the slider's shape). */
 const SHOT = n => new URL(`./media/shots/s${String(n).padStart(2, '0')}.webp`, import.meta.url).href;
 const G = (d, w = 16) => `<svg viewBox="0 0 ${w} 16" aria-hidden="true">${d}</svg>`;
@@ -2167,7 +2168,7 @@ const CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l
 const COURSE = [   // the V2 course menu as it stands on staging (30 Nov)
   ['0: Start', [['0.1', 'Welcome', '3:09'], ['0.2', 'Install Tinko', 'Action']]],
   ['1: Clear', [['1.1', 'Before Tinko starts', '7:56'], ['1.2', 'Clear your Mac', 'Tinko'], ['1.3', 'Stop the flood', '4:47'], ['1.4', 'Clear your inbox', 'Tinko'], ['1.5', 'Clear your feeds', '4:20']]],
-  ['2: Setup', [['2.1', 'What’s inside', '3:00'], ['2.2', 'Set up your tools', 'Tinko'], ['2.3', 'Arc and your spaces', '8:00'], ['2.4', 'Extensions', 'Action'], ['2.5', 'Rhythms', '5:00'], ['2.6', 'Rhythms on your iPhone', 'Action'], ['2.7', 'Mac and iPhone as one', 'Action'], ['2.8', 'Raycast, in short', '2:00']]],
+  ['2: Setup', [['2.1', 'What’s inside', '3:00'], ['2.2', 'Set up your tools', 'Tinko'], ['2.3', 'Zen and your spaces', '8:00'], ['2.4', 'Extensions', 'Action'], ['2.5', 'Rhythms', '5:00'], ['2.6', 'Rhythms on your iPhone', 'Action'], ['2.7', 'Mac and iPhone as one', 'Action'], ['2.8', 'Raycast, in short', '2:00']]],
   ['3: Tend', [['3.1', 'The invisible clutter', '3:59'], ['3.2', 'Clarity principles', '6:00'], ['3.3', 'Your new workspace', '10:00'], ['3.4', 'Normal Human Docs', 'Action'], ['3.5', 'Level 2: Plan', '3:00'], ['3.6', 'Level 3: Personal OS', '7:10']]],
   ['4: Flow', [['4.1', 'How I navigate', '10:00'], ['4.2', 'One-key capture', 'Action'], ['4.3', 'Shortcut masterclass', '14:13'], ['4.4', 'The final layer', '1:44'], ['4.5', 'The art of doing nothing', '5:48'], ['4.6', 'Rituals for flow', '8:27'], ['4.7', 'Graduation', '2:00']]],
 ];

@@ -331,8 +331,8 @@ const isNight = () => document.documentElement.classList.contains('dfs-night');
 const roll = t => `<span class="tkh-roll">${[...t.toUpperCase()].map(c => `<b>${c === ' ' ? '&nbsp;' : c}</b>`).join('')}</span>`;
 
 function initStage(host) {
-  // His window as the app has it now (Rim, 30 Nov: "its style has changed"): a strip on each side with its handle
-  // (hotkeys left, what he does right), the cog in his corner, and the cog's drawer of settings beside him
+  // His window as the app has it now (Rim, 30 Nov: "its style has changed"): a strip on each side with its mark
+  // (hotkeys left, stages right; for the look only), the cog in his corner, and the cog's drawer of settings beside him
   host.innerHTML = `<div class="tkh"><div class="tkh-tilt"><div class="tkh-pair">
   <div class="tkh-drawer" aria-hidden="true">
     <div class="tkh-dbar">Settings<button type="button" class="tkh-dclose" aria-label="Close">${CROSS}</button></div>
@@ -344,8 +344,8 @@ function initStage(host) {
     <div class="tkh-grain" aria-hidden="true"></div>
     <div class="tkh-lights" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="tkh-dash is-top"></div><div class="tkh-dash is-bottom"></div>
-    <button type="button" class="tkh-strip is-left" data-tkh="keys" aria-label="His hotkeys" title="His hotkeys">${KEYB}</button>
-    <button type="button" class="tkh-strip is-right" data-tkh="stages" aria-label="What he does" title="What he does">${MENU}</button>
+    <div class="tkh-strip is-left" aria-hidden="true">${KEYB}</div>
+    <div class="tkh-strip is-right" aria-hidden="true">${MENU}</div>
     <div class="tkh-col">
       <div class="tkh-tools"><button type="button" class="tkh-tool" data-tkh="cog" aria-expanded="false" aria-label="Settings" title="Settings"><span class="tkh-cog">${COG}</span><span class="tkh-cross">${CROSS}</span></button></div>
       <div class="tkh-stage">
@@ -504,10 +504,7 @@ function initStage(host) {
     try { if (b.dataset.look === 'system') localStorage.removeItem('dfs-theme'); else localStorage.setItem('dfs-theme', want ? 'night' : 'day'); } catch (x) {}
     mark();
   });
-  // the strips: his hotkeys and what he does are further down the page
-  const goTo = sel => { const el = document.querySelector(sel); if (!el) return; const y = el.getBoundingClientRect().top + scrollY - 72; if (window.lenis?.scrollTo) window.lenis.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: 'smooth' }); };
-  host.querySelector('[data-tkh="keys"]').addEventListener('click', () => goTo(document.getElementById('hotkeys') ? '#hotkeys' : '#features'));
-  host.querySelector('[data-tkh="stages"]').addEventListener('click', () => goTo('#features'));
+  // (the strips are part of his window's look; they don't link anywhere: Rim, 30 Nov, a click jumped him down the page)
   // his keys, while his window is the thing you're looking at: Space = Take a look, ⌫ = a squint
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
@@ -1444,6 +1441,7 @@ const DEMO_CSS = `
 .tkd-caps.is-big kbd{min-width:46px;height:46px;font-size:19px;border-radius:7px;box-shadow:0 0 0 1px var(--c-line),0 4px 0 var(--c-line);background:var(--c-card);color:var(--c-ink);transition:transform .12s,box-shadow .12s,background-color .2s,color .2s}
 .tkd-caps.is-big kbd:empty{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c-ink) 28%,transparent);background:color-mix(in srgb,var(--c-ink) 3%,transparent)}
 .tkd-caps.is-big kbd.is-down{transform:translateY(3px);box-shadow:0 0 0 1px var(--c-calm),0 1px 0 var(--c-calm);background:var(--c-calmsoft);color:var(--c-calm)}
+.tinko-safebox_icon{width:auto!important;height:16px!important}.tinko-safebox_icon svg{display:block;height:16px;width:auto}   /* the pixel icons on whole pixels: 16 squares in 1.1rem made them uneven (Rim: "a little bit glitched") */
 .tks{position:relative}
 .tks-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.6fr);align-items:start}
 .tks-steps{display:grid;padding:12vh 0 16vh}
@@ -2556,10 +2554,9 @@ function injectCSS() {
 .tkh-pair{position:relative;transition:transform .75s cubic-bezier(.3,.9,.25,1);--dw:min(18rem,34cqw)}
 .tkh-win.is-home{--side:clamp(26px,5.6cqw,60px);z-index:1}
 .tkh-win.is-home .tkh-col{left:var(--side);right:var(--side)}
-.tkh-strip{all:unset;box-sizing:border-box;position:absolute;top:var(--chrome);bottom:var(--chrome);width:var(--side);display:grid;place-items:center;cursor:pointer;color:var(--c-ink);transition:background-color .35s;z-index:1}
+.tkh-strip{box-sizing:border-box;position:absolute;top:var(--chrome);bottom:var(--chrome);width:var(--side);display:grid;place-items:center;color:var(--c-ink);z-index:1}
 .tkh-strip.is-left{left:0}.tkh-strip.is-right{right:0}
 .tkh-strip svg{width:clamp(16px,3.3cqw,30px);height:auto;display:block;opacity:.75;transition:opacity .3s,transform .5s cubic-bezier(.625,.05,0,1)}.tkh-strip.is-right svg{width:clamp(13px,2.3cqw,21px);fill:currentColor}
-.tkh-strip:hover{background:color-mix(in srgb,var(--c-ink) 7%,transparent)}.tkh-strip:hover svg{opacity:1}.tkh-strip:focus-visible{outline:2px solid var(--c-calm);outline-offset:-3px}
 .tkh-drawer{--c-card:#fbf7ef;--c-ink:#3d3a36;--c-soft:#7d776f;--c-line:#dfd5ca;--c-calm:#1a97d7;position:absolute;left:100%;top:0;bottom:0;width:var(--dw);margin-left:-14px;padding-left:14px;box-sizing:content-box;display:flex;flex-direction:column;
   border-radius:0 clamp(10px,1.3cqw,14px) clamp(10px,1.3cqw,14px) 0;background:var(--c-card);color:var(--c-ink);font-family:"Space Mono",monospace;-webkit-font-smoothing:antialiased;box-shadow:0 0 0 1px rgba(61,58,53,.1),0 30px 70px -40px rgba(61,58,53,.5);
   transform:translateX(-101%);visibility:hidden;transition:transform .75s cubic-bezier(.3,.9,.25,1),visibility 0s linear .75s}

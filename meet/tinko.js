@@ -1383,7 +1383,7 @@ const DEMO_CSS = `
 .tkd.tkd-ba{height:100%;border-radius:0;box-shadow:none}
 .dfs-night .tkd-ba .tkd-wall{background-color:#0e1628}
 .tkd-scene.is-ba:not(.is-tall) .tkd-dock{--ds:32px}
-.tkb-badge{position:absolute;top:calc(var(--ds) * -.12);right:calc(var(--ds) * -.2);min-width:calc(var(--ds) * .46);height:calc(var(--ds) * .46);padding:0 calc(var(--ds) * .13);box-sizing:border-box;border-radius:calc(var(--ds) * .23);background:#ff453a;color:#fff;font-weight:600;font-size:calc(var(--ds) * .3);line-height:calc(var(--ds) * .46);text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tkb-badge{position:absolute;z-index:2;top:calc(var(--ds) * -.2);right:calc(var(--ds) * -.16);min-width:calc(var(--ds) * .46);height:calc(var(--ds) * .46);padding:0 calc(var(--ds) * .13);box-sizing:border-box;border-radius:calc(var(--ds) * .23);background:#ff453a;color:#fff;font-weight:600;font-size:calc(var(--ds) * .3);line-height:calc(var(--ds) * .46);text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .tkb-dl svg{position:absolute;left:28%;top:34%;width:44%;height:44%;color:rgba(14,76,150,.7)}
 .tkb-note{position:absolute;z-index:5;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:10px 54px 10px 12px;border-radius:14px;background:rgba(246,246,246,.82);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.16);font-size:11px;line-height:1.35;color:#1d1d1f}
 .dfs-night .tkb-note{background:rgba(44,44,48,.8);color:#ececec;box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.4)}
@@ -1466,8 +1466,9 @@ const DEMO_CSS = `
 .tkd-progress{width:320px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--c-ink) 12%,transparent);overflow:hidden;margin:-4px 0 0}
 .tkd-progress i{display:block;height:100%;background:var(--c-calm);transition:width .8s linear}
 /* the Dock */
-.tkd-dock{--ds:25px;position:absolute;z-index:4;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;padding:calc(var(--ds) * .145) calc(var(--ds) * .12);border-radius:calc(var(--ds) * .27);background:rgba(255,255,255,.26);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.18)}
-.dfs-night .tkd-dock{background:rgba(40,46,64,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35)}
+.tkd-dock{--ds:25px;position:absolute;z-index:4;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;padding:calc(var(--ds) * .145) calc(var(--ds) * .12);border-radius:calc(var(--ds) * .27)}
+.tkd-dock::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.26);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.18)}
+.dfs-night .tkd-dock::before{background:rgba(40,46,64,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35)}
 .tkd-scene.is-tall .tkd-dock{--ds:17px}
 .tkd-dapp{position:relative;width:var(--ds);height:var(--ds);margin:0 calc(var(--ds) * .03);flex:none;transition:width .5s cubic-bezier(.625,.05,0,1),margin .45s cubic-bezier(.625,.05,0,1),opacity .35s,transform .45s cubic-bezier(.625,.05,0,1)}
 .tkd-dapp img{width:100%;height:100%;display:block}
@@ -1599,18 +1600,19 @@ const ST = {   // menu bar status items, drawn like SF Symbols (currentColor)
   timer: `<span class="tkb-timer">${G('<path d="M8 2.4l5.2 5.6L8 13.6 2.8 8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>')}0:00</span>`,
   diamond: G('<path d="M8 2.4l5.2 5.6L8 13.6 2.8 8z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'),
   bt: G('<path d="M5 5.2l6 5.6-3 2.6V2.6l3 2.6-6 5.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'),
-  wifi: G('<path d="M2 6.6a9 9 0 0 1 12 0M4.2 8.9a6 6 0 0 1 7.6 0M6.4 11.1a3 3 0 0 1 3.2 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="13.1" r="1" fill="currentColor"/>'),
-  battery: G('<rect x=".8" y="3.3" width="21" height="9.4" rx="3.2" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/><rect x="2.4" y="4.9" width="5.4" height="6.2" rx="1.7" fill="currentColor"/><path d="M23.5 6.3v3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>', 25),
+  wifi: G('<path d="M1.6 6.3a10.4 10.4 0 0 1 14.8 0M4.3 9a6.6 6.6 0 0 1 9.4 0M6.9 11.6a3 3 0 0 1 4.2 0" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>', 18),
+  battery: G('<rect x=".6" y="2.6" width="22.8" height="10.8" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".42"/><rect x="2.4" y="4.4" width="5" height="7.2" rx="1.7" fill="currentColor"/><path d="M25 6.1a2 2 0 0 1 0 3.8z" fill="currentColor" opacity=".42"/>', 27),
+  batteryFull: G('<rect x=".6" y="2.6" width="22.8" height="10.8" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".42"/><rect x="2.4" y="4.4" width="15.6" height="7.2" rx="1.7" fill="currentColor"/><path d="M25 6.1a2 2 0 0 1 0 3.8z" fill="currentColor" opacity=".42"/>', 27),
   search: G('<circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.2 10.2L13.8 13.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'),
   cc: G('<rect x="1.5" y="2.8" width="13" height="4.6" rx="2.3" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="12.2" cy="5.1" r="1.4" fill="currentColor"/><rect x="1.5" y="8.6" width="13" height="4.6" rx="2.3" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="3.8" cy="10.9" r="1.4" fill="currentColor"/>'),
   siri: G('<circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.6 8.4c1.4-2 2.4 2 3.4 0s2-2 3.4 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'),
   dots: G('<circle cx="3" cy="8" r="1.5" fill="currentColor"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/>'),
   link: G('<rect x="1.4" y="4.6" width="11.2" height="6.8" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="9.4" y="4.6" width="11.2" height="6.8" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/>', 22),
 };
-const BA_BAR = { before: ['rec', 'video', 'cloud', 'note', 'plus', 'timer', 'bt', 'wifi', 'battery', 'search', 'cc', 'siri'], after: ['dots', 'link', 'battery'] };
+const BA_BAR = { before: ['rec', 'video', 'cloud', 'note', 'plus', 'timer', 'bt', 'wifi', 'battery', 'search', 'cc', 'siri'], after: ['dots', 'wifi', 'batteryFull', 'cc'] };   // Rim, 30 Nov: the link mark (his phone's hotspot that day) read as wrong; Wi-Fi, a charged battery and Control Centre, as every Mac has them
 const BA_NOTES = [['slack', 'Slack', '#general · 3 new messages', 'now'], ['news', 'News', 'Top stories for you', '2m ago'], ['appstore', 'App Store', '12 updates available', '5m ago']];
-const BA_BEFORE = [['finder', 1], ['safari'], ['messages', 0, 2], ['mail', 1, '8,214'], ['maps'], ['photos'], ['facetime'], ['calendar'], ['contacts'], ['reminders'], ['notes'], ['tv'], ['music'], ['news', 0, 5], ['appstore', 0, 12], ['settings', 0, 1], ['arc', 1], ['figma', 1], ['claude', 1], ['slack', 1, 3], ['chrome', 1], ['spotify', 1], ['zoom'], ['tinko', 1]];
-const BA_AFTER = [['finder', 1], ['arc', 1]];
+const BA_BEFORE = [['finder', 1], ['safari', 1], ['messages', 0, 2], ['mail', 1, '8,214'], ['maps'], ['photos'], ['facetime'], ['calendar'], ['contacts'], ['reminders'], ['notes'], ['tv'], ['music'], ['news', 0, 5], ['appstore', 0, 12], ['settings', 0, 1], ['figma', 1], ['claude', 1], ['slack', 1, 3], ['chrome', 1], ['spotify', 1], ['zoom'], ['tinko', 1]];
+const BA_AFTER = [['finder', 1], ['safari', 1]];
 const DL_ARROW = G('<path d="M8 4.2v6.6M5.2 8.2L8 11l2.8-2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>');
 const baDock = (apps, full) => `<div class="tkd-dock">${apps.map(([id, run, badge]) => `<div class="tkd-dapp${run ? ' is-run' : ''}"><img src="${MAC(id)}" alt="">${badge ? `<b class="tkb-badge">${badge}</b>` : ''}<i></i></div>`).join('')}<b class="tkd-dsep"></b>${full ? '' : `<div class="tkd-dapp tkb-dl"><img src="${MAC('file-folder')}" alt="">${DL_ARROW}</div>`}<div class="tkd-dapp tkd-trash"><img src="${MAC(full ? 'trash-full' : 'trash-empty')}" alt=""></div></div>`;
 // the desk, the way macOS piles it: columns from the top right, each one full before the next
@@ -1651,7 +1653,7 @@ function initBA(host) {
     <div class="tkd-ctx"></div>
   </div></div>`;
   host.setAttribute('role', 'img');
-  host.setAttribute('aria-label', after ? 'The same Mac after Tinko: nothing on the desktop, a quiet menu bar, a Dock of Finder and Arc and a full Bin.' : 'A cluttered Mac: the desktop packed with screenshots, a busy menu bar, three notifications and a Dock of 24 apps with badges.');
+  host.setAttribute('aria-label', after ? 'The same Mac after Tinko: nothing on the desktop, a quiet menu bar, a Dock of Finder and Safari and a full Bin.' : 'A cluttered Mac: the desktop packed with screenshots, a busy menu bar, three notifications and a Dock of 23 apps with badges.');
   const scene = host.querySelector('.tkd-scene'), ctx = host.querySelector('.tkd-ctx');
   let L = '', k = 0, near = false, queued = 0, cv = null;
   const draw = () => { queued = 0; if (cv && near) drawDesk(cv, L, k); };

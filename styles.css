@@ -1079,31 +1079,31 @@ a.is-unavailable .dash-card_arrow{display:none}
 a.is-unavailable .dash-card_cta{opacity:.5}
 /* Rhythms page: the block page, as the app serves it (BlockServer's BlockPage), not a browser around it
    (Rim, 30 Nov). Mountains, the site's grid, the glow, the Keeper in its breathing circle, the words. */
-.rhythms-bp{--bp-mid:#f1ede3;--bp-ink:#3d3a36;--bp-calm:#1a97d7;--bp-hl:#edf5f9;--bp-glow:rgba(251,247,239,.88);--bp-line:rgba(0,0,0,.05);container-type:inline-size;position:relative;width:100%;max-width:62rem;aspect-ratio:16/10;border-radius:12px;overflow:hidden;display:grid;place-items:center;text-align:center;color:var(--bp-ink);background:repeating-linear-gradient(to right,var(--bp-line) 0 1px,transparent 1px 32px) 0 0/64px 64px,repeating-linear-gradient(var(--bp-line) 0 1px,transparent 1px 32px) 0 0/64px 64px,var(--bp-mid) url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center bottom/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
-.rhythms-bp::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,var(--bp-glow),transparent 46%)}
-html.dfs-night .rhythms-bp{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-hl:#11233d;--bp-glow:rgba(14,22,40,.86);--bp-line:rgba(255,255,255,.035);background-image:repeating-linear-gradient(to right,var(--bp-line) 0 1px,transparent 1px 32px),repeating-linear-gradient(var(--bp-line) 0 1px,transparent 1px 32px),url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
-.rhythms-bp_main{position:relative;padding:2rem 1.25rem}
-.rhythms-bp_mark{position:relative;width:clamp(84px,13.3cqw,132px);aspect-ratio:1;margin:0 auto clamp(22px,4cqw,40px);display:grid;place-items:center}
-.rhythms-bp_mark::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--bp-hl);animation:rhythms-bp-breathe 8s ease-in-out infinite}
+[data-rhythms-blockpage]{--bp-mid:#f1ede3;--bp-ink:#3d3a36;--bp-calm:#1a97d7;--bp-hl:#edf5f9;--bp-glow:rgba(251,247,239,.88);--bp-line:rgba(0,0,0,.05);container-type:inline-size;position:relative;width:100%;max-width:62rem;aspect-ratio:16/10;border-radius:12px;overflow:hidden;display:grid;place-items:center;text-align:center;color:var(--bp-ink);background:repeating-linear-gradient(to right,var(--bp-line) 0 1px,transparent 1px 32px) 0 0/64px 64px,repeating-linear-gradient(var(--bp-line) 0 1px,transparent 1px 32px) 0 0/64px 64px,var(--bp-mid) url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center bottom/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
+[data-rhythms-blockpage]::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,var(--bp-glow),transparent 46%)}
+html.dfs-night [data-rhythms-blockpage]{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-hl:#11233d;--bp-glow:rgba(14,22,40,.86);--bp-line:rgba(255,255,255,.035);background-image:repeating-linear-gradient(to right,var(--bp-line) 0 1px,transparent 1px 32px),repeating-linear-gradient(var(--bp-line) 0 1px,transparent 1px 32px),url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
+[data-bp-main]{position:relative;padding:2rem 1.25rem}
+[data-bp-mark]{position:relative;width:clamp(84px,13.3cqw,132px);aspect-ratio:1;margin:0 auto clamp(22px,4cqw,40px);display:grid;place-items:center}
+[data-bp-mark]::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--bp-hl);animation:rhythms-bp-breathe 8s ease-in-out infinite}
 @keyframes rhythms-bp-breathe{0%,100%{transform:scale(.88)}50%{transform:scale(1.12)}}
-.rhythms-bp_mark svg{position:relative;width:39.4%;height:auto;overflow:visible}
+[data-bp-mark] svg{position:relative;width:39.4%;height:auto;overflow:visible}
 .rhythms-bp_outer,.rhythms-bp_inner{transform-box:view-box;transform-origin:16px 16px;transition:transform .6s cubic-bezier(.625,.05,0,1)}
 .rhythms-bp_outer{fill:var(--bp-ink)}
 .rhythms-bp_inner{fill:var(--bp-hl)}
-.rhythms-bp_title{font:400 clamp(44px,9.3cqw,92px)/1.05 var(--_typography---font-styles--heading);margin-bottom:clamp(14px,2.6cqw,26px)}
-.rhythms-bp_msg,.rhythms-bp_soft{margin:0;font:clamp(11px,1.5cqw,15px)/1.6 var(--_typography---font-styles--mono);text-transform:uppercase;letter-spacing:.04em}
-.rhythms-bp_soft{opacity:.6;margin-top:8px}
-.rhythms-bp_tag{display:inline-block;margin-top:clamp(16px,2.6cqw,26px);padding:5px 10px;border-radius:2px;background:var(--bp-hl);color:var(--bp-calm);font:clamp(10px,1.2cqw,12px)/1.6 var(--_typography---font-styles--mono);letter-spacing:.1em;text-transform:uppercase}
-.rhythms-bp_actions{margin-top:clamp(22px,3.6cqw,36px);display:flex;justify-content:center;font-size:clamp(13px,1.5cqw,15px)}
-@media (max-width:767px){.rhythms-bp{aspect-ratio:auto;min-height:30rem}.rhythms-bp_main{padding:3rem 1rem}}
-@media (prefers-reduced-motion:reduce){.rhythms-bp_mark::before{animation:none}.rhythms-bp_outer,.rhythms-bp_inner{transition:none}}
+[data-bp-title]{font:400 clamp(44px,9.3cqw,92px)/1.05 var(--_typography---font-styles--heading);margin-bottom:clamp(14px,2.6cqw,26px)}
+[data-bp-message],[data-bp-soft]{margin:0;font:clamp(11px,1.5cqw,15px)/1.6 var(--_typography---font-styles--mono);text-transform:uppercase;letter-spacing:.04em}
+[data-bp-soft]{opacity:.6;margin-top:8px}
+[data-bp-tag]{display:inline-block;margin-top:clamp(16px,2.6cqw,26px);padding:5px 10px;border-radius:2px;background:var(--bp-hl);color:var(--bp-calm);font:clamp(10px,1.2cqw,12px)/1.6 var(--_typography---font-styles--mono);letter-spacing:.1em;text-transform:uppercase}
+[data-bp-actions]{margin-top:clamp(22px,3.6cqw,36px);display:flex;justify-content:center;font-size:clamp(13px,1.5cqw,15px)}
+@media (max-width:767px){[data-rhythms-blockpage]{aspect-ratio:auto;min-height:30rem}[data-bp-main]{padding:3rem 1rem}}
+@media (prefers-reduced-motion:reduce){[data-bp-mark]::before{animation:none}.rhythms-bp_outer,.rhythms-bp_inner{transition:none}}
 /* Rhythms page: Amber (Rim, 30 Nov). The section is three screens tall; its middle stays put while you
    scroll, the clock runs from noon to midnight, and the whole screen warms like Amber warms a Mac. */
-.section_rhythms-amber{position:relative;height:320vh}
-.rhythms-amber_sticky{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
-.rhythms-amber_sticky>.padding-global{width:100%}
-.rhythms-amber_component{display:flex;flex-direction:column;align-items:center;gap:clamp(2rem,5vh,3.5rem);max-width:62rem;margin:0 auto}
-.rhythms-amber_demo{width:100%;display:flex;flex-direction:column;align-items:center;gap:1.25rem}
+[data-rhythms-amber]{position:relative;height:320vh}
+[data-rhythms-amber]>div{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
+[data-rhythms-amber]>div>.padding-global{width:100%}
+[data-rhythms-amber]>div>.padding-global>div{display:flex;flex-direction:column;align-items:center;gap:clamp(2rem,5vh,3.5rem);max-width:62rem;margin:0 auto}
+[data-amber-demo]{width:100%;display:flex;flex-direction:column;align-items:center;gap:1.25rem}
 .rhythms-amber_time{font:400 clamp(4.5rem,13vw,9rem)/.9 var(--_typography---font-styles--heading);letter-spacing:-.01em}
 .rhythms-amber_lamp{font:.875rem/1.4 var(--_typography---font-styles--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brand-colors--light-gray)}
 .rhythms-amber_lamp b{font-weight:400;color:var(--brand-colors--dark_gray)}
@@ -1119,8 +1119,8 @@ html.dfs-night .rhythms-bp{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-hl:#11233d;--b
 .rhythms-amber_veil{position:fixed;inset:0;z-index:2147483000;pointer-events:none;mix-blend-mode:multiply;display:none}
 @media (max-width:767px){.rhythms-amber_marks span:not(:first-child) b{display:none}.rhythms-amber_marks span:last-child{display:none}.rhythms-amber_marks span:nth-child(3){transform:translateX(-62%)}}
 /* Rhythms page: Tidy menu bar. A Mac menu bar full of icons; Tidy tucks them behind the ··· and back. */
-.rhythms-tidy_component{display:flex;flex-direction:column;align-items:center;gap:3rem;padding-top:7rem;padding-bottom:7rem}
-.rhythms-tidy_demo{width:100%;max-width:62rem;display:flex;flex-direction:column;align-items:center;gap:1.5rem}
+#tidy-menu-bar>.padding-global>div{display:flex;flex-direction:column;align-items:center;gap:3rem;padding-top:7rem;padding-bottom:7rem}
+[data-rhythms-tidy]{width:100%;max-width:62rem;display:flex;flex-direction:column;align-items:center;gap:1.5rem}
 .rhythms-tidy_screen{position:relative;width:100%;aspect-ratio:16/7;border-radius:12px;overflow:hidden;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 70%/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
 html.dfs-night .rhythms-tidy_screen{background-color:#141e34;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
 .rhythms-tidy_bar{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:18px;padding:0 12px 0 16px;background:rgba(246,241,230,.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:#2b2925;font:13px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;white-space:nowrap}
@@ -1143,4 +1143,4 @@ html.dfs-night .rhythms-tidy_note{background:rgba(16,24,44,.86);color:#ddd8cc}
 .rhythms-tidy_toggle::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:2px;background:#fbf7ef;transition:transform .45s cubic-bezier(.625,.05,0,1)}
 .rhythms-tidy_switch[aria-checked="true"] .rhythms-tidy_toggle{background:var(--brand-colors--blue)}
 .rhythms-tidy_switch[aria-checked="true"] .rhythms-tidy_toggle::after{transform:translateX(14px)}
-@media (max-width:767px){.rhythms-tidy_screen{aspect-ratio:4/3}.rhythms-tidy_menus span:not(:first-child){display:none}.rhythms-tidy_clock span{display:none}.rhythms-tidy_component{padding-top:4.5rem;padding-bottom:4.5rem}}
+@media (max-width:767px){.rhythms-tidy_screen{aspect-ratio:4/3}.rhythms-tidy_menus span:not(:first-child){display:none}.rhythms-tidy_clock span{display:none}#tidy-menu-bar>.padding-global>div{padding-top:4.5rem;padding-bottom:4.5rem}}

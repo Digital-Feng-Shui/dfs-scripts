@@ -5547,7 +5547,10 @@
         if (mode === 'system') {
           N.set(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
           try { localStorage.removeItem('dfs-theme'); } catch (x) {}   // no choice kept: the page follows the Mac again
-        } else N.set(mode === 'dark');
+        } else {
+          try { localStorage.setItem('dfs-theme', mode === 'dark' ? 'night' : 'day'); } catch (x) {}   // kept, like the night button
+          N.set(mode === 'dark');
+        }
         paintLooks();
         return;
       }

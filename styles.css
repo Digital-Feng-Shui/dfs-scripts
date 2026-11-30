@@ -1144,3 +1144,6 @@ html.dfs-night .rhythms-tidy_note{background:rgba(16,24,44,.86);color:#ddd8cc}
 .rhythms-tidy_switch[aria-checked="true"] .rhythms-tidy_toggle{background:var(--brand-colors--blue)}
 .rhythms-tidy_switch[aria-checked="true"] .rhythms-tidy_toggle::after{transform:translateX(14px)}
 @media (max-width:767px){.rhythms-tidy_screen{aspect-ratio:4/3}.rhythms-tidy_menus span:not(:first-child){display:none}.rhythms-tidy_clock span{display:none}#tidy-menu-bar>.padding-global>div{padding-top:4.5rem;padding-bottom:4.5rem}}
+/* Rhythms page compare table: no row hover at night (the page's light hover turned rows grey with
+   unreadable text, Rim 1 Dec) */
+html.dfs-night .rhythms-table_row:not(.is-head):hover{background-color:transparent}

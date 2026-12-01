@@ -1,5 +1,5 @@
 /* Cadence (/cadence): the hero demo. One module, loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.4.0/cadence/demo.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.4.1/cadence/demo.min.js"></script>
 
    [data-cadence-demo]: an empty Webflow div. This fills it with Cadence's panel as the app draws it (DFS/timer:
    Theme.swift for the colours, TimerView / TodoPane / Overview for the sizes): the timer, then To do sliding out from
@@ -1105,6 +1105,7 @@ function build(host) {
   });
   function onKey(e) {
     if (!state.keys || !pointer || e.altKey || e.defaultPrevented) return;
+    if (document.querySelector('.cad_nav-burger[aria-expanded="true"]')) return;   // the page menu is open: its keys
     const t = e.composedPath()[0], el = t instanceof Element ? t : null;   // the real target, also inside a shadow root (the cookie banner)
     if (el && el.closest('input,textarea,select,[contenteditable]')) return;
     const a = document.activeElement, inDemo = !!a && root.contains(a);
@@ -1696,7 +1697,27 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   document.head.append(s);
 }
 
+/* ---------- the page's bar: the burger and its menu ----------
+   .cad_nav-end holds button.cad_nav-burger, nav.cad_nav-menu and the blue button (page markup, styled in the page head).
+   The only state is aria-expanded on the burger; the CSS opens the sheet from it. */
+function initNav() {
+  const end = document.querySelector('.cad_nav-end'), burger = end && end.querySelector('.cad_nav-burger'), menu = end && end.querySelector('.cad_nav-menu');
+  if (!burger || !menu) return;
+  let width = window.innerWidth;
+  const isOpen = () => burger.getAttribute('aria-expanded') === 'true';
+  const set = open => burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+  burger.addEventListener('click', () => { set(!isOpen()); burger.focus(); });   // Safari doesn't focus a clicked button; the open menu must hold the keyboard
+  menu.addEventListener('click', e => { if (e.target.closest('a')) set(false); });   // a link: close, and let it do its own thing
+  document.addEventListener('pointerdown', e => { if (isOpen() && !burger.contains(e.target) && !menu.contains(e.target)) set(false); }, true);
+  // the focus walks out of the menu (Tab past the last link, Shift-Tab before the burger)
+  end.addEventListener('focusout', e => { if (isOpen() && e.relatedTarget && !burger.contains(e.relatedTarget) && !menu.contains(e.relatedTarget)) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { e.preventDefault(); set(false); if (menu.contains(document.activeElement)) burger.focus(); } }, true);
+  // a new width can swap the layout; a phone's address bar only changes the height, and that must not close it
+  window.addEventListener('resize', () => { if (window.innerWidth === width) return; width = window.innerWidth; set(false); });
+}
+
 function start() {
+  initNav();
   const hosts = document.querySelectorAll('[data-cadence-demo]'), shows = document.querySelectorAll('[data-cadence-show]');
   if (!hosts.length && !shows.length) return;
   injectCSS();

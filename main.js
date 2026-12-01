@@ -4674,6 +4674,334 @@
   // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) for the toast.
   // =========================================================
   // =========================================================
+  // RHYTHMS KIT — the two controls Type to unlock got on 1 Dec (Rhythms 4eb4be8), shared by the Rhythms
+  // page's own section and the app window:
+  //  · the effort slider (EffortSlider.swift): 1 to 10 minutes of typing at 150 characters a minute, in
+  //    steps of 25. The clock, the strength (four bars and its name), a ruler whose ticks stand tall
+  //    behind the needle, blue through amber to red, and "See demo".
+  //  · typing over the text (Unlock.swift): one strip, grey until typed, ink once it is, a wrong letter
+  //    red at once. No key goes past the word that holds a mistake; Enter presses Unlock; no pasting.
+  //    The count sits beside the question, a ring and words a minute in the footer.
+  // =========================================================
+  var dfsRhythmsKitMade = null;
+  function dfsRhythmsKit() {
+    if (dfsRhythmsKitMade) return dfsRhythmsKitMade;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var OPENERS = [
+      'You made this rhythm on a clear day, for a moment exactly like this one. The version of you that set it knew this feeling would come, and decided in advance.',
+      'This urge to open it again is a reflex, not a decision. You trained it one empty moment at a time. Typing this slowly is the first time it gets to be a choice.',
+      'Notice what happened just before you came here. A gap, a doubt, a small discomfort. The reach for something to fill it is old wiring. It isn\'t part of you.',
+      'Every badge and feed behind this block was placed there by someone paid to take your attention. You closed the door on purpose. Ask who wants it open now.',
+      'Distraction rarely arrives as a big event. It\'s a slow drift: one quick look, then another. This text is here to make the drift visible before it carries you off.',
+      'You are not lazy and you are not broken. You designed your space to protect what matters, and right now that design is doing exactly what you asked of it.',
+      'Most of the pull you feel right now doesn\'t come from you. It comes from an environment built to keep you consuming. You redesigned yours. This is it working.',
+      'If you\'re typing this, part of you already knows the answer. This rhythm was never about willpower. It was about not having to decide in the moment.'
+    ];
+    var MIDDLES = [
+      'Attention is water and your space is the channel. When the channel is clear, attention moves in one direction. Open this, and it splits into every direction at once.',
+      'An interruption doesn\'t end when you close the tab. Part of your mind stays behind, and coming fully back can take up to twenty minutes. That is the real price of a quick look.',
+      'Depth is momentum, and momentum takes time to build. A few minutes somewhere else and you start again from cold, loading everything back in, one piece at a time.',
+      'The empty moment you\'re trying to fill is where your mind does its best connecting. Leave it empty for a while. The idea you\'re missing might be waiting on the other side.',
+      'Boredom feels like a problem to solve. It\'s usually the door to something better. Everything worth having in this space sits on the other side of the discomfort.',
+      'You don\'t have to earn the empty moment. It was always yours. Rest isn\'t stepping away from the work. It\'s part of it.',
+      'Focus problems are design problems. You already did the design. The only thing left is to let it work, even when it feels a little uncomfortable.',
+      'Small friction compounds. So does small freedom. Each time you let this block stand, the next empty moment gets a little easier to sit with.',
+      'A Default runs on settings they never chose. A Flow Architect decides in advance where their attention goes. This block is one of those decisions.',
+      'Your attention is already flowing somewhere. The only question is whether you chose where. When you set this rhythm, you did.',
+      'A mind that can\'t sit still can\'t go deep. Every quiet moment you let be makes the next one easier. The discomfort only means the old reflex is letting go.',
+      'Stillness is where unrelated ideas collide and connect. Fill the space with a feed and that process stays off. The silence has to be real for it to work.',
+      'Pushing harder inside a broken system only feeds the loop. You fixed the system instead. Trust it a little longer than feels comfortable.',
+      'What\'s behind this block will still be there later. The focus you have right now won\'t wait the same way. Only one of them needs protecting.',
+      'The depth you\'re after doesn\'t come from more effort. It opens up in a mind with room to spare. This block is how you keep that room.'
+    ];
+    var CLOSERS = [
+      'So take a breath and look at what you\'re about to undo. If it still feels right, keep typing. If not, close this and go back to what you came here to do.',
+      'You can finish this text and open it again. Or you can stop here, close this panel, and give the version of you who set this rhythm the benefit of the doubt.',
+      'Nothing bad happens if you keep going. Nothing bad happens if you stop. But only one of those is the choice you designed.',
+      'The block will end on its own, right on schedule. Until then, the most useful thing you can do might be nothing at all.',
+      'Read it back once. If you still want this, finish the text. If something shifted while you typed, that shift is worth listening to.',
+      'This isn\'t a punishment. It\'s a pause between the reflex and the action. Whatever you decide now, decide it on purpose.'
+    ];
+    var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
+    // A fresh piece as close to `length` characters as whole passages allow (UnlockTexts.make)
+    function text(length) {
+      if (length <= 200) {
+        var fit = OPENERS.concat(MIDDLES).filter(function (t) { return t.length >= length * 3 / 4; });
+        return pick(fit.length ? fit : OPENERS);
+      }
+      var best = null, nearest = Infinity;
+      for (var n = 0; n < 300 && nearest > 2; n++) {
+        var tried = [pick(OPENERS)], closer = pick(CLOSERS), pool = MIDDLES.slice();
+        for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+        var total = tried[0].length + 1 + closer.length;
+        pool.forEach(function (next) {
+          if (Math.abs(total + next.length + 1 - length) < Math.abs(total - length)) { tried.push(next); total += next.length + 1; }
+        });
+        tried.push(closer);
+        if (Math.abs(total - length) < nearest) { best = tried; nearest = Math.abs(total - length); }
+      }
+      return best.join(' ');
+    }
+
+    // ---------- the effort slider ----------
+    var MIN = 150, MAX = 1500, STEP = 25, MINUTE = 150;
+    var STARTS = [150, 300, 500, 800], NAMES = ['Easy', 'Medium', 'Hard', 'Intense'], TONES = ['calm', 'calm', 'warning', 'danger'];
+    var TIPS = ['Just enough to break the autopilot, while you’re still shaping this rhythm.',
+      'Long enough to notice the reflex before you act on it. Our pick.',
+      'Long enough for the urge to fade before you reach the last line.',
+      'For the rhythms that guard your deepest work. Finish this, and you really meant it.'];
+    var LONG = 1050, LONG_TIP = 'That’s a long text. See the demo first, so you know what you’re asking of yourself.';
+    var band = function (len) { var b = 0; STARTS.forEach(function (s, i) { if (s <= len) b = i; }); return b; };
+    var frac = function (len) { return (Math.min(MAX, Math.max(MIN, len)) - MIN) / (MAX - MIN); };
+    var clockOf = function (len) { var s = Math.round(len * 60 / MINUTE); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + s % 60; };
+    // The ruler's colour at a place on it: blue up to Medium, amber where Hard begins, red from Intense on
+    function heat(at) {
+      var stops = [[0, 'calm'], [frac(STARTS[1]), 'calm'], [frac(STARTS[2]), 'warning'], [frac(STARTS[3]), 'danger'], [1, 'danger']];
+      for (var i = 1; i < stops.length; i++) {
+        if (at <= stops[i][0] + 1e-6) {
+          var a = stops[i - 1], b = stops[i], part = Math.round((at - a[0]) / Math.max(0.0001, b[0] - a[0]) * 100);
+          return a[1] === b[1] ? 'var(--rk-' + a[1] + ')' : 'color-mix(in srgb,var(--rk-' + b[1] + ') ' + part + '%,var(--rk-' + a[1] + '))';
+        }
+      }
+      return 'var(--rk-danger)';
+    }
+    // Digits that changed roll in from below (going up) or above (going down), like the app's numericText
+    function rollText(el, text, up) {
+      var old = el.getAttribute('data-shown') || '';
+      if (old === text) return;
+      el.setAttribute('data-shown', text);
+      if (reduce || old.length !== text.length) { el.textContent = text; return; }
+      el.innerHTML = text.split('').map(function (c, i) {
+        return '<span' + (c !== old.charAt(i) ? ' class="rhythms-rk_roll' + (up ? '' : ' is-down') + '"' : '') + '>' + c + '</span>';
+      }).join('');
+    }
+    function slider(host, opts) {
+      opts = opts || {};
+      var count = (MAX - MIN) / STEP, ticks = '';
+      for (var i = 0; i <= count; i++) {
+        var at = i / count;
+        ticks += '<i class="rhythms-es_tick' + ((i * STEP) % MINUTE === 0 ? ' is-minute' : '') + '" style="--at:' + at.toFixed(4) + ';--heat:' + heat(at) + '"></i>';
+      }
+      host.classList.add('rhythms-rk', 'rhythms-es');
+      host.innerHTML = '<div class="rhythms-es_top"><span class="rhythms-es_clock"></span><span class="rhythms-es_unit">Min of typing</span>' +
+        '<span class="rhythms-es_bars"><i></i><i></i><i></i><i></i></span><span class="rhythms-es_name"></span></div>' +
+        '<div class="rhythms-es_ruler" role="slider" tabindex="0" aria-label="Minutes of typing" aria-valuemin="' + MIN + '" aria-valuemax="' + MAX + '">' +
+        ticks + '<i class="rhythms-es_needle"></i></div>' +
+        '<div class="rhythms-es_bottom"><span class="rhythms-es_count"></span><button type="button" class="rhythms-es_demo">' +
+        '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 .5l6.5 3.5L1 7.5z" fill="currentColor"/></svg>' + (opts.demoLabel || 'See demo') + '</button></div>';
+      var q = function (s) { return host.querySelector(s); };
+      var clock = q('.rhythms-es_clock'), name = q('.rhythms-es_name'), bars = host.querySelectorAll('.rhythms-es_bars i');
+      var ruler = q('.rhythms-es_ruler'), needle = q('.rhythms-es_needle'), countEl = q('.rhythms-es_count');
+      var tickEls = host.querySelectorAll('.rhythms-es_tick');
+      var length = Math.min(MAX, Math.max(MIN, opts.value || 300)), held = null;
+      function paint(up) {
+        var b = band(length), place = held == null ? frac(length) : held;
+        host.setAttribute('data-tone', TONES[b]);
+        rollText(clock, clockOf(length), up);
+        name.textContent = NAMES[b];
+        for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('is-on', i <= b);
+        for (var t = 0; t < tickEls.length; t++) tickEls[t].classList.toggle('is-on', t / count <= place + 0.0001);
+        needle.style.setProperty('--at', place.toFixed(4));
+        countEl.textContent = 'About ' + length + ' characters';
+        ruler.setAttribute('aria-valuenow', length);
+        ruler.setAttribute('aria-valuetext', 'About ' + length + ' characters, ' + NAMES[b]);
+      }
+      function set(next, settled) {
+        next = Math.min(MAX, Math.max(MIN, Math.round(next / STEP) * STEP));
+        var changed = next !== length, up = next > length;
+        length = next;
+        paint(up);
+        if ((changed || settled) && opts.onChange) opts.onChange(length, !!settled);
+      }
+      function spotOf(e) {
+        var r = ruler.getBoundingClientRect(), inset = parseFloat(getComputedStyle(ruler).fontSize) || 16;
+        return Math.min(1, Math.max(0, (e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2)));
+      }
+      ruler.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+        ruler.focus({ preventScroll: true });
+        held = spotOf(e);
+        ruler.classList.add('is-held');
+        set(MIN + held * (MAX - MIN), false);
+      });
+      ruler.addEventListener('pointermove', function (e) { if (held == null) return; held = spotOf(e); set(MIN + held * (MAX - MIN), false); paint(true); });
+      var release = function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); set(length, true); };
+      ruler.addEventListener('pointerup', release);
+      ruler.addEventListener('pointercancel', release);
+      ruler.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+        if (!d) return;
+        e.preventDefault(); e.stopPropagation();
+        set(length + d * STEP, true);
+      });
+      q('.rhythms-es_demo').addEventListener('click', function () { if (opts.onDemo) opts.onDemo(length); });
+      paint(true);
+      return { el: host, get: function () { return length; }, set: function (v) { length = Math.min(MAX, Math.max(MIN, v)); paint(true); } };
+    }
+    // What the tip under the lock says for a length: the strength's own line, or past 7 minutes a warning
+    function tipFor(len) { return len >= LONG ? { text: LONG_TIP, warns: true } : { text: TIPS[band(len)], warns: false }; }
+
+    // ---------- typing over the text ----------
+    var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+    function typeOver(host, opts) {
+      opts = opts || {};
+      host.classList.add('rhythms-rk', 'rhythms-to');
+      host.innerHTML = '<div class="rhythms-to_ask"><span>A moment to ask: do I really want this?</span><span class="rhythms-to_count"></span></div>' +
+        '<div class="rhythms-to_strip"><div class="rhythms-to_text"></div>' +
+        '<textarea class="rhythms-to_input" aria-label="Type the text shown" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" rows="1"></textarea></div>' +
+        '<div class="rhythms-to_foot"><span class="rhythms-to_meter"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><circle class="is-fill" cx="8" cy="8" r="6.5" pathLength="100"/></svg>' +
+        '<span class="rhythms-to_wpm">0 WPM</span></span><span class="rhythms-to_error" role="status"></span>' +
+        '<span class="rhythms-to_buttons"><button type="button" class="rhythms-to_btn is-light" data-to="cancel">' + (opts.cancelLabel || 'Never mind') + '</button>' +
+        '<button type="button" class="rhythms-to_btn" data-to="unlock" title="Or press Enter">Unlock</button></span></div>';
+      var q = function (s) { return host.querySelector(s); };
+      var strip = q('.rhythms-to_strip'), textEl = q('.rhythms-to_text'), input = q('.rhythms-to_input');
+      var countEl = q('.rhythms-to_count'), wpmEl = q('.rhythms-to_wpm'), ring = q('.is-fill'), errorEl = q('.rhythms-to_error');
+      var target = '', typed = '', wrong = [], started = 0, wpm = 0, scrolled = 0;
+      function allowed(v) {
+        if (v.length > target.length) return false;
+        if (v.indexOf(typed) !== 0 && typed.indexOf(v) !== 0) return false;   // only at the end
+        var first = -1;
+        for (var i = 0; i < v.length; i++) if (v.charAt(i) !== target.charAt(i)) { first = i; break; }
+        if (first < 0) return true;
+        // A mistake: the rest of its word may still be typed, but not the space after it
+        var end = first + 1;
+        if (target.charAt(first) !== ' ') while (end < target.length && target.charAt(end) !== ' ') end++;
+        return v.length <= end;
+      }
+      function paint(first) {
+        var html = '', run = '', n = typed.length;
+        for (var i = 0; i < n; i++) {
+          if (wrong.indexOf(i) > -1) { if (run) { html += '<span class="is-done">' + esc(run) + '</span>'; run = ''; } html += '<span class="is-wrong">' + esc(target.charAt(i)) + '</span>'; }
+          else run += target.charAt(i);
+        }
+        if (run) html += '<span class="is-done">' + esc(run) + '</span>';
+        textEl.innerHTML = html + '<i class="rhythms-to_caret' + (wrong.length ? ' is-wrong' : '') + (n ? '' : ' is-waiting') + '"></i>' + esc(target.slice(n));
+        var done = wrong.length ? wrong[0] : n;
+        countEl.textContent = n + ' / ' + target.length;
+        ring.style.strokeDashoffset = 100 - Math.min(100, done / Math.max(1, target.length) * 100);
+        wpmEl.textContent = wpm + ' WPM';
+        // The line you're on stays one line from the top; the strip is as tall as the text when that's short
+        var caret = textEl.querySelector('.rhythms-to_caret'), lh = parseFloat(getComputedStyle(textEl).lineHeight) || 30;
+        var most = parseFloat(getComputedStyle(strip).maxHeight) || 320, full = textEl.offsetHeight;
+        strip.style.height = Math.min(most, full) + 'px';
+        var top = full > most ? Math.max(0, Math.min(caret.offsetTop - lh, full - most)) : 0;
+        if (first) { textEl.style.transition = 'none'; }
+        textEl.style.transform = 'translateY(' + (-top) + 'px)';
+        if (first) { textEl.offsetHeight; textEl.style.transition = ''; }
+        scrolled = top;
+      }
+      function changed() {
+        errorEl.textContent = '';
+        wrong = [];
+        for (var i = 0; i < typed.length; i++) if (typed.charAt(i) !== target.charAt(i)) wrong.push(i);
+        if (!typed.length) { started = 0; wpm = 0; }
+        else if (!started) started = Date.now();
+        else { var minutes = (Date.now() - started) / 60000; if (minutes > 1 / 60) wpm = Math.round((wrong.length ? wrong[0] : typed.length) / 5 / minutes); }
+        paint();
+      }
+      function attempt() {
+        if (typed === target && target) { if (opts.onUnlock) opts.onUnlock(); return; }
+        errorEl.textContent = wrong.length ? 'Go back and fix the red letters first.' : 'Not finished yet. Carry on.';
+      }
+      input.addEventListener('input', function () {
+        var v = input.value.replace(/[\r\n]/g, '').replace(/[‘’]/g, '\'').replace(/[“”]/g, '"');
+        if (!allowed(v)) v = typed;
+        input.value = typed = v;
+        changed();
+      });
+      var toEnd = function () { try { input.setSelectionRange(input.value.length, input.value.length); } catch (x) {} };
+      ['select', 'keyup', 'click', 'focus'].forEach(function (t) { input.addEventListener(t, toEnd); });
+      ['paste', 'drop', 'cut'].forEach(function (t) { input.addEventListener(t, function (e) { e.preventDefault(); }); });
+      input.addEventListener('keydown', function (e) {
+        e.stopPropagation();   // the page's own keys (the video's arrows, Esc) stay out of the typing
+        if (e.key === 'Enter') { e.preventDefault(); attempt(); }
+        else if (/^(Arrow|Home|End|Page)/.test(e.key) || e.key === 'Tab' && false) e.preventDefault();
+      });
+      input.addEventListener('focus', function () { strip.classList.add('is-typing'); });
+      input.addEventListener('blur', function () { strip.classList.remove('is-typing'); });
+      strip.addEventListener('pointerdown', function (e) { e.preventDefault(); input.focus({ preventScroll: true }); });
+      strip.addEventListener('wheel', function (e) {   // a look further down by hand; the next key brings the line back
+        var most = parseFloat(getComputedStyle(strip).maxHeight) || 320, full = textEl.offsetHeight;
+        if (full <= most) return;
+        var next = Math.max(0, Math.min(full - most, scrolled + e.deltaY));
+        if (next === scrolled) return;
+        e.preventDefault();
+        scrolled = next;
+        textEl.style.transition = 'none'; textEl.style.transform = 'translateY(' + (-next) + 'px)'; textEl.offsetHeight; textEl.style.transition = '';
+      }, { passive: false });
+      host.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-to]');
+        if (!b) return;
+        if (b.getAttribute('data-to') === 'unlock') attempt();
+        else if (opts.onCancel) opts.onCancel();
+      });
+      if ('ResizeObserver' in window) new ResizeObserver(function () { if (target) paint(true); }).observe(strip);
+      var api = {
+        el: host,
+        start: function (lengthOrText) {
+          target = typeof lengthOrText === 'string' ? lengthOrText : text(lengthOrText);
+          typed = input.value = ''; wrong = []; started = 0; wpm = 0; errorEl.textContent = '';
+          paint(true);
+          return target;
+        },
+        focus: function () { input.focus({ preventScroll: true }); },
+        blur: function () { input.blur(); },
+        target: function () { return target; }
+      };
+      return api;
+    }
+    dfsRhythmsKitMade = { text: text, slider: slider, typeOver: typeOver, tipFor: tipFor, band: band,
+      MIN: MIN, MAX: MAX, STARTS: STARTS, NAMES: NAMES };
+    return dfsRhythmsKitMade;
+  }
+
+  // =========================================================
+  // RHYTHMS TYPE TO UNLOCK SECTION — the Rhythms page's own try-out: the slider on the left sets how long
+  // the text is, the card on the right is the real thing to type. "See demo" hands you a fresh text.
+  // =========================================================
+  function dfsRhythmsUnlockSection() {
+    var sliderHost = document.querySelector('[data-rhythms-slider]'), typeHost = document.querySelector('[data-rhythms-typeover]');
+    if (!sliderHost || !typeHost) return;
+    var kit = dfsRhythmsKit(), gs = window.gsap;
+    var card = typeHost.parentNode, done = card.querySelector('[data-to-done]');
+    var tipText = document.querySelector('[data-rhythms-tip]'), tipBox = tipText && tipText.closest('.rhythms-tip');
+    var tipLabel = tipBox && tipBox.querySelector('.rhythms-tip_label');
+    function showDone(on) {
+      if (!done) return;
+      if (gs) gs.to(done, { autoAlpha: on ? 1 : 0, y: 0, duration: on ? 0.6 : 0.3, ease: on ? 'expo.out' : 'power2.out' });
+      else { done.style.opacity = on ? 1 : 0; done.style.visibility = on ? 'visible' : 'hidden'; }
+    }
+    function tip(len) {
+      if (!tipText) return;
+      var t = kit.tipFor(len);
+      tipText.textContent = t.text;
+      if (tipLabel) tipLabel.textContent = t.warns ? 'Digital Feng Shui warning' : 'Digital Feng Shui tip';
+      if (tipBox) tipBox.classList.toggle('is-warning', t.warns);
+    }
+    var typing = kit.typeOver(typeHost, {
+      onUnlock: function () { typing.blur(); showDone(true); },
+      onCancel: function () { typing.start(control.get()); }
+    });
+    var control = kit.slider(sliderHost, {
+      value: 300,
+      onChange: function (len, settled) { tip(len); if (settled) { showDone(false); typing.start(len); } },
+      onDemo: function (len) {
+        showDone(false);
+        typing.start(len);
+        var r = card.getBoundingClientRect();
+        if (r.top < 80 || r.bottom > window.innerHeight) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        typing.focus();
+      }
+    });
+    tip(control.get());
+    typing.start(control.get());
+    var again = card.querySelector('[data-to-again]');
+    if (again) again.addEventListener('click', function (e) { e.preventDefault(); showDone(false); typing.start(control.get()); typing.focus(); });
+  }
+
+  // =========================================================
   // RHYTHMS AMBER — the Amber section on the Rhythms page (Rim, 30 Nov: "no more eye strain, fix your
   // sleep"). While its middle stays put, scrolling runs one evening from 12:00 to 23:45: daylight, then
   // sunset at 17:30 (3400 K, halogen), then bedtime at 22:00 (1900 K, candle), each change eased over an
@@ -5131,57 +5459,7 @@
     var RANK = ['none', 'easy', 'medium', 'hard', 'intense'];
     // Type to unlock: how long the text is per effort, and the texts themselves (the app's UnlockTexts)
     var CHARS = { easy: 150, medium: 300, hard: 500, intense: 800 };
-    var OPENERS = [
-      'You made this rhythm on a clear day, for a moment exactly like this one. The version of you that set it knew this feeling would come, and decided in advance.',
-      'This urge to open it again is a reflex, not a decision. You trained it one empty moment at a time. Typing this slowly is the first time it gets to be a choice.',
-      'Notice what happened just before you came here. A gap, a doubt, a small discomfort. The reach for something to fill it is old wiring. It isn\'t part of you.',
-      'Every badge and feed behind this block was placed there by someone paid to take your attention. You closed the door on purpose. Ask who wants it open now.',
-      'Distraction rarely arrives as a big event. It\'s a slow drift: one quick look, then another. This text is here to make the drift visible before it carries you off.',
-      'You are not lazy and you are not broken. You designed your space to protect what matters, and right now that design is doing exactly what you asked of it.',
-      'Most of the pull you feel right now doesn\'t come from you. It comes from an environment built to keep you consuming. You redesigned yours. This is it working.',
-      'If you\'re typing this, part of you already knows the answer. This rhythm was never about willpower. It was about not having to decide in the moment.'
-    ];
-    var MIDDLES = [
-      'Attention is water and your space is the channel. When the channel is clear, attention moves in one direction. Open this, and it splits into every direction at once.',
-      'An interruption doesn\'t end when you close the tab. Part of your mind stays behind, and coming fully back can take up to twenty minutes. That is the real price of a quick look.',
-      'Depth is momentum, and momentum takes time to build. A few minutes somewhere else and you start again from cold, loading everything back in, one piece at a time.',
-      'The empty moment you\'re trying to fill is where your mind does its best connecting. Leave it empty for a while. The idea you\'re missing might be waiting on the other side.',
-      'Boredom feels like a problem to solve. It\'s usually the door to something better. Everything worth having in this space sits on the other side of the discomfort.',
-      'You don\'t have to earn the empty moment. It was always yours. Rest isn\'t stepping away from the work. It\'s part of it.',
-      'Focus problems are design problems. You already did the design. The only thing left is to let it work, even when it feels a little uncomfortable.',
-      'Small friction compounds. So does small freedom. Each time you let this block stand, the next empty moment gets a little easier to sit with.',
-      'A Default runs on settings they never chose. A Flow Architect decides in advance where their attention goes. This block is one of those decisions.',
-      'Your attention is already flowing somewhere. The only question is whether you chose where. When you set this rhythm, you did.',
-      'A mind that can\'t sit still can\'t go deep. Every quiet moment you let be makes the next one easier. The discomfort only means the old reflex is letting go.',
-      'Stillness is where unrelated ideas collide and connect. Fill the space with a feed and that process stays off. The silence has to be real for it to work.',
-      'Pushing harder inside a broken system only feeds the loop. You fixed the system instead. Trust it a little longer than feels comfortable.',
-      'What\'s behind this block will still be there later. The focus you have right now won\'t wait the same way. Only one of them needs protecting.',
-      'The depth you\'re after doesn\'t come from more effort. It opens up in a mind with room to spare. This block is how you keep that room.'
-    ];
-    var CLOSERS = [
-      'So take a breath and look at what you\'re about to undo. If it still feels right, keep typing. If not, close this and go back to what you came here to do.',
-      'You can finish this text and open it again. Or you can stop here, close this panel, and give the version of you who set this rhythm the benefit of the doubt.',
-      'Nothing bad happens if you keep going. Nothing bad happens if you stop. But only one of those is the choice you designed.',
-      'The block will end on its own, right on schedule. Until then, the most useful thing you can do might be nothing at all.',
-      'Read it back once. If you still want this, finish the text. If something shifted while you typed, that shift is worth listening to.',
-      'This isn\'t a punishment. It\'s a pause between the reflex and the action. Whatever you decide now, decide it on purpose.'
-    ];
-    var pick = function (list) { return list[Math.floor(Math.random() * list.length)]; };
-    // A fresh piece of about `length` characters, ending on a full sentence (UnlockTexts.make)
-    function unlockText(length) {
-      if (length <= 200) {
-        var fit = OPENERS.concat(MIDDLES).filter(function (t) { return t.length >= length * 3 / 4; });
-        return pick(fit.length ? fit : OPENERS);
-      }
-      var parts = [pick(OPENERS)], closer = pick(CLOSERS), pool = MIDDLES.slice();
-      for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-      var total = parts[0].length + 1 + closer.length;
-      while (pool.length && Math.abs(total + pool[pool.length - 1].length + 1 - length) < Math.abs(total - length)) {
-        var next = pool.pop(); parts.push(next); total += next.length + 1;
-      }
-      parts.push(closer);
-      return parts.join(' ');
-    }
+    var unlockText = dfsRhythmsKit().text;   // the texts live with the kit now
 
     var allDay = function (w) { return w.from === w.to; };
     var isAlways = function (r) { return r.always || r.windows.some(function (w) { return allDay(w) && w.days.every(Boolean); }); };
@@ -8655,6 +8933,7 @@
     if (document.querySelector('.form-field-icon, .radiocheck-field-icon, .form-notification-icon, .toast-icon-c')) dfsSquareFieldIcons();
     if (document.querySelector('[data-rhythms-app]')) dfsRhythmsApp();
     if (document.querySelector('[data-rhythms-blockpage]')) dfsRhythmsBlockPage();
+    if (document.querySelector('[data-rhythms-slider]')) dfsRhythmsUnlockSection();
     if (document.querySelector('[data-rhythms-amber]')) dfsRhythmsAmber();
     if (document.querySelector('[data-rhythms-tidy]')) dfsRhythmsTidy();
     if (document.querySelector('[data-rhythms-marquee]')) dfsRhythmsMarquee();

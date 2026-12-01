@@ -1,5 +1,5 @@
 /* Cadence (/cadence): the hero demo. One module, loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.4.1/cadence/demo.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.4.2/cadence/demo.min.js"></script>
 
    [data-cadence-demo]: an empty Webflow div. This fills it with Cadence's panel as the app draws it (DFS/timer:
    Theme.swift for the colours, TimerView / TodoPane / Overview for the sizes): the timer, then To do sliding out from
@@ -479,12 +479,12 @@ const ADVICE = {
 };
 
 // Runs a part only while it's on screen, and lets it grow in the first time it is
-function watch(root, seen) {
+function watch(root, seen, opts = { threshold: 0.2 }) {
   let first = true;
   new IntersectionObserver(([e]) => {
     root.classList.toggle('is-off', !e.isIntersecting);
     if (e.isIntersecting && first) { first = false; root.classList.add('is-in'); if (seen) seen(); }
-  }, { threshold: 0.2 }).observe(root);
+  }, opts).observe(root);
 }
 const growIn = el => { el.classList.remove('is-grown'); if (reduce) { el.classList.add('is-grown'); return; } requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-grown'))); };
 
@@ -501,7 +501,7 @@ const lastSeen = back => back == null ? '–' : back === 0 ? 'today' : back === 
 function tableHTML(rows, sort) {
   const sorted = [...rows].sort(sort === 'name' ? (a, b) => a.p.name.localeCompare(b.p.name) : sort === 'last' ? (a, b) => a.last - b.last : (a, b) => b.min - a.min);
   const head = (k, label, cls) => `<button type="button" class="${cls}${sort === k ? ' is-on' : ''}" data-sort="${k}">${label}${sort === k ? (k === 'name' ? ICON.sortUp : ICON.sortDown) : ''}</button>`;
-  return `<div class="cd-card cd-table"><div class="cd-tr is-head">${head('name', 'Project', 'cd-td-n')}${head('total', 'All time', 'cd-td-t')}${head('last', 'Last', 'cd-td-l')}<span class="cd-td-s">Active</span></div>${sorted.map(x => `<div class="cd-tr p-${x.p.key}${x.on ? '' : ' is-off'}"><span class="cd-td-n">${dia(12)}<span>${x.p.name}</span></span><span class="cd-td-t">${hm(x.min)}</span><span class="cd-td-l">${lastSeen(x.last)}</span><span class="cd-td-s"><button type="button" class="cd-switch" data-switch-of="${x.p.key}" aria-pressed="${x.on}" aria-label="${x.p.name}: active"><i></i></button></span></div>`).join('')}</div><div class="cd-table-foot">${rows.length} projects · ${hm(rows.reduce((a, x) => a + x.min, 0))} all time</div>`;
+  return `<div class="cd-card cd-table"><div class="cd-tr is-head">${head('name', 'Project', 'cd-td-n')}${head('total', 'All time', 'cd-td-t')}${head('last', 'Last', 'cd-td-l')}<span class="cd-td-s">Active</span></div>${sorted.map(x => `<div class="cd-tr p-${x.p.key}${x.on ? '' : ' is-off'}"><span class="cd-td-n">${dia(12)}<span>${x.p.name}</span></span><span class="cd-td-t">${hm(x.min)}</span><span class="cd-td-l">${lastSeen(x.last)}</span><span class="cd-td-s"><button type="button" class="cd-toggle" data-switch-of="${x.p.key}" aria-pressed="${x.on}" aria-label="${x.p.name}: active"><i></i></button></span></div>`).join('')}</div><div class="cd-table-foot">${rows.length} projects · ${hm(rows.reduce((a, x) => a + x.min, 0))} all time</div>`;
 }
 
 function buildShow(host) {
@@ -553,7 +553,7 @@ function buildShow(host) {
   });
   bindProjects(root); bindHeat(root);
   redraw(false); table();
-  watch(root, () => growIn(root));
+  watch(root, () => growIn(root), { rootMargin: '0px 0px -20% 0px' });   // taller than a short screen: go by the screen, not by a share of the board
 }
 
 /* ---------- the small pieces: a slice of each pane for How It Works, and two loops for the problem section ---------- */
@@ -1628,10 +1628,10 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-tr.is-head .cd-td-t,.cd-tr.is-head .cd-td-l{font-size:10u}
 .cd-tr.is-off{--c:var(--p-none)}
 .cd-tr.is-off .cd-td-n{color:var(--soft)}
-.cd-switch{display:block;width:30u;height:18u;padding:2u;border-radius:9u;background:var(--c);transition:background-color .45s cubic-bezier(.33,1,.68,1)}
-.cd-switch i{display:block;width:14u;height:14u;border-radius:50%;background:var(--card);box-shadow:0 0 1u rgba(0,0,0,.25);transform:translateX(12u);transition:transform .45s cubic-bezier(.33,1,.68,1)}
-.cd-tr.is-off .cd-switch{background:var(--line)}
-.cd-tr.is-off .cd-switch i{transform:none}
+.cd-toggle{display:block;width:30u;height:18u;padding:2u;border-radius:9u;background:var(--c);transition:background-color .45s cubic-bezier(.33,1,.68,1)}
+.cd-toggle i{display:block;width:14u;height:14u;border-radius:50%;background:var(--card);box-shadow:0 0 1u rgba(0,0,0,.25);transform:translateX(12u);transition:transform .45s cubic-bezier(.33,1,.68,1)}
+.cd-tr.is-off .cd-toggle{background:var(--line)}
+.cd-tr.is-off .cd-toggle i{transform:none}
 .cd-table-foot{font-size:10u;color:var(--soft)}
 
 /* a slice of a pane (How It Works) and the two loops (the problem) */

@@ -1163,3 +1163,10 @@ html.dfs-night .rhythms-tidy_chip{background:#172138}
 /* Rhythms page compare table: no row hover at night (the page's light hover turned rows grey with
    unreadable text, Rim 1 Dec) */
 html.dfs-night .rhythms-table_row:not(.is-head):hover{background-color:transparent}
+/* Rhythms page marquee (Rim, 1 Dec): the row sits in the middle with the same room above and below;
+   the label floats above the gate line without taking room; the site's grid behind it, fading out */
+.section_rhythms-marquee::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to right,rgba(0,0,0,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(rgba(0,0,0,.06) 0 1px,transparent 1px 32px);-webkit-mask-image:radial-gradient(ellipse 70% 80% at 50% 50%,#000 25%,transparent 100%);mask-image:radial-gradient(ellipse 70% 80% at 50% 50%,#000 25%,transparent 100%)}
+html.dfs-night .section_rhythms-marquee::before{background:repeating-linear-gradient(to right,rgba(255,255,255,.04) 0 1px,transparent 1px 32px),repeating-linear-gradient(rgba(255,255,255,.04) 0 1px,transparent 1px 32px)}
+.rhythms-marquee_component.is-gate{padding-top:6.5rem;padding-bottom:6.5rem}
+.is-gate .rhythms-marquee_label{position:absolute;left:50%;bottom:calc(50% + 2.6rem);margin:0;transform:translateX(-50%)}
+@media (max-width:767px){.rhythms-marquee_component.is-gate{padding-top:5rem;padding-bottom:5rem}}

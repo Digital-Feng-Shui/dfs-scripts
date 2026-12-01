@@ -4850,12 +4850,16 @@
       host.classList.add('rhythms-rk', 'rhythms-to');
       host.innerHTML = '<div class="rhythms-to_ask"><span>A moment to ask: do I really want this?</span><span class="rhythms-to_count"></span></div>' +
         '<div class="rhythms-to_strip"><div class="rhythms-to_text"></div>' +
-        '<textarea class="rhythms-to_input" aria-label="Type the text shown" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" rows="1"></textarea></div>' +
-        '<div class="rhythms-to_foot"><span class="rhythms-to_meter"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><circle class="is-fill" cx="8" cy="8" r="6.5" pathLength="100"/></svg>' +
+        '<textarea class="rhythms-to_input" aria-label="Type the text shown" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" rows="1"></textarea></div>';
+      // The foot (ring, words a minute, what's wrong, the two buttons) sits under the text, or where opts.foot says
+      var footEl = document.createElement('div');
+      footEl.className = 'rhythms-to_foot';
+      footEl.innerHTML = '<span class="rhythms-to_meter"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><circle class="is-fill" cx="8" cy="8" r="6.5" pathLength="100"/></svg>' +
         '<span class="rhythms-to_wpm">0 WPM</span></span><span class="rhythms-to_error" role="status"></span>' +
         '<span class="rhythms-to_buttons"><button type="button" class="rhythms-to_btn is-light" data-to="cancel">' + (opts.cancelLabel || 'Never mind') + '</button>' +
-        '<button type="button" class="rhythms-to_btn" data-to="unlock" title="Or press Enter">Unlock</button></span></div>';
-      var q = function (s) { return host.querySelector(s); };
+        '<button type="button" class="rhythms-to_btn" data-to="unlock" title="Or press Enter">Unlock</button></span>';
+      if (opts.foot) { opts.foot.classList.add('rhythms-rk'); opts.foot.appendChild(footEl); } else host.appendChild(footEl);
+      var q = function (s) { return host.querySelector(s) || footEl.querySelector(s); };
       var strip = q('.rhythms-to_strip'), textEl = q('.rhythms-to_text'), input = q('.rhythms-to_input');
       var countEl = q('.rhythms-to_count'), wpmEl = q('.rhythms-to_wpm'), ring = q('.is-fill'), errorEl = q('.rhythms-to_error');
       var target = '', typed = '', wrong = [], started = 0, wpm = 0, scrolled = 0;
@@ -4917,6 +4921,7 @@
       input.addEventListener('keydown', function (e) {
         e.stopPropagation();   // the page's own keys (the video's arrows, Esc) stay out of the typing
         if (e.key === 'Enter') { e.preventDefault(); attempt(); }
+        else if (e.key === 'Escape' && opts.onEscape) opts.onEscape();
         else if (/^(Arrow|Home|End|Page)/.test(e.key) || e.key === 'Tab' && false) e.preventDefault();
       });
       input.addEventListener('focus', function () { strip.classList.add('is-typing'); });
@@ -4931,7 +4936,7 @@
         scrolled = next;
         textEl.style.transition = 'none'; textEl.style.transform = 'translateY(' + (-next) + 'px)'; textEl.offsetHeight; textEl.style.transition = '';
       }, { passive: false });
-      host.addEventListener('click', function (e) {
+      footEl.addEventListener('click', function (e) {
         var b = e.target.closest('[data-to]');
         if (!b) return;
         if (b.getAttribute('data-to') === 'unlock') attempt();
@@ -4948,7 +4953,8 @@
         },
         focus: function () { input.focus({ preventScroll: true }); },
         blur: function () { input.blur(); },
-        target: function () { return target; }
+        target: function () { return target; },
+        strip: strip
       };
       return api;
     }
@@ -5420,18 +5426,18 @@
     var blankTimes = function () { return [win(WEEKDAYS, H(9), H(17))]; };
     var saved = {
       deep: { name: 'Deep work', on: true, always: false, windows: [win(WEEKDAYS, H(9), H(12, 30))],
-        sites: ['Instagram', 'YouTube', 'X (Twitter)', 'Reddit', 'CNN', 'The New York Times'], adult: false, lock: 'type', effort: 'medium' },
+        sites: ['Instagram', 'YouTube', 'X (Twitter)', 'Reddit', 'CNN', 'The New York Times'], adult: false, lock: 'type', len: 300 },
       evenings: { name: 'Evenings', on: true, always: false, windows: [win(EVERY, H(21, 30), H(7))],
-        sites: ['TikTok', 'YouTube', 'Instagram', 'Netflix', 'Reddit'], adult: false, lock: 'sealed', effort: 'none' },
+        sites: ['TikTok', 'YouTube', 'Instagram', 'Netflix', 'Reddit'], adult: false, lock: 'sealed', len: 0 },
       sundays: { name: 'Slow Sundays', on: true, always: false, windows: [win([0, 0, 0, 0, 0, 0, 1], 0, 0)],
-        sites: ['Slack', 'Amazon', 'Temu'], adult: false, lock: 'none', effort: 'medium' },
+        sites: ['Slack', 'Amazon', 'Temu'], adult: false, lock: 'none', len: 300 },
       // All day, every day can't be Sealed (it would never open again), so this one asks for a text
       peace: { name: 'Peace of mind', on: true, always: true, windows: blankTimes(),
-        sites: [], adult: true, lock: 'type', effort: 'hard' }
+        sites: [], adult: true, lock: 'type', len: 500 }
     };
     // An Hourglass: open until its time a day is used, then it rests until midnight (Hourglass.swift)
     saved.shows = { name: 'Shows', on: true, always: false, windows: blankTimes(), limit: 45, days: EVERY.slice(), left: 32 * 60 + 10,
-      sites: ['Netflix'], adult: false, lock: 'none', effort: 'medium' };
+      sites: ['Netflix'], adult: false, lock: 'none', len: 300 };
     var order = ['deep', 'evenings', 'sundays', 'peace', 'shows'];
     var isLimit = function (r) { return r.limit != null; };
     // "45m", "1h", "1h 30m" (Format.duration); a countdown "32:10"
@@ -5440,32 +5446,23 @@
       return h ? h + ':' + pad(m) + ':' + pad(r) : m + ':' + pad(r); }
     var QUICK = [15, 30, 45, 60, 90, 120];
 
+    // `len` is how many characters the text to type has (the app's unlockLength, 150 = a minute); 0 on a
+    // Sealed rhythm means it's open around its hours
     var LOCK = {
-      none: { title: 'No lock', note: 'Change it whenever you like.',
-        tip: 'Start open. Live with this rhythm for a week and you’ll know how firm it needs to be.', efforts: [] },
-      type: { title: 'Type to unlock', note: 'Removing anything or switching it off takes a typed text first. Adding stays free.',
-        tip: 'Long enough to notice the reflex before you act on it.', efforts: ['easy', 'medium', 'hard', 'intense'], effort: 'medium' },
-      sealed: { title: 'Sealed', note: 'Nothing can be loosened while it runs. Around it, you type first.',
+      none: { title: 'No lock', note: 'Change it whenever you like.', len: 300,
+        tip: 'Start open. Live with this rhythm for a week and you’ll know how firm it needs to be.' },
+      type: { title: 'Type to unlock', note: 'Removing anything or switching it off takes a typed text first. Adding stays free.', len: 300 },
+      sealed: { title: 'Sealed', note: 'Nothing can be loosened while it runs. Around it, you type first.', len: 0,
         open: 'Nothing can be loosened while it runs. Around it, it’s open.',
-        tip: 'For the hours you know you’ll bargain with yourself. Decide once, on a clear day.', efforts: ['none', 'easy', 'medium'], effort: 'none' }
+        tip: 'For the hours you know you’ll bargain with yourself. Decide once, on a clear day.' }
     };
-    var EFFORT = {
-      none: ['No', 'open'],
-      easy: ['Easy', '1 min', 'Just enough to break the autopilot, while you’re still shaping this rhythm.'],
-      medium: ['Medium', '2 min', 'Long enough to notice the reflex before you act on it. Our pick.'],
-      hard: ['Hard', '3½ min', 'Long enough for the urge to fade before you reach the last line.'],
-      intense: ['Intense', '5 min', 'For the rhythms that guard your deepest work. Finish this, and you really meant it.']
-    };
-    var RANK = ['none', 'easy', 'medium', 'hard', 'intense'];
-    // Type to unlock: how long the text is per effort, and the texts themselves (the app's UnlockTexts)
-    var CHARS = { easy: 150, medium: 300, hard: 500, intense: 800 };
-    var unlockText = dfsRhythmsKit().text;   // the texts live with the kit now
+    var kit = dfsRhythmsKit();   // the effort slider and typing over the text, shared with the page's own section
 
     var allDay = function (w) { return w.from === w.to; };
     var isAlways = function (r) { return r.always || r.windows.some(function (w) { return allDay(w) && w.days.every(Boolean); }); };
     var schedule = function (r) { return isLimit(r) ? [] : r.always ? [{ id: 'always', days: EVERY, from: 0, to: 0 }] : r.windows; };
     var closes = function (r) { return r.sites.length > 0 || r.adult; };
-    var asksForText = function (r) { return r.lock === 'type' || (r.lock === 'sealed' && r.effort !== 'none'); };
+    var asksForText = function (r) { return r.lock === 'type' || (r.lock === 'sealed' && r.len > 0); };
 
     // ---------- the clock: minutes since Monday 00:00; the menu bar says Wed 21:47 ----------
     var NOW = 2 * 1440 + H(21, 47);
@@ -5582,26 +5579,18 @@
       '<div class="rhythms-app_banner-actions"><div class="rhythms-app_add-time" data-banner="add" role="button">ADD ONLY</div>' +
       '<div class="rhythms-app_save" data-banner="unlock" role="button">UNLOCK…</div></div></div>');
     scroll.insertBefore(banner, sec.when);
-    // Typing to unlock happens right here in the panel, like the app's UnlockView: the two labels
-    // under the title, a dashed line, the text and the field to type it in; the footer becomes
-    // the count, "Never mind" and "Unlock"
-    var tags = make('div', 'rhythms-app_tags', '<span class="rhythms-app_tag">LOCKED</span><span class="rhythms-app_tag is-sand">TYPE TO UNLOCK</span>');
+    // Typing to unlock happens right here in the panel, like the app's UnlockView: the two labels under
+    // the title, a dashed line, then the text you type over (one strip, wrong letters red at once); the
+    // footer becomes the ring, the words a minute, what's off, "Never mind" and "Unlock"
+    var tags = make('div', 'rhythms-app_tags', '<span class="rhythms-app_tag"></span><span class="rhythms-app_tag is-sand"></span>');
     statusEl.parentNode.insertBefore(tags, statusEl.nextSibling);
-    var unlockView = make('div', 'rhythms-app_unlock',
-      '<div class="rhythms-app_unlock-line"></div><div class="rhythms-app_unlock-ask">A moment to ask: do I really want this?</div>' +
-      '<div class="rhythms-app_unlock-text"></div><div class="rhythms-app_unlock-field"><textarea class="rhythms-app_unlock-area" ' +
-      'placeholder="Type the text above…" aria-label="Type the text above" spellcheck="false" autocomplete="off" autocorrect="off" ' +
-      'autocapitalize="off" data-gramm="false"></textarea></div>');
+    var unlockView = make('div', 'rhythms-app_unlock', '<div class="rhythms-app_unlock-line"></div><div class="rhythms-app_typing"></div>');
     scroll.insertBefore(unlockView, sec.when);
-    var unlockTextEl = $('.rhythms-app_unlock-text', unlockView);
-    var unlockField = $('.rhythms-app_unlock-field', unlockView);
-    var area = $('textarea', unlockView);
     var foot = $('.rhythms-app_foot');
-    var unlockFoot = make('div', 'rhythms-app_foot rhythms-app_unlock-foot',
-      '<div class="rhythms-app_unlock-count"></div><div class="rhythms-app_add-time" data-unlock="cancel" role="button">NEVER MIND</div>' +
-      '<div class="rhythms-app_save" data-unlock="go" role="button">UNLOCK</div>');
+    var unlockFoot = make('div', 'rhythms-app_foot rhythms-app_unlock-foot');
     foot.parentNode.insertBefore(unlockFoot, foot.nextSibling);
-    var unlockCount = $('.rhythms-app_unlock-count', unlockFoot);
+    var typing = kit.typeOver($('.rhythms-app_typing', unlockView), { foot: unlockFoot,
+      onUnlock: function () { finishUnlock(); }, onCancel: function () { stopUnlock(); }, onEscape: function () { stopUnlock(); } });
     // The panel's ✕
     var closeBtn = make('div', 'rhythms-app_icon-btn rhythms-app_close', ICON.x);
     closeBtn.setAttribute('role', 'button');
@@ -5679,12 +5668,31 @@
     adultBox.setAttribute('role', 'checkbox');
     sec.what.appendChild(adultBox);
 
-    // Lock: the tiles, the line under them, the effort chips (Sealed asks about the hours around it), the tip
-    var effortsEl = $('[data-app-efforts]');
-    var effortEls = $$('[data-app-effort]');
-    var effortsLabel = make('div', 'rhythms-app_efforts-label', 'OUTSIDE ITS HOURS, TYPE TO UNLOCK?');
-    effortsEl.parentNode.insertBefore(effortsLabel, effortsEl);
-    var sealedTile = $('[data-app-lock="sealed"]');
+    // Lock: the tiles in the app's order (No lock, Sealed, Type to unlock), the line under them, then the
+    // effort slider, 1 to 10 minutes of typing (EffortSlider.swift); Sealed first asks about the hours
+    // around it. Under all of it the tip, which turns into a warning past 7 minutes
+    var sealedTile = $('[data-app-lock="sealed"]'), typeTile = $('[data-app-lock="type"]');
+    if (typeTile && typeTile.nextElementSibling === sealedTile) locksEl.insertBefore(sealedTile, typeTile);
+    var oldEfforts = $('[data-app-efforts]');   // the four chips the slider replaced
+    if (oldEfforts) oldEfforts.remove();
+    var noteEl = $('[data-app-lock-note]');
+    var tipEl = $('[data-app-tip]'), tipBox = tipEl.closest('.rhythms-app_tip'), tipLabel = $('.rhythms-app_tip-label', tipBox);
+    var effortBox = make('div', 'rhythms-app_effort-box',
+      '<div class="rhythms-app_around" role="switch"><div><div class="rhythms-app_around-title">Also a lock outside its hours?</div>' +
+      '<div class="rhythms-app_around-sub"></div></div><div class="rhythms-app_toggle"><div class="rhythms-app_toggle-knob"></div></div></div>' +
+      '<div class="rhythms-app_slider"></div>');
+    noteEl.parentNode.insertBefore(effortBox, noteEl.nextSibling);
+    var aroundRow = $('.rhythms-app_around', effortBox), sliderHost = $('.rhythms-app_slider', effortBox), heldSlider = false;
+    var control = kit.slider(sliderHost, {
+      value: 300,
+      // One step back for ⌘Z per drag, however far it went; the words under it follow along the way
+      onChange: function (len, settled) {
+        if (!draft) return;
+        if (len !== draft.len) { if (!heldSlider) { history.push(copy(draft)); heldSlider = true; } draft.len = len; }
+        if (settled) { heldSlider = false; paintEditor(); } else paintLockWords();
+      },
+      onDemo: function (len) { startUnlock('demo', len); }
+    });
 
     // The list: a short "what it closes" on each card, shown while the panel is closed
     var cardsEl = $('[data-app-cards]');
@@ -5756,7 +5764,7 @@
     var draft = null;         // what the panel edits
     var addOnly = false;      // "Add only" was clicked, for this visit to the panel
     var unlocked = false;     // the text was typed, for this visit to the panel
-    var unlocking = null;     // typing to unlock: { mode: 'edit' | 'switch', key, target, mismatch }
+    var unlocking = null;     // typing to unlock: { mode: 'edit' | 'switch' | 'demo', key }
     var history = [];         // ⌘Z
     var fresh = [];           // chips that should pop in
     var newCount = 0;
@@ -5776,13 +5784,13 @@
       // An Hourglass is stricter with less time, the same days or more, and nothing taken out
       if (isLimit(o)) return o.sites.every(function (n) { return c.sites.indexOf(n) > -1; }) && c.limit <= o.limit &&
         o.days.every(function (d, i) { return !d || c.days[i]; }) && c.lock === o.lock &&
-        RANK.indexOf(c.effort) >= RANK.indexOf(o.effort) && (c.on || !o.on);
+        c.len >= o.len && (c.on || !o.on);
       var same = function (a, b) { return a.from === b.from && a.to === b.to && a.days.join() === b.days.join(); };
       return o.sites.every(function (n) { return c.sites.indexOf(n) > -1; }) &&
         (isAlways(c) || (!isAlways(o) && o.windows.every(function (w) {
           return c.windows.some(function (x) { return x.id === w.id && same(x, w); });
         }))) &&
-        c.lock === o.lock && RANK.indexOf(c.effort) >= RANK.indexOf(o.effort) &&
+        c.lock === o.lock && c.len >= o.len &&
         (c.on || !o.on) && (c.adult || !o.adult);
     }
     function canSave(m) {
@@ -5995,52 +6003,43 @@
         resultsEl.appendChild(row);
       });
     }
+    // The words that follow the slider while it's dragged: the line under the tiles and the tip
+    function paintLockWords() {
+      noteEl.textContent = draft.lock === 'sealed' && !draft.len ? LOCK.sealed.open : LOCK[draft.lock].note;
+      $('.rhythms-app_around-sub', aroundRow).textContent = draft.len ? 'Type to unlock around it' : 'Open around it';
+      var t = asksForText(draft) ? kit.tipFor(draft.len) : { text: LOCK[draft.lock].tip, warns: false };
+      tipEl.textContent = t.text;
+      tipLabel.textContent = t.warns ? 'DIGITAL FENG SHUI WARNING' : 'DIGITAL FENG SHUI TIP';
+      tipBox.classList.toggle('is-warning', t.warns);
+    }
     function paintLock(m) {
       $$('[data-app-lock]').forEach(function (l) { l.classList.toggle('is-on', l.getAttribute('data-app-lock') === draft.lock); });
       sealedTile.classList.toggle('is-unavailable', !!draft.always);
       sealedTile.title = draft.always ? 'Sealed needs hours to end. Pick times, or type to unlock.' : '';
-      $('[data-app-lock-note]').textContent = draft.lock === 'sealed' && draft.effort === 'none' ? LOCK.sealed.open : LOCK[draft.lock].note;
-      var list = LOCK[draft.lock].efforts;
-      effortsEl.classList.toggle('is-hidden', !list.length);
-      effortsLabel.style.display = draft.lock === 'sealed' ? '' : 'none';
-      effortEls.forEach(function (e, i) {
-        var key = list[i];
-        e.style.display = key ? '' : 'none';
-        if (!key) return;
-        e.setAttribute('data-app-effort', key);
-        e.children[0].textContent = EFFORT[key][0];
-        e.children[1].textContent = EFFORT[key][1];
-        e.classList.toggle('is-on', draft.effort === key);
-      });
-      $('[data-app-tip]').textContent = asksForText(draft) ? EFFORT[draft.effort][2] : LOCK[draft.lock].tip;
+      var asks = asksForText(draft);
+      effortBox.style.display = draft.lock === 'none' ? 'none' : '';
+      aroundRow.style.display = draft.lock === 'sealed' ? '' : 'none';
+      $('.rhythms-app_toggle', aroundRow).classList.toggle('is-off', !draft.len);
+      aroundRow.setAttribute('aria-checked', draft.len ? 'true' : 'false');
+      sliderHost.style.display = asks ? '' : 'none';
+      if (asks && control.get() !== draft.len) control.set(draft.len);
+      paintLockWords();
     }
-    // Typing to unlock: the text (after a wrong try, the first letter that's off is red), the count or what's off
+    // Typing to unlock, or the demo from the slider: the two labels, the text and its own footer
     function paintUnlock() {
       var u = unlocking;
       unlockView.style.display = tags.style.display = unlockFoot.style.display = u ? '' : 'none';
       foot.style.display = u ? 'none' : '';
-      edit.classList.toggle('is-switching', !!u && u.mode === 'switch');
+      edit.classList.toggle('is-unlocking', !!u);
       if (!u) return;
-      var t = u.target, i = u.mismatch;
-      unlockTextEl.textContent = '';
-      if (i == null || i >= t.length) unlockTextEl.textContent = t;
-      else {
-        unlockTextEl.appendChild(document.createTextNode(t.slice(0, i)));
-        unlockTextEl.appendChild(make('span', 'is-wrong')).textContent = t.charAt(i);
-        unlockTextEl.appendChild(document.createTextNode(t.slice(i + 1)));
-      }
-      // As tall as the text, plus a little room for typos, so nothing has to scroll
-      unlockField.style.height = (unlockTextEl.offsetHeight + 20) + 'px';
-      unlockField.classList.toggle('is-error', i != null);
-      unlockCount.classList.toggle('is-error', i != null);
-      unlockCount.textContent = i == null ? area.value.length + ' / ' + t.length
-        : i >= area.value.length ? 'Not an exact match yet: the text isn\'t finished. Carry on from the red letter.'
-        : 'Not an exact match yet. The first letter that\'s off is in red.';
+      tags.children[0].textContent = u.mode === 'demo' ? 'TYPE TO UNLOCK' : 'LOCKED';
+      tags.children[1].textContent = u.mode === 'demo' ? 'PRACTICE ONLY' : 'TYPE TO UNLOCK';
     }
     function paintEditor(instant) {
       var m = modes();
       // Switching off behind a lock: the title says what you're about to do
-      var title = unlocking && unlocking.mode === 'switch' ? 'Switch off ' + draft.name : draft.name;
+      // (the demo has its own: over an unnamed rhythm it would say "Give it a name")
+      var title = !unlocking ? draft.name : unlocking.mode === 'switch' ? 'Switch off ' + draft.name : unlocking.mode === 'demo' ? 'Demo' : draft.name;
       if (nameEl.textContent !== title) nameEl.textContent = title;
       nameEl.contentEditable = m.lockedView || unlocking ? 'false' : 'true';
       var lim = isLimit(draft);
@@ -6063,7 +6062,7 @@
       // Sealed needs hours to run in; an Hourglass has none
       sealedTile.style.display = lim ? 'none' : '';
       locksEl.classList.toggle('is-two', lim);
-      statusEl.classList.toggle('is-hidden', !m.isNew);
+      statusEl.classList.toggle('is-hidden', !m.isNew || !!unlocking);
       paintUnlock();
 
       // The banner: Sealed while it runs, or behind Type to unlock (while typing, the typing takes its place)
@@ -6103,7 +6102,7 @@
       adultBox.classList.toggle('is-on', !!draft.adult);
       adultBox.classList.toggle('is-locked', !!lockedAdult);
       adultBox.setAttribute('aria-checked', draft.adult ? 'true' : 'false');
-      $('.rhythms-app_adult-sub', adultBox).textContent = lockedAdult ? 'Unlock to switch this off.' : 'About 20,000 sites, kept out of sight.';
+      $('.rhythms-app_adult-sub', adultBox).textContent = lockedAdult ? 'Unlock to switch this off.' : 'About 30,000 sites, kept out of sight.';
 
       paintLock(m);
 
@@ -6122,7 +6121,7 @@
       edit.classList.remove('is-settings');
       open = key;
       draft = key === 'new'
-        ? { name: '', on: true, always: false, windows: blankTimes(), limit: null, days: EVERY.slice(), left: 0, sites: [], adult: false, lock: 'none', effort: 'medium' }
+        ? { name: '', on: true, always: false, windows: blankTimes(), limit: null, days: EVERY.slice(), left: 0, sites: [], adult: false, lock: 'none', len: 300 }
         : copy(saved[key]);
       addOnly = false; unlocked = false; unlocking = null; history = []; query = ''; input.value = ''; fresh = [];
       paintCog();
@@ -6138,7 +6137,7 @@
       open = null; draft = null; unlocking = null;
       inSettings = false;
       paintCog();
-      if (document.activeElement === area) area.blur();
+      typing.blur();
       paintList();
       // Settings stays in the panel while it slides out; it goes once the panel is gone
       slide(false, instant === true, function () { if (!inSettings) edit.classList.remove('is-settings'); });
@@ -6182,7 +6181,7 @@
     new MutationObserver(paintLooks).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     function openSettings() {
       var fromClosed = open === null && !inSettings;
-      if (document.activeElement === area) area.blur();
+      typing.blur();
       open = null; draft = null; unlocking = null; inSettings = true;
       paintCog();
       edit.classList.add('is-settings');
@@ -6235,7 +6234,7 @@
         if (frozen(r)) { shake(toggle); return; }
         // Switching on is always free; switching off a Type to unlock rhythm costs the text, typed in the panel
         if (r.on && asksForText(r)) {
-          if (unlocking && unlocking.mode === 'switch' && open === key) { shake(unlockField); return; }
+          if (unlocking && unlocking.mode === 'switch' && open === key) { shake(typing.strip); return; }
           show(key);
           startUnlock('switch');
           return;
@@ -6284,10 +6283,11 @@
     if (newWord) roll(newWord, newWord.textContent.trim().toUpperCase());
     var addWord = $('span', addTime);
     if (addWord) roll(addWord, addWord.textContent.trim().toUpperCase());
-    [$('[data-app-delete]')].concat($$('[data-banner]', banner), $$('[data-unlock]', unlockFoot)).forEach(function (b) { if (b) roll(b, b.textContent.trim()); });
+    [$('[data-app-delete]')].concat($$('[data-banner]', banner)).forEach(function (b) { if (b) roll(b, b.textContent.trim()); });
 
     // ---------- the panel's controls ----------
-    closeBtn.addEventListener('click', close);
+    // While a text shows (unlocking, or the demo), the ✕ only leaves the text, like the app's PanelGuard
+    closeBtn.addEventListener('click', function () { if (unlocking && unlocking.mode !== 'switch') stopUnlock(); else close(); });
     nameEl.setAttribute('data-placeholder', 'Give it a name');
     nameEl.setAttribute('spellcheck', 'false');
     nameEl.addEventListener('input', function () {
@@ -6312,39 +6312,34 @@
     // ---------- typing to unlock ----------
     // 'edit': "Unlock…" in the banner; once typed, the whole rhythm can change until the panel closes.
     // 'switch': the switch on a card; once typed, the rhythm is off and the panel closes.
-    function startUnlock(mode) {
-      var r = saved[open];
+    // 'demo': "See demo" under the slider; a text of that length with nothing behind it.
+    function startUnlock(mode, len) {
+      var r = mode === 'demo' ? draft : saved[open];
       if (!r) return;
-      unlocking = { mode: mode, key: open, target: unlockText(CHARS[r.effort] || CHARS.medium), mismatch: null };
-      area.value = '';
+      unlocking = { mode: mode, key: open };
       query = ''; input.value = '';
       paintList();
       paintEditor();
       scroll.scrollTop = 0;
+      typing.start(len || r.len || LOCK.type.len);
       if (gs && !reduce) gs.fromTo(unlockView, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out', clearProps: 'transform,opacity,visibility' });
-      setTimeout(function () { if (unlocking) area.focus({ preventScroll: true }); }, 80);
+      setTimeout(function () { if (unlocking) typing.focus(); }, 80);
     }
     function stopUnlock() {
       var u = unlocking;
       if (!u) return;
       if (u.mode === 'switch') { close(); return; }
       unlocking = null;
-      if (document.activeElement === area) area.blur();
+      typing.blur();
       paintEditor();
+      if (u.mode === 'demo') scroll.scrollTop = scroll.scrollHeight;   // back where the slider is
     }
-    function tryUnlock() {
-      var u = unlocking, typed = area.value;
+    function finishUnlock() {
+      var u = unlocking;
       if (!u) return;
-      if (typed !== u.target) {
-        var i = 0;
-        while (i < typed.length && i < u.target.length && typed.charAt(i) === u.target.charAt(i)) i++;
-        u.mismatch = i;
-        paintUnlock();
-        shake(unlockField);
-        return;
-      }
+      if (u.mode === 'demo') { stopUnlock(); return; }
       unlocking = null;
-      if (document.activeElement === area) area.blur();
+      typing.blur();
       if (u.mode === 'switch') {
         saved[u.key].on = false;
         close();
@@ -6354,22 +6349,6 @@
       unlocked = true;
       paintEditor();
     }
-    // Type it exactly: no pasting, no dropping text in, no new lines
-    ['paste', 'drop'].forEach(function (type) { area.addEventListener(type, function (e) { e.preventDefault(); }); });
-    area.addEventListener('beforeinput', function (e) {
-      if (/^insertFrom(Paste|Drop|Yank)|^insert(LineBreak|Paragraph)$/.test(e.inputType || '')) e.preventDefault();
-    });
-    area.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') e.preventDefault();
-      if (e.key === 'Escape') stopUnlock();
-    });
-    area.addEventListener('input', function () { if (unlocking) { unlocking.mismatch = null; paintUnlock(); } });
-    unlockFoot.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-unlock]');
-      if (!b) return;
-      if (b.getAttribute('data-unlock') === 'cancel') stopUnlock();
-      else tryUnlock();
-    });
 
     kindSec.addEventListener('click', function (e) {
       var t = e.target.closest('[data-kind]');
@@ -6380,7 +6359,7 @@
         draft.always = false;
         if (lim) {
           draft.limit = 60; draft.days = EVERY.slice(); draft.adult = false;
-          if (draft.lock === 'sealed') { draft.lock = 'type'; draft.effort = LOCK.type.effort; }
+          if (draft.lock === 'sealed') { draft.lock = 'type'; draft.len = LOCK.type.len; }
         } else { draft.limit = null; draft.windows = blankTimes(); }
       });
     });
@@ -6398,7 +6377,7 @@
       change(function () {
         draft.always = !draft.always;
         // A rhythm that never ends could never be opened again: Sealed becomes Type to unlock
-        if (draft.always && draft.lock === 'sealed') { draft.lock = 'type'; draft.effort = LOCK.type.effort; }
+        if (draft.always && draft.lock === 'sealed') { draft.lock = 'type'; draft.len = LOCK.type.len; }
       });
     });
     winsEl.addEventListener('click', function (e) {
@@ -6483,14 +6462,12 @@
         var next = l.getAttribute('data-app-lock');
         if (l.classList.contains('is-unavailable')) { shake(l); return; }
         if (next === draft.lock) return;
-        change(function () { draft.lock = next; draft.effort = LOCK[next].effort || 'medium'; });
+        change(function () { draft.lock = next; draft.len = LOCK[next].len; });
       });
     });
-    effortEls.forEach(function (e) {
-      e.addEventListener('click', function () {
-        var key = e.getAttribute('data-app-effort');
-        if (key !== draft.effort) change(function () { draft.effort = key; });
-      });
+    aroundRow.addEventListener('click', function () {
+      change(function () { draft.len = draft.len ? 0 : LOCK.type.len; });
+      if (draft.len && gs && !reduce) gs.fromTo(sliderHost, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.45, ease: 'expo.out', clearProps: 'transform,opacity,visibility' });
     });
 
     // New rhythm: an empty one with one time to shape; it joins the list when added

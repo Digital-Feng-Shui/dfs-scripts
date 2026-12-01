@@ -729,17 +729,13 @@ input:-webkit-autofill:focus {
 .rhythms-app_adult-title{font-size:10.5px;color:var(--brand-colors--dark_gray)}
 .rhythms-app_adult-sub{margin-top:3px;font-size:9.5px;color:var(--brand-colors--light-gray)}
 .rhythms-app_lock.is-unavailable{opacity:.4;cursor:not-allowed}
-.rhythms-app_efforts-label{margin:2px 0 7px;font-size:8px;letter-spacing:.8px;color:var(--brand-colors--light-gray)}
 .rhythms-app_save.is-disabled,.rhythms-app_delete.is-disabled{opacity:.4;pointer-events:none}
 .rhythms-window_image.is-replaced{display:none}
 
-.rhythms-app_lock,.rhythms-app_effort,.rhythms-app_delete{transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s}
-.rhythms-app_lock:hover,.rhythms-app_effort:hover{border-color:var(--brand-colors--ll-gray)}
+.rhythms-app_lock,.rhythms-app_delete{transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,opacity .2s}
+.rhythms-app_lock:hover{border-color:var(--brand-colors--ll-gray)}
 .rhythms-app_lock.is-on{border-color:var(--brand-colors--blue);box-shadow:0 0 0 1px var(--brand-colors--blue)}
 .rhythms-app_lock.is-on .rhythms-app_lock-icon{background-color:var(--brand-colors--blue);color:var(--brand-colors--light-bage)}
-.rhythms-app_effort.is-on{background-color:var(--brand-colors--blue);border-color:var(--brand-colors--blue);color:var(--brand-colors--light-bage)}
-.rhythms-app_effort.is-on .rhythms-app_effort-time{color:inherit;opacity:.8}
-.rhythms-app_efforts.is-hidden{display:none}
 .rhythms-app_delete{margin-right:auto;padding:10px 16px;border-radius:4px;color:#b5503f;background-color:#f6e2df;transition:box-shadow .6s cubic-bezier(.625,.05,0,1),opacity .2s}
 .rhythms-app_delete:hover{box-shadow:inset 0 0 0 2px rgba(181,80,63,.45)}
 .dfs-night .rhythms-app_delete{color:#e08a7a;background-color:#3a2522}
@@ -841,18 +837,26 @@ input:-webkit-autofill:focus {
 .rhythms-app_tag.is-sand{color:var(--brand-colors--light-gray);background-color:var(--brand-colors--bage)}
 .rhythms-app_unlock{margin-top:20px}
 .rhythms-app_unlock-line{height:0;margin:0 -26px 14px;border-top:1px dashed var(--brand-colors--dark-bage)}
-.rhythms-app_unlock-ask{font-size:9.5px;line-height:1.45;color:var(--brand-colors--light-gray)}
-.rhythms-app_unlock-text{margin-top:14px;padding:11px;border-radius:4px;background-color:var(--brand-colors--bage);font-size:10.5px;line-height:1.65;color:var(--brand-colors--dark_gray);-webkit-user-select:none;user-select:none}
-.rhythms-app_unlock-text .is-wrong{color:#b5503f;background-color:rgba(181,80,63,.14);border-radius:2px}
-.rhythms-app_unlock-field{margin-top:14px;border:1px solid var(--brand-colors--dark-bage);border-radius:4px;background-color:var(--brand-colors--light-bage);transition:border-color .25s}
-.rhythms-app_unlock-field.is-error{border-color:#b5503f}
-.rhythms-app_unlock-area{display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:10px 11px;border:0;outline:0;resize:none;background:transparent;font:inherit;font-size:10.5px;line-height:1.65;color:var(--brand-colors--dark_gray);-webkit-user-select:text;user-select:text}
-.rhythms-app_unlock-area::placeholder{color:rgba(111,110,107,.7)}
-.rhythms-app_unlock-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px}
-.rhythms-app_unlock-foot > [role="button"]{flex:none;margin:0;cursor:pointer}
-.rhythms-app_unlock-count{flex:1 1 auto;min-width:0;margin-right:4px;font-size:9px;line-height:1.4;color:var(--brand-colors--light-gray)}
-.rhythms-app_unlock-count.is-error{color:#b5503f}
-.rhythms-app_edit.is-switching .rhythms-app_sec{display:none}
+.rhythms-app_unlock-foot{display:block}
+.rhythms-app_edit.is-unlocking .rhythms-app_sec{display:none}
+/* The shared kit (the effort slider, typing over the text) at the window's own size: the app's 16pt is 10px here */
+.rhythms-app .rhythms-rk{font-size:10px}
+.rhythms-app_typing .rhythms-to_strip{max-height:27.5em}
+.rhythms-app_unlock-foot .rhythms-to_foot{flex-wrap:nowrap}
+.rhythms-app_unlock-foot .rhythms-to_meter{font-size:.9em}
+.rhythms-app_unlock-foot .rhythms-to_error{font-size:.9em}
+.rhythms-app .rhythms-rk .rhythms-to_btn{padding:10px 16px;font-size:9.5px;letter-spacing:.14em}
+.rhythms-app .rhythms-rk .rhythms-to_btn.is-light{padding:9px 15px;border:1px solid var(--brand-colors--dark-bage);background:transparent}
+.rhythms-app .rhythms-rk .rhythms-to_btn.is-light:hover{background:var(--brand-colors--bage)}
+.rhythms-app_effort-box{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.rhythms-app_around{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px;cursor:pointer}
+.rhythms-app_around-title{font-size:10px;line-height:1.4}
+.rhythms-app_around-sub{margin-top:1px;font-size:9.5px;line-height:1.4;color:var(--brand-colors--light-gray)}
+.rhythms-app_tip{--rk-warning-soft:#f6ebdc;--rk-warning:#b6863c;transition:background-color .3s}
+html.dfs-night .rhythms-app_tip{--rk-warning-soft:rgba(217,172,102,.14);--rk-warning:#d9ac66}
+.rhythms-app_tip.is-warning{background-color:var(--rk-warning-soft)}
+.rhythms-app_tip.is-warning .rhythms-app_tip-label{color:var(--rk-warning)}
+.rhythms-app_tip.is-warning .rhythms-app_tip-body{border-left-color:var(--rk-warning)}
 
 /* Interface pieces aren't text to select: buttons, the app demos, and anything with data-no-select */
 [data-no-select],.button,.w-button,.rhythms-app,.rhythms-menu,.rhythms-toast,.rhythms-browser,.rhythms-effort_chip,[data-rhythms-step]{-webkit-user-select:none;user-select:none}

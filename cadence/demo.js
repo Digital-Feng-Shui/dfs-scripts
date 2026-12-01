@@ -1,18 +1,23 @@
 /* Cadence (/cadence): the hero demo. One module, loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.2.0/cadence/demo.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.3.0/cadence/demo.min.js"></script>
 
    [data-cadence-demo]: an empty Webflow div. This fills it with Cadence's panel as the app draws it (DFS/timer:
    Theme.swift for the colours, TimerView / TodoPane / Overview for the sizes): the timer, then To do sliding out from
    behind its handle, then Insights with its columns growing in.
 
    It works like the app, with your own keys while it is on screen (Rim, 1 Dec: "the tab can actually control them"):
-   tab / shift-tab walk the panes (to do, insights, close), space stops and starts the clock, esc steps back, c makes a
-   to-do, up / down light a to-do, return puts the clock on it and space finishes it. The same by pointer: the keycaps,
-   the handles and the x; a to-do's tick and play; the project in the timer's field opens the project list (1 to 4
-   pick); the play on a day's row switches to that project; the project chips filter To do. In Insights, Week / Month /
-   Year and the steppers work, and a column under the pointer splits into its projects.
-   Tab is only taken while the demo is at least half in view and the cursor isn't in a field: scroll on and Tab is the
-   page's again.
+   tab / shift-tab walk the panes (to do, insights, close), space stops and starts the clock (stopped, the field empties
+   and space opens the project list: project first), esc steps back and at last closes Cadence, c makes a to-do,
+   up / down light a to-do, return puts the clock on it, space finishes it (the one the clock is on hands over to
+   "Next up"), s and p open its stage and priority lists, delete removes it and cmd Z takes the last change back,
+   left / right and 0 to 4 switch To do's project. A web page gets no fn key, so fn is its keycap in the strip above
+   the panel: it opens a closed Cadence, and in an open one the project list (as fn does on the Mac).
+   By pointer: the keycaps, the handles and the x; a to-do's tick, play, stage and priority, and a click opens its card
+   (rename, bin); the project and the task in the timer's field open their lists (digits pick); the play on a day's row
+   switches to that project. In Insights: Week / Month / Year, the steppers and Today, a column under the pointer
+   splits into its projects, a project's tick takes it out of the chart, and further down the Rhythm check.
+   Keys are only taken while the panel is at least half in view and the cursor isn't in a field; the lists inside only
+   scroll once you've clicked or pressed a key in the demo (before that the wheel is the page's).
 
    Sizes: everything is drawn in "u", one point of the app. Wide (the box is 1000px or more) = the three panes side by
    side, 1240u in all, kept 40px inside the page's side lines; narrower = one pane at a time, the next one coming in
@@ -45,6 +50,12 @@ const TODOS = [
   ['lea', 'doing', 'Typography course, chapter 4', 2], ['lea', 'next', 'Read up on spring animations', 1],
 ].map(([p, stage, title, prio], id) => ({ id, p, stage, title, prio }));
 const STAGES = [['doing', 'Doing'], ['waiting', 'Waiting'], ['next', 'To do'], ['later', 'Backlog']];
+const STAGE_NAME = { doing: 'Doing', waiting: 'Waiting', next: 'To do', later: 'Backlog', done: 'Done' };
+const STAGE_MENU = ['later', 'next', 'doing', 'waiting', 'done'];   // the stage menu, in Linear's order, numbered 1 to 5
+const PRIO_NAME = ['No priority', 'Low', 'Medium', 'High', 'Urgent'];
+const PRIO_MENU = [0, 4, 3, 2, 1];                                  // No priority, Urgent, High, Medium, Low, numbered 0 to 4
+// Each stage sorts Urgent first and No priority last
+const byPriority = (a, b) => (a.prio ? 5 - a.prio : 9) - (b.prio ? 5 - b.prio : 9);
 const TODAY = { dfs: 190, cw: 125, adm: 25 };   // minutes, before the running hour
 
 /* ---------- time ---------- */
@@ -106,7 +117,10 @@ const ICON = {
   cog: svg(16, '<circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="2.2" stroke-dasharray="2.2 2.2"/><circle cx="8" cy="8" r="4.3" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" stroke="currentColor" stroke-width="1.2"/>'),
   check: svg(12, '<path d="M2.4 6.4l2.4 2.4 4.8-5.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
   enter: svg(12, '<path d="M9.5 2.5v4.2h-6M5.6 4.4L3.2 6.7l2.4 2.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>'),
+  shift: svg(12, '<path d="M6 1.8L1.8 6.2h2.3v3.6h3.8V6.2h2.3z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/>'),
   globe: svg(12, '<circle cx="6" cy="6" r="4.4" stroke="currentColor" stroke-width="1"/><path d="M1.6 6h8.8M6 1.6c-2.2 2.4-2.2 6.4 0 8.8M6 1.6c2.2 2.4 2.2 6.4 0 8.8" stroke="currentColor" stroke-width="1"/>'),
+  bin: svg(12, '<path d="M2.2 3.4h7.6M4.6 3.4V2.2h2.8v1.2M3.2 3.4l.5 6.4h4.6l.5-6.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>'),
+  out: svg(8, '<path d="M2 6l4-4M2.8 2H6v3.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>'),
   donut: svg(12, '<circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.2"/><path d="M6 3.4V6l1.8 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'),
   bars: svg(12, '<rect x="1.5" y="6" width="2.4" height="4.5" rx=".5" fill="currentColor"/><rect x="4.8" y="3.5" width="2.4" height="7" rx=".5" fill="currentColor"/><rect x="8.1" y="1.5" width="2.4" height="9" rx=".5" fill="currentColor"/>'),
 };
@@ -130,7 +144,7 @@ function priorityIcon(p) {
   return `<svg class="cd-prio" viewBox="0 0 25 7" fill="none" aria-hidden="true">${out}</svg>`;
 }
 const dia = (size, cls = '', inner = '') => `<span class="cd-dia ${cls}" style="--s:${size}">${inner ? `<b>${inner}</b>` : ''}</span>`;
-const KEYFACE = { del: ICON.back, enter: ICON.enter, fn: ICON.globe + 'fn' };
+const KEYFACE = { del: ICON.back, enter: ICON.enter, fn: ICON.globe + 'fn', '⇧': ICON.shift };
 const key = (label, act) => act ? `<button type="button" class="cd-key is-live" data-act="${act}" aria-label="${label}">${KEYFACE[label] || label}</button>` : `<span class="cd-key">${KEYFACE[label] || label}</span>`;
 
 /* ---------- the panes ---------- */
@@ -141,9 +155,10 @@ function timerPane() {
     <div class="cd-row1"><div class="cd-clock" data-clock>1:02:41</div><span class="cd-sq cd-cog">${ICON.cog}</span></div>
     <div class="cd-hints" data-hints></div>
     <div class="cd-row3">
-      <div class="cd-field" data-field><button type="button" class="cd-proj" data-act="picker" aria-label="Pick a project">${dia(12)}<span class="cd-proj-name" data-proj-name></span>${ICON.down}</button><i class="cd-vr"></i><span class="cd-task" data-task></span></div>
+      <div class="cd-field" data-field><button type="button" class="cd-proj" data-act="picker" data-proj aria-label="Pick a project"></button><i class="cd-vr"></i><button type="button" class="cd-task" data-act="tasks" data-task aria-label="Pick or change the task"></button></div>
       <button type="button" class="cd-go" data-act="go" data-go aria-label="Stop the clock">${ICON.stop}</button>
       <div class="cd-menu" data-menu></div>
+      <div class="cd-tasks" data-tasks></div>
     </div>
   </div>
   <div class="cd-hr"></div>
@@ -152,28 +167,37 @@ function timerPane() {
 </div>`;
 }
 
-// The last three days with time, each grouped per project (first start to last stop, like the app's list)
+// One day's rows, one per project: how many entries, first start to last stop. The one worked on last is on top
+function dayRows(d) {
+  const parts = dayParts(d), r = rng(dayNumber(d) + 7);
+  let at = 520 + Math.round(r() * 8) * 5;   // from about 08:40
+  return Object.keys(parts).map(k => {
+    const count = k === 'adm' ? 1 : 1 + Math.floor(r() * 3), pause = count > 1 ? 10 + Math.round(r() * 5) * 5 : 0;
+    const row = { key: k, min: parts[k], count, from: at, to: at + parts[k] + pause };
+    at = row.to + (r() < 0.5 ? 0 : 15 + Math.round(r() * 6) * 5);
+    return row;
+  }).reverse();
+}
+// The last three days with time (the app's list goes on; the pane scrolls)
 function listDays() {
   const days = [];
   for (let back = 0; days.length < 3 && back < 12; back++) {
-    const d = addDays(TODAY0, -back), parts = dayParts(d);
-    if (!sum(parts)) continue;
-    const r = rng(dayNumber(d) + 7), order = Object.keys(parts);
-    let at = 520 + Math.round(r() * 8) * 5;   // from about 08:40
-    const rows = order.map(k => {
-      const count = k === 'adm' ? 1 : 1 + Math.floor(r() * 3), pause = count > 1 ? 10 + Math.round(r() * 5) * 5 : 0;
-      const row = { key: k, min: parts[k], count, from: at, to: at + parts[k] + pause };
-      at = row.to + (r() < 0.5 ? 0 : 15 + Math.round(r() * 6) * 5);
-      return row;
-    });
-    const label = back === 0 ? 'Today' : back === 1 ? 'Yesterday' : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
-    days.push({ label, rows, today: back === 0 });
+    const d = addDays(TODAY0, -back), rows = dayRows(d);
+    if (!rows.length) continue;
+    if (back === 0) rows.sort((a, b) => (b.key === 'dfs') - (a.key === 'dfs'));   // the clock is on it: worked on last
+    days.push({ label: back === 0 ? 'Today' : back === 1 ? 'Yesterday' : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`, rows, today: back === 0 });
   }
   return days;
 }
-function listHTML(days) {
+// The last 30 days in three numbers (Insights: Average day, Days off, Switches a day)
+function recent() {
+  let worked = 0, total = 0, switches = 0;
+  for (let back = 0; back < 30; back++) { const rows = dayRows(addDays(TODAY0, -back)); if (!rows.length) continue; worked++; total += rows.reduce((a, r) => a + r.min, 0); switches += rows.reduce((a, r) => a + r.count, 0) - 1; }
+  return { average: worked ? total / worked : 0, off: 30 - worked, switches: worked ? switches / worked : 0 };
+}
+function listHTML(days, live) {
   return days.map(day => `<div class="cd-day"><div class="cd-day-h"><span>${day.label}</span><span${day.today ? ' data-today-total' : ''}>${hm(day.rows.reduce((a, r) => a + r.min, 0))}</span></div>
-  <div class="cd-card">${day.rows.map(r => `<div class="cd-entry p-${r.key}"><span class="cd-lead">${dia(28, '', r.count)}</span><span class="cd-entry-t"><span>${P[r.key].name}</span><small>${hhmm(r.from)} – ${hhmm(r.to)}</small></span><button type="button" class="cd-again" data-again="${r.key}" aria-label="Switch the clock to ${P[r.key].name}">${ICON.play}</button><span class="cd-entry-d">${hm(r.min)}</span></div>`).join('')}</div></div>`).join('');
+  <div class="cd-card">${day.rows.map(r => `<div class="cd-entry p-${r.key}"><span class="cd-lead">${dia(28, '', r.count)}</span><span class="cd-entry-t"><span>${P[r.key].name}</span><small>${hhmm(r.from)} – ${day.today && r.key === live ? 'now' : hhmm(r.to)}</small></span><button type="button" class="cd-again" data-again="${r.key}" aria-label="Switch the clock to ${P[r.key].name}">${ICON.play}</button><span class="cd-entry-d">${hm(r.min)}</span></div>`).join('')}</div></div>`).join('');
 }
 
 function todoPane() {
@@ -181,6 +205,7 @@ function todoPane() {
   <div class="cd-head"><span class="cd-title">To do</span><i class="cd-grow"></i><button type="button" class="cd-ghost" data-act="new" aria-label="New to-do">+ New ${key('c')}</button><button type="button" class="cd-sq" data-act="close-todo" aria-label="Close To do">${ICON.x}</button></div>
   <div class="cd-chips" data-chips></div>
   <div class="cd-secs" data-secs></div>
+  <div class="cd-drop" data-drop></div>
 </div>`;
 }
 function chipsHTML(picked) {
@@ -190,16 +215,28 @@ function chipsHTML(picked) {
 // keeps its tick), its project's tag in All, its priority
 function todoHTML(t, st) {
   const current = st.clock.todo === t.id, cls = (current ? ' is-current' : '') + (st.lit === t.id ? ' is-lit' : '') + (t.done ? ' is-done' : '');
-  return `<div class="cd-todo${cls}" data-todo="${t.id}"><span class="cd-lead">${stageIcon(t.done ? 'done' : t.stage)}</span><span class="cd-todo-t">${esc(t.title)}</span><span class="cd-do"><button type="button" data-done="${t.id}" aria-label="Done: ${esc(t.title)}">${ICON.check}</button>${current ? '' : `<button type="button" class="is-play" data-start="${t.id}" aria-label="Start the clock on: ${esc(t.title)}">${ICON.play}</button>`}</span>${st.project ? '' : `<span class="cd-tag p-${t.p}">${P[t.p].tag}</span>`}${priorityIcon(t.prio)}</div>`;
+  return `<div class="cd-todo${cls}" data-todo="${t.id}"><button type="button" class="cd-lead" data-stage-of="${t.id}" aria-label="Stage: ${STAGE_NAME[t.stage]}">${stageIcon(t.done ? 'done' : t.stage)}</button><span class="cd-todo-t">${esc(t.title)}</span><span class="cd-do"><button type="button" data-done="${t.id}" aria-label="Done: ${esc(t.title)}">${ICON.check}</button>${current ? '' : `<button type="button" class="is-play" data-start="${t.id}" aria-label="Start the clock on: ${esc(t.title)}">${ICON.play}</button>`}</span>${st.project ? '' : `<span class="cd-tag p-${t.p}">${P[t.p].tag}</span>`}<button type="button" class="cd-prio-b" data-prio-of="${t.id}" aria-label="Priority: ${PRIO_NAME[t.prio]}">${priorityIcon(t.prio)}</button></div>`;
+}
+// The to-do's card (TodoForm): title, notes, then its stage, priority and project; return, esc or a click outside keep it
+function formHTML(st, t) {
+  const p = t ? t.p : st.project || 'dfs', stage = t ? t.stage : 'next', prio = t ? t.prio : 0;
+  return `<form class="cd-form${t ? ' is-edit' : ''}" data-form="${t ? t.id : 'new'}"><input type="text" data-new maxlength="60" placeholder="What needs doing?" aria-label="${t ? 'To-do' : 'New to-do'}" autocomplete="off" enterkeyhint="done" value="${t ? esc(t.title) : ''}"><input type="text" class="cd-form-notes" placeholder="Notes, if you want them" aria-label="Notes" autocomplete="off" tabindex="-1"><div class="cd-form-row"><span class="cd-form-chip">${stageIcon(stage)}${STAGE_NAME[stage]}</span><span class="cd-form-chip">${prio ? priorityIcon(prio) : ''}${PRIO_NAME[prio]}</span><span class="cd-tag p-${p}">${P[p].tag}</span><i class="cd-grow"></i>${t ? `<button type="button" class="cd-bin" data-bin="${t.id}" aria-label="Delete">${ICON.bin}</button>` : ''}<button type="submit" class="cd-solid">${t ? 'Save' : 'Add'} ${key('enter')}</button></div></form>`;
 }
 function todosHTML(st) {
   const mine = st.todos.filter(t => !st.project || t.p === st.project);
-  const form = st.adding ? `<form class="cd-form" data-form><input type="text" data-new maxlength="60" placeholder="What needs doing?" aria-label="New to-do" autocomplete="off" enterkeyhint="done"><div class="cd-form-row"><span class="cd-tag p-${st.project || 'dfs'}">${P[st.project || 'dfs'].tag}</span><span class="cd-form-stage">${stageIcon('next')}To do</span><i class="cd-grow"></i><button type="submit" class="cd-solid">Add ${key('enter')}</button></div></form>` : '';
+  const form = st.adding ? formHTML(st) : '';
   const secs = STAGES.map(([stage, title]) => {
-    const rows = mine.filter(t => t.stage === stage);
-    return rows.length ? `<div class="cd-sec"><div class="cd-sec-h">${stageIcon(stage)}<span>${title}</span><span class="cd-soft">${rows.filter(t => !t.done).length}</span></div><div class="cd-card">${rows.map(t => todoHTML(t, st)).join('')}</div></div>` : '';
+    const rows = mine.filter(t => t.stage === stage).sort(byPriority);
+    return rows.length ? `<div class="cd-sec"><div class="cd-sec-h">${stageIcon(stage)}<span>${title}</span><span class="cd-soft">${rows.filter(t => !t.done).length}</span></div><div class="cd-card">${rows.map(t => t.id === st.editing ? formHTML(st, t) : todoHTML(t, st)).join('')}</div></div>` : '';
   }).join('');
-  return form + (secs || (st.adding ? '' : `<div class="cd-card cd-empty">No to-dos for ${P[st.project].name} yet.</div>`));
+  // Ticked off the one the clock was on: what's next in that project, one key away (NextUpCard)
+  const nu = st.nextUp, next = nu && nu.next != null ? st.todos.find(t => t.id === nu.next && t.stage !== 'done') : null;
+  const card = nu && !st.adding ? `<div class="cd-next"><div class="cd-next-h">${stageIcon('done')}<span>Done · ${esc(nu.done)}</span><button type="button" data-act="next-close" aria-label="Not now">${ICON.x}</button></div>${next
+    ? `<div class="cd-next-l">Next up</div><div class="cd-next-row">${stageIcon(next.stage)}<span>${esc(next.title)}</span>${priorityIcon(next.prio)}<button type="button" class="cd-solid" data-start="${next.id}">${ICON.play}Start ${key('enter')}</button></div>`
+    : `<div class="cd-next-last">That was the last one in ${P[nu.p].tag}. Pick another below, or press C for a new one.</div>`}</div>` : '';
+  const done = mine.filter(t => t.stage === 'done').length;
+  const doneHead = done ? `<div class="cd-sec"><div class="cd-sec-h">${stageIcon('done')}<span>Done</span><span class="cd-soft">${done}</span>${ICON.right}</div></div>` : '';
+  return form + card + ((secs + doneHead) || (st.adding ? '' : `<div class="cd-card cd-empty">No to-dos for ${P[st.project].name} yet.</div>`));
 }
 
 function insightsPane() {
@@ -207,13 +244,16 @@ function insightsPane() {
   <div class="cd-head"><span class="cd-title">Insights</span><i class="cd-grow"></i>
     <div class="cd-seg" data-seg><i class="cd-seg-pill"></i>${['Days', 'Week', 'Month', 'Year'].map(t => `<button type="button" data-tab="${t.toLowerCase()}"${t === 'Days' ? ' tabindex="-1" aria-disabled="true"' : ''}>${t}</button>`).join('')}</div>
     <button type="button" class="cd-sq" data-act="close-ins" aria-label="Close Insights">${ICON.x}</button></div>
-  <div class="cd-range"><button type="button" class="cd-sq" data-step="-1" aria-label="Earlier">${ICON.left}</button><span class="cd-range-t" data-range></span><button type="button" class="cd-sq" data-step="1" aria-label="Later">${ICON.right}</button></div>
-  <div class="cd-body">
-    <div class="cd-tiles"><div class="cd-card cd-tile"><small>Logged</small><span data-logged></span></div><div class="cd-card cd-tile"><small>Daily average</small><span data-average></span></div></div>
+  <div class="cd-range"><button type="button" class="cd-sq" data-step="-1" aria-label="Earlier">${ICON.left}</button><span class="cd-range-t" data-range></span><button type="button" class="cd-sq" data-step="1" aria-label="Later">${ICON.right}</button><i class="cd-grow"></i><button type="button" class="cd-link" data-act="today" hidden>Today</button></div>
+  <div class="cd-body" data-body>
+    <div class="cd-tiles"><div class="cd-card cd-tile"><small data-logged-l>Logged</small><span data-logged></span></div><div class="cd-card cd-tile"><small>Daily average</small><span data-average></span></div></div>
     <div class="cd-card cd-chart"><div class="cd-cap" data-unit></div>
       <div class="cd-plotrow"><div class="cd-axis" data-axis></div><div class="cd-plot" data-plot></div></div>
       <div class="cd-xl" data-xl></div><div class="cd-detail" data-detail></div></div>
-    <div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><i>${ICON.donut}</i><i class="is-on">${ICON.bars}</i></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div></div>
+    <div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><i>${ICON.donut}</i><i class="is-on">${ICON.bars}</i></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div><div class="cd-prows" data-prows></div><div class="cd-pfoot"><span class="cd-hint"><span class="cd-keys">${key('⌥')}${key('click')}</span>only this one</span></div></div>
+    <div class="cd-rule"></div>
+    <div class="cd-tiles" data-recent></div>
+    <div class="cd-card cd-rhythm" data-rhythm></div>
   </div>
 </div>`;
 }
@@ -252,7 +292,7 @@ function buckets(r) {
       const parts = {}; let days = 0;
       for (let i = 0; i < 7; i++) { const d = addDays(s, i); if (d < r.start || d >= r.end) continue; const p = dayParts(d); if (sum(p)) days++; for (const k in p) parts[k] = (parts[k] || 0) + p[k]; }
       const i = out.length;
-      out.push({ parts, days, label: i % 4 === 0 ? 'W' + isoWeek(s) : '', name: `W${isoWeek(s)} · ${s.getDate()} ${MONTHS[s.getMonth()].slice(0, 3)}`, now: s <= NOW && NOW < addDays(s, 7) });
+      out.push({ parts, days, label: i % 4 === 0 ? 'W' + isoWeek(s) : '', name: `W${isoWeek(s)} · ${spanText(s, addDays(s, 6))}`, now: s <= NOW && NOW < addDays(s, 7) });
     }
     return out;
   }
@@ -263,23 +303,34 @@ function buckets(r) {
   }
   return out;
 }
-// Clean whole hours on the axis, four steps at most
+// "23–29 Nov", "28 Sep – 3 Oct" (TimeRange.span)
+function spanText(a, b) {
+  const m = d => MONTHS[d.getMonth()].slice(0, 3);
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`;
+}
+// Whole-hour lines, five at most, with room on top for the caps (RangeChart.scale)
 function scaleFor(maxMin) {
-  const hours = Math.max(1, maxMin / 60);
-  const step = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50].find(s => Math.ceil(hours / s) <= 4) || 60;
-  const top = Math.ceil(hours / step) * step, ticks = [];
+  const hours = Math.max(maxMin / 60, 1), step = [1, 2, 4, 8, 12, 24, 48, 100, 200].find(s => hours / s <= 4) || 200;
+  let top = Math.ceil(hours / step) * step;
+  if (hours > top - step * 0.2) top += step;
+  const ticks = [];
   for (let t = 0; t <= top; t += step) ticks.push(t);
   return { top: top * 60, ticks };
 }
 
-function drawRange(host, r, extra) {
+function drawRange(host, r, extra, hidden) {
   const q = s => host.querySelector(s), list = buckets(r), n = list.length;
-  list.forEach(b => { b.total = sum(b.parts); });
   const more = sum(extra || {});
-  if (more) { const t = list.find(b => b.now); if (t) { t.parts = { ...t.parts }; for (const k in extra) t.parts[k] = (t.parts[k] || 0) + extra[k]; t.total += more; t.days = t.days || 1; } }
-  const total = list.reduce((a, b) => a + b.total, 0), days = list.reduce((a, b) => a + b.days, 0);
+  if (more) { const t = list.find(b => b.now); if (t) { t.parts = { ...t.parts }; for (const k in extra) t.parts[k] = (t.parts[k] || 0) + extra[k]; t.days = t.days || 1; } }
+  // every project's own time in the range, whatever is unticked: its row keeps showing it
+  const all = PROJECTS.map(p => ({ p, min: list.reduce((a, b) => a + (b.parts[p.key] || 0), 0) })).filter(x => x.min).sort((a, b) => b.min - a.min);
+  if (hidden.size) list.forEach(b => { b.parts = Object.fromEntries(Object.entries(b.parts).filter(([k]) => !hidden.has(k))); });
+  list.forEach(b => { b.total = sum(b.parts); });
+  const total = list.reduce((a, b) => a + b.total, 0), days = list.reduce((a, b) => a + (b.total ? b.days || 1 : 0), 0);
   const scale = scaleFor(Math.max(...list.map(b => b.total))), values = n <= 14, inset = n <= 7 ? 7 : n <= 14 ? 4 : n <= 31 ? 2 : 1;
   q('[data-range]').textContent = rangeTitle(r);
+  q('[data-act="today"]').hidden = holdsNow(r);
+  q('[data-logged-l]').textContent = hidden.size ? 'Logged · filtered' : 'Logged';
   q('[data-logged]').textContent = hm(total);
   q('[data-average]').textContent = hm(days ? total / days : 0);
   q('[data-unit]').textContent = r.kind === 'year' ? 'Per week' : 'Per day';
@@ -296,14 +347,14 @@ function drawRange(host, r, extra) {
   q('[data-detail]').innerHTML = '';
   const next = q('[data-step="1"]'), can = stepRange(r, 1).start <= NOW;
   next.disabled = !can;
-  // the projects card: one column each, as tall as its share of the biggest
-  const per = PROJECTS.map(p => ({ p, min: list.reduce((a, b) => a + (b.parts[p.key] || 0), 0) })).filter(x => x.min).sort((a, b) => b.min - a.min);
-  const biggest = per.length ? per[0].min : 1;
-  q('[data-ptotal]').textContent = hm(total);
+  // the projects card: one column each, as tall as its share of the biggest; under them a row each, ticked or not
+  const per = all.filter(x => !hidden.has(x.p.key)), biggest = per.length ? per[0].min : 1;
+  q('[data-ptotal]').innerHTML = hidden.size ? '<button type="button" class="cd-link" data-act="show-all">Show all</button>' : hm(total);
   q('[data-pbars]').innerHTML = per.map((x, i) => {
     const h = Math.max(3, 166 * x.min / biggest), share = `<span class="cd-share"><b>${Math.round(x.min / total * 100) || '<1'}</b>%</span>`;
     return `<div class="cd-pcol p-${x.p.key}" style="--i:${i}">${h >= 46 ? '' : share}<div class="cd-pbar" style="--h:${h}">${h >= 46 ? share : ''}</div></div>`;
   }).join('');
+  q('[data-prows]').innerHTML = all.map(x => { const off = hidden.has(x.p.key); return `<button type="button" class="cd-prow p-${x.p.key}${off ? ' is-off' : ''}" data-tick="${x.p.key}" aria-pressed="${!off}"><span class="cd-tick">${ICON.check}</span><span class="cd-prow-n">${x.p.name}</span><small>${off ? 'off' : Math.round(x.min / total * 100) + '%'}</small><b>${hm(x.min)}</b></button>`; }).join('');
   return list;
 }
 
@@ -311,6 +362,8 @@ function drawRange(host, r, extra) {
 
 function build(host) {
   host.innerHTML = `<div class="cd-stage"><div class="cd${reduce ? ' is-still' : ''}" data-level="0" role="group" aria-label="Cadence, shown working: the timer, To do and Insights">
+  <div class="cd-strip"><i></i><span class="cd-strip-keys"><span>${key('fn', 'fn')}open</span><span>${key('tab', 'tab')}next pane</span><span>${key('space', 'space')}stop and start</span><span>${key('c', 'new')}new to-do</span></span><span class="cd-strip-touch">Tap the keys, the to-dos and the tabs</span><i></i></div>
+  <button type="button" class="cd-closed" data-act="fn" tabindex="-1"><span>Closed. On your Mac, ${key('fn')} opens it over anything. Click to open it here.</span></button>
   <div class="cd-panel"><div class="cd-track">
     ${timerPane()}
     <button type="button" class="cd-handle" data-act="handle-1" aria-label="Open To do">${ICON.right}${ICON.left}</button>
@@ -321,15 +374,14 @@ function build(host) {
     </div></div>
   </div></div>
   <div class="cd-switch" data-switch><i class="cd-seg-pill"></i><button type="button" data-level="0">Timer</button><button type="button" data-level="1">To do</button><button type="button" data-level="2">Insights</button></div>
-  <p class="cd-try"><span class="cd-try-keys"><span>Try it with your own keys:</span><span>${key('tab')}next pane</span><span>${key('space')}stop or start</span><span>${key('c')}new to-do</span><span>${key('esc')}back</span></span><span class="cd-try-touch">Tap the keys, the to-dos and the tabs to try it.</span></p>
 </div></div>`;
 
   const root = host.querySelector('.cd'), stage = host.querySelector('.cd-stage'), q = s => root.querySelector(s);
-  const ins = q('[data-ins]'), clockEl = q('[data-clock]'), hints = q('[data-hints]'), go = q('[data-go]'), menu = q('[data-menu]'), popEl = q('[data-pop]');
+  const ins = q('[data-ins]'), clockEl = q('[data-clock]'), hints = q('[data-hints]'), go = q('[data-go]'), menu = q('[data-menu]'), popEl = q('[data-pop]'), tasksEl = q('[data-tasks]'), dropEl = q('[data-drop]'), secsEl = q('[data-secs]');
   const wide = () => stage.clientWidth >= 1000;
   const state = {
     level: 0, clock: { running: true, base: 3761, since: Date.now(), p: 'dfs', task: TASK, todo: 0 },
-    todos: TODOS.map(t => ({ ...t })), nextId: TODOS.length, project: 'dfs', lit: null, adding: false, picker: false, pickLit: 0,
+    todos: TODOS.map(t => ({ ...t })), nextId: TODOS.length, project: 'dfs', lit: null, adding: false, picker: false, pickLit: 0, tasks: false, taskLit: -1, drop: null, undo: null, nextUp: null, closed: false, editing: null, hidden: new Set(), worked: new Set([0]), live: false,
     tab: 'month', range: firstRange('month'), extra: {}, auto: [], played: false, visible: false, keys: false,
   };
   const clock = state.clock, todo = id => state.todos.find(t => t.id === id);
@@ -344,7 +396,8 @@ function build(host) {
     q('[data-act="handle-1"]').setAttribute('aria-label', n ? 'Close To do' : 'Open To do');
     q('[data-act="handle-2"]').setAttribute('aria-label', n > 1 ? 'Close Insights' : 'Open Insights');
     root.querySelectorAll('[data-switch] button').forEach(b => b.classList.toggle('is-on', +b.dataset.level === n));
-    if (n === 0 && state.adding) { state.adding = false; paintTodos(); }
+    if (state.drop) { state.drop = null; paintDrop(); }
+    if (n === 0) commitForm();
     paintHints();
     if (n === 2 && was !== 2) grow();
   }
@@ -359,17 +412,19 @@ function build(host) {
   const tabLabel = () => state.level === 0 ? 'to do' : state.level === 1 ? 'insights' : 'close';
   function hintList() {
     const lit = state.level >= 1 && state.lit != null ? todo(state.lit) : null;
+    if (state.tasks) return [...(taskOptions().length ? [[['1', '2', '3'], '', 'pick a to-do']] : []), ['space', 'space', clock.running ? 'stop' : 'start, no task'], ['esc', 'esc', clock.running ? 'close list' : 'close']];   // the app says "close list"; idle, that line is too long for this pane
     if (lit) return [['enter', 'enter', clock.todo === lit.id && clock.running ? 'stop the clock' : clock.running ? 'switch to it' : 'start the clock'], ['space', 'space', 'done'], ['esc', 'esc', 'let go']];
     if (clock.running) return [['space', 'space', 'stop'], ['tab', 'tab', tabLabel()]];
-    if (clock.task) return [['space', 'space', 'start'], ['del', '', 'change'], ['tab', 'tab', tabLabel()]];
-    return [['fn', 'picker', 'project'], ['tab', 'tab', tabLabel()], ['space', 'space', 'start']];
+    if (clock.task) return [['space', 'space', 'start'], ['del', 'tasks', 'change'], ['tab', 'tab', tabLabel()]];
+    return [['fn', 'picker', 'project'], ['tab', 'tab', tabLabel()], ['⇧', '', 'add time']];
   }
-  function paintHints() { hints.innerHTML = hintList().map(h => `<span class="cd-hint">${key(h[0], h[1])}${h[2]}</span>`).join(''); }
+  function paintHints() { hints.innerHTML = hintList().map(h => `<span class="cd-hint">${Array.isArray(h[0]) ? `<span class="cd-keys">${h[0].map(k => key(k)).join('')}</span>` : key(h[0], h[1])}${h[2]}</span>`).join(''); }
   function press(act) {
-    const k = hints.querySelector(`[data-act="${act}"]`);
-    if (!k || reduce) return;
-    k.classList.add('is-down');
-    setTimeout(() => k.classList.remove('is-down'), 160);
+    if (reduce) return;
+    root.querySelectorAll(`.cd-key[data-act="${act}"]`).forEach(k => {
+      k.classList.add('is-down');
+      setTimeout(() => k.classList.remove('is-down'), 160);
+    });
   }
   // A message after a switch, at the top for a few seconds (TimerView.messagePop)
   let popTimer = 0;
@@ -383,24 +438,29 @@ function build(host) {
   /* the clock */
   const seconds = () => clock.running ? clock.base + Math.floor((Date.now() - clock.since) / 1000) : 0;
   let shownClock = '';
-  function paintClock() { const t = clockText(seconds()); if (t !== shownClock) { shownClock = t; clockEl.textContent = t; } }
+  function paintClock() { const t = clockText(seconds()); if (t !== shownClock) { shownClock = t; clockEl.textContent = t; paintToday(); } }
+  // Today's total counts what's running (DayTotal)
+  function paintToday() { const el = q('[data-today-total]'), t = hm(days[0].rows.reduce((a, r) => a + r.min, 0) + (clock.running ? Math.floor(seconds() / 60) : 0)); if (el && el.textContent !== t) el.textContent = t; }
   let ticking = 0;
   function tick(on) {
     clearInterval(ticking); ticking = 0;
     if (on && clock.running) { paintClock(); ticking = setInterval(paintClock, 1000); }
   }
+  // The field: the project (or the key that picks one), then the task: a picked to-do on a light wash, or nothing
   function paintField() {
-    q('[data-field]').className = 'cd-field p-' + clock.p;
-    q('[data-proj-name]').textContent = P[clock.p].name;
+    const p = clock.p, t = clock.todo != null ? todo(clock.todo) : null;
+    q('[data-field]').className = 'cd-field' + (p ? ' p-' + p : ' is-none');
+    q('[data-proj]').innerHTML = p ? `${dia(12)}<span class="cd-proj-name" data-proj-name>${P[p].name}</span>${ICON.down}` : `${key('fn')}<span class="cd-proj-name is-soft" data-proj-name>project</span>${ICON.down}`;
     const task = q('[data-task]');
-    task.textContent = clock.task || (clock.running ? 'no task' : 'task');
     task.classList.toggle('is-empty', !clock.task);
-    go.className = 'cd-go p-' + clock.p;
+    task.innerHTML = clock.task ? `<span class="cd-task-chip">${stageIcon(t ? t.stage : 'next')}<span>${esc(clock.task)}</span></span>`
+      : `<span>${clock.running ? 'no task' : 'task'}</span>${!clock.running && p ? `<span class="cd-hint">${key('space')}start</span>` : ''}`;
+    go.className = 'cd-go' + (p ? ' p-' + p : ' is-calm');
     go.innerHTML = clock.running ? ICON.stop : ICON.play;
     go.setAttribute('aria-label', clock.running ? 'Stop the clock' : 'Start the clock');
     root.classList.toggle('is-idle', !clock.running);
   }
-  function paintList() { q('[data-list]').innerHTML = listHTML(days); }
+  function paintList() { q('[data-list]').innerHTML = listHTML(days, clock.running ? clock.p : null); paintToday(); }
   // What ran is saved: it lands in today's list and in Insights
   function save() {
     if (!clock.running) return null;
@@ -408,25 +468,30 @@ function build(host) {
     if (min) {
       const at = NOW.getHours() * 60 + NOW.getMinutes();
       let row = days[0].rows.find(r => r.key === clock.p);
-      if (!row) { row = { key: clock.p, min: 0, count: 0, from: Math.max(0, at - min), to: at }; days[0].rows.push(row); }
-      row.min += min; row.count += 1;
+      if (!row) row = { key: clock.p, min: 0, count: 0, from: Math.max(0, at - min), to: at };
+      row.min += min; row.count += 1; row.to = Math.max(row.to, at);
+      days[0].rows = [row, ...days[0].rows.filter(r => r !== row)];   // worked on last: on top
       state.extra[clock.p] = (state.extra[clock.p] || 0) + min;
       paintList(); redraw(false);
     }
     return was;
   }
   function begin(p, task, id) { Object.assign(clock, { running: true, base: 0, since: Date.now(), p, task, todo: id }); }
-  function afterClock() { paintField(); paintHints(); paintClock(); tick(state.visible); paintTodos(); }
-  // Space or the square button: stops and saves, or starts again from zero
+  function afterClock() { paintField(); paintHints(); paintClock(); tick(state.visible); paintList(); paintTodos(); paintTasks(); }
+  // Space or the square button. Running: stops and saves, and the field empties (project first, every time).
+  // Nothing running: starts, or opens the project list when none is picked (TimerView.startOrStop)
   function toggleClock() {
-    if (clock.running) { save(); clock.running = false; } else begin(clock.p, clock.task, clock.todo);
+    if (clock.running) { save(); Object.assign(clock, { running: false, p: null, task: null, todo: null }); }
+    else if (!clock.p) { setPicker(true); return; }
+    else begin(clock.p, clock.task, clock.todo);
     afterClock();
   }
-  // Something else gets the clock: what ran is saved first, and the line at the top says so (TimerView.again)
-  function switchTo(p, task, id) {
+  // Something else gets the clock: what ran is saved first. A to-do says "Started"; the play on a day's row says
+  // what was saved (TimerView.again)
+  function switchTo(p, task, id, started) {
     const was = save();
     begin(p, task, id);
-    pop(was && was.sec >= 10 ? `Saved ${P[was.p].name} · ${was.sec < 60 ? was.sec + 's' : hm(was.sec / 60)} · now ${task || P[p].name}` : `Now ${task || P[p].name}`);
+    pop(started ? `Started · ${task}` : was && was.sec >= 10 ? `Saved ${P[was.p].name} · ${was.sec < 60 ? was.sec + 's' : hm(was.sec / 60)} · now ${P[p].name}` : `Now ${P[p].name}`);
     afterClock();
   }
 
@@ -434,26 +499,104 @@ function build(host) {
   function paintMenu() {
     menu.classList.toggle('is-on', state.picker);
     q('[data-act="picker"]').setAttribute('aria-expanded', state.picker);
-    if (state.picker) menu.innerHTML = `<div class="cd-menu-find">Find a project, or press 1–${PROJECTS.length}</div>` + PROJECTS.map((p, i) => `<button type="button" class="cd-pick p-${p.key}${i === state.pickLit ? ' is-lit' : ''}" data-pick="${p.key}"><span class="cd-num">${i + 1}</span><span>${p.name}</span>${p.key === clock.p ? ICON.check : ''}</button>`).join('');
+    if (state.picker) menu.innerHTML = `<div class="cd-menu-find">Find a project, or press 1–9</div>` + PROJECTS.map((p, i) => `<button type="button" class="cd-pick p-${p.key}${i === state.pickLit ? ' is-lit' : ''}" data-pick="${p.key}"><span class="cd-num">${i + 1}</span><span>${p.name}</span>${p.key === clock.p ? ICON.check : ''}</button>`).join('');
   }
-  function setPicker(on) { state.picker = on; if (on) state.pickLit = Math.max(0, PROJECTS.findIndex(p => p.key === clock.p)); paintMenu(); }
+  function setPicker(on) { state.picker = on; if (on && state.tasks) { state.tasks = false; paintTasks(); paintHints(); } if (on) state.pickLit = Math.max(0, PROJECTS.findIndex(p => p.key === clock.p)); paintMenu(); }
   function pick(p) {
     state.picker = false; paintMenu();
-    if (p === clock.p) return;
-    Object.assign(clock, { p, task: null, todo: null });   // the running entry changes project, as in the app
+    if (p !== clock.p) Object.assign(clock, { p, task: null, todo: null });   // a running entry changes project, as in the app
     afterClock();
+    if (!clock.task && taskOptions().length) setTasks(true);   // right after a project: its to-dos
+  }
+
+  /* the project's to-dos under the task slot (TaskList): Doing first, then To do; 1 to 9 pick, the last row is no task */
+  function taskOptions() { return !clock.p ? [] : ['doing', 'next'].flatMap(stage => state.todos.filter(t => t.p === clock.p && t.stage === stage && !t.done).sort(byPriority)).slice(0, 6); }
+  function paintTasks() {
+    tasksEl.className = 'cd-tasks p-' + clock.p + (state.tasks ? ' is-on' : '');
+    q('[data-task]').setAttribute('aria-expanded', state.tasks);
+    if (!state.tasks) return;
+    const opts = taskOptions();
+    tasksEl.innerHTML = `<div class="cd-tasks-h"><i></i><span>${P[clock.p].name} · to-dos, most urgent first</span></div><div class="cd-tasks-rows">`
+      + (opts.length ? '' : '<div class="cd-tasks-empty">No to-dos for this project yet. Tab opens To do, C adds one.</div>')
+      + opts.map((t, i) => `<button type="button" class="cd-trow${i === state.taskLit ? ' is-lit' : ''}" data-taskpick="${t.id}"><span class="cd-num is-out">${i + 1}</span><span>${esc(t.title)}</span>${clock.todo === t.id ? ICON.check : ''}</button>`).join('')
+      + (clock.task ? `<button type="button" class="cd-trow is-none" data-taskpick="none"><span>No task</span>${key('del')}</button>` : '') + '</div>';
+  }
+  function setTasks(on) { state.tasks = on; state.taskLit = -1; if (on) { state.picker = false; paintMenu(); } paintTasks(); paintHints(); }
+  function pickTask(id) {
+    state.tasks = false; paintTasks();
+    if (id === 'none') Object.assign(clock, { task: null, todo: null });
+    else { const t = todo(+id); if (!t) return; Object.assign(clock, { task: t.title, todo: t.id }); state.worked.add(t.id); if (clock.running) t.stage = 'doing'; }
+    afterClock();
+  }
+
+  /* a to-do's stage and priority drop-downs (TodoDropdown): click, the arrows and return, or the number */
+  function dropRows(d) {
+    const t = todo(d.id);
+    return d.kind === 'stage'
+      ? STAGE_MENU.map((st, i) => ({ value: st, key: i + 1, current: t.stage === st, icon: stageIcon(st), title: STAGE_NAME[st] }))
+      : PRIO_MENU.map((pr, i) => ({ value: pr, key: i, current: t.prio === pr, icon: pr ? priorityIcon(pr) : '–', title: PRIO_NAME[pr] }));
+  }
+  function paintDrop() {
+    const d = state.drop;
+    dropEl.classList.toggle('is-on', !!d);
+    if (!d) { dropEl.innerHTML = ''; return; }
+    dropEl.className = 'cd-drop is-on is-' + d.kind;
+    dropEl.innerHTML = `<div class="cd-drop-h">${d.kind === 'stage' ? 'Stage' : 'Priority'}</div>` + dropRows(d).map((r, i) => `<button type="button" class="cd-drow${i === d.lit ? ' is-lit' : ''}" data-droppick="${i}"><span>${r.icon}</span><b>${r.title}</b>${r.current ? ICON.check : ''}<small>${r.key}</small></button>`).join('');
+    // under its row, or above it near the bottom of the pane (the app flips it the same way)
+    const row = q(`[data-todo="${d.id}"]`), pane = dropEl.parentElement.getBoundingClientRect();
+    if (!row) { state.drop = null; paintDrop(); return; }
+    const r = row.getBoundingClientRect(), h = dropEl.offsetHeight, w = dropEl.offsetWidth;
+    const below = r.bottom - pane.top + 4, top = below + h > pane.height - 8 ? Math.max(8, r.top - pane.top - h - 4) : below;
+    dropEl.style.top = top + 'px';
+    dropEl.style.left = (d.kind === 'stage' ? r.left - pane.left + 6 : r.right - pane.left - w - 6) + 'px';
+  }
+  function setDrop(id, kind) {
+    if (id == null || (state.drop && state.drop.id === id && state.drop.kind === kind)) state.drop = null;
+    else { const t = todo(id); if (!t || t.done) return; state.lit = id; state.drop = { id, kind, lit: kind === 'stage' ? STAGE_MENU.indexOf('done') : PRIO_MENU.indexOf(t.prio) }; paintTodos(); paintHints(); }
+    paintDrop();
+  }
+  function pickDrop(i) {
+    const d = state.drop, row = d && dropRows(d)[i], t = d && todo(d.id);
+    state.drop = null; paintDrop();
+    if (!row || !t) return;
+    if (d.kind === 'stage') {
+      if (row.value === 'done') { doneTodo(t.id); return; }
+      const was = t.stage; if (was === row.value) return;
+      t.stage = row.value; remember(t.title, () => { t.stage = was; });
+    } else {
+      const was = t.prio; if (was === row.value) return;
+      t.prio = row.value; remember(t.title, () => { t.prio = was; });
+    }
+    paintTodos(); paintTasks();
+  }
+  // cmd Z takes back the last change to a to-do (Store.lastUndo: "Back: ...")
+  function remember(label, back, word) { state.undo = { label, back, word: word || 'Back' }; }
+  function undo() {
+    const u = state.undo;
+    if (!u) return false;
+    state.undo = null; u.back();
+    paintTodos(); paintTasks(); paintHints();
+    pop(`${u.word} · ${u.label}`);
+    return true;
   }
 
   /* To do */
   function paintTodos() {
-    const input = q('[data-new]'), typed = input ? input.value : '', had = input && document.activeElement === input;
+    const input = q('[data-new]'), was = input && input.closest('[data-form]').dataset.form, typed = input ? input.value : '', had = input && document.activeElement === input;
     q('[data-chips]').innerHTML = chipsHTML(state.project);
-    q('[data-secs]').innerHTML = todosHTML(state);
+    secsEl.innerHTML = todosHTML(state);
     const now = q('[data-new]');
-    if (now) { now.value = typed; if (had) now.focus({ preventScroll: true }); }
+    if (now && now.closest('[data-form]').dataset.form === was) { now.value = typed; if (had) now.focus({ preventScroll: true }); }
+    paintRhythm();
   }
-  const listed = () => STAGES.flatMap(([stage]) => state.todos.filter(t => t.stage === stage && !t.done && (!state.project || t.p === state.project)));
-  function light(id) { state.lit = id; paintTodos(); paintHints(); }
+  // Keeps a row in sight inside its own list, without moving the page
+  function reveal(el) {
+    if (!el) return;
+    const c = secsEl.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (r.top < c.top + 8) secsEl.scrollTop -= c.top + 8 - r.top; else if (r.bottom > c.bottom - 24) secsEl.scrollTop += r.bottom - c.bottom + 24;
+  }
+  const listed = () => STAGES.flatMap(([stage]) => state.todos.filter(t => t.stage === stage && !t.done && (!state.project || t.p === state.project)).sort(byPriority));
+  function light(id) { state.lit = id; if (state.drop) { state.drop = null; paintDrop(); } paintTodos(); paintHints(); if (id != null) reveal(q(`[data-todo="${id}"]`)); }
   function moveLit(by) {
     const all = listed();
     if (!all.length) return;
@@ -463,45 +606,106 @@ function build(host) {
   // return or play: the clock goes on it (and it moves to Doing); on the one it's already on, it stops
   function startTodo(id) {
     const t = todo(id);
-    if (!t || t.done) return;
-    state.lit = null;
+    if (!t || t.done || t.stage === 'done') return;
+    state.lit = null; state.nextUp = null;
     if (clock.todo === id) { toggleClock(); return; }
-    t.stage = 'doing';
-    switchTo(t.p, t.title, id);
+    t.stage = 'doing'; state.worked.add(id);
+    switchTo(t.p, t.title, id, true);
   }
-  // space or the tick: done. It strikes through, then leaves the list
-  function doneTodo(id) {
+  // space or the tick: done. It shows in place for a beat (diamond full, title struck through), then moves to Done.
+  // On the one the clock is on: its time is saved, the clock goes on with the project, and Next up offers the
+  // most urgent one left (TodoPane.apply)
+  function doneTodo(id, byKey) {
     const t = todo(id);
-    if (!t || t.done) return;
+    if (!t || t.done || t.stage === 'done') return;
+    const was = t.stage, wasCurrent = clock.todo === id, order = listed(), below = order[order.findIndex(x => x.id === id) + 1];
     t.done = true;
-    if (state.lit === id) state.lit = null;
+    if (state.drop) { state.drop = null; paintDrop(); }
     paintTodos(); paintHints();
     setTimeout(() => {
-      state.todos = state.todos.filter(x => x.id !== id);
-      if (clock.todo === id) clock.todo = null;
-      paintTodos();
-    }, reduce ? 0 : 700);
+      t.done = false; t.stage = 'done';
+      remember(t.title, () => { t.stage = was; if (state.nextUp && state.nextUp.done === t.title) state.nextUp = null; });
+      if (wasCurrent) {
+        if (clock.running) { save(); begin(clock.p, null, null); } else Object.assign(clock, { task: null, todo: null });
+        const next = ['doing', 'next'].flatMap(stage => state.todos.filter(x => x.p === t.p && x.stage === stage).sort(byPriority))[0];
+        state.lit = null;
+        state.nextUp = { done: t.title, p: t.p, next: next ? next.id : null };
+        pop(next ? `Done · ${t.title} · next: ${next.title} ⏎` : `Done · ${t.title}`);
+        afterClock();
+      } else {
+        if (state.lit === id) state.lit = byKey && below ? below.id : null;
+        pop(`Done · ${t.title}`);
+        paintTodos(); paintTasks(); paintHints();
+      }
+    }, reduce ? 0 : 450);
   }
-  function setAdding(on) {
-    if (on && state.level < 1) setLevel(1);
-    state.adding = on;
-    if (on) state.lit = null;
-    paintTodos(); paintHints();
-    if (on) { const i = q('[data-new]'); if (i) i.focus({ preventScroll: true }); }
+  // delete on the lit one (or the bin in its card): it goes, and cmd Z brings it back
+  function removeTodo(id) {
+    const t = todo(id);
+    if (!t) return;
+    if (state.editing === id) state.editing = null;
+    const at = state.todos.indexOf(t), onClock = clock.todo === id;
+    state.todos.splice(at, 1);
+    state.lit = null;
+    if (onClock) clock.todo = null;
+    remember(t.title, () => { state.todos.splice(Math.min(at, state.todos.length), 0, t); if (onClock && clock.task === t.title) clock.todo = id; });
+    paintTodos(); paintTasks(); paintHints();
+    pop(`Deleted · ${t.title} · ⌘Z brings it back`);
   }
-  function addTodo(title) {
-    title = title.trim();
-    if (!title) return;
-    const t = { id: state.nextId++, p: state.project || 'dfs', stage: 'next', title, prio: 0 };
-    state.todos.push(t);
-    state.adding = false; state.lit = t.id;
+  // The card: C or + New for a new one, a click on a row for that one. Return, Save, esc, a click elsewhere and the
+  // pane closing all keep what's in it (no Cancel, as in the app)
+  function commitForm() {
+    const input = q('[data-new]'), title = input ? input.value.trim() : '';
+    if (state.adding) {
+      state.adding = false;
+      if (title) {
+        const t = { id: state.nextId++, p: state.project || 'dfs', stage: 'next', title, prio: 0 };
+        state.todos.push(t);
+        remember(t.title, () => { state.todos = state.todos.filter(x => x !== t); }, 'Taken back');
+        pop(`Added to To do · ${P[t.p].tag}`);
+      }
+    } else if (state.editing != null) {
+      const t = todo(state.editing), old = t && t.title;
+      state.editing = null;
+      if (t && title && title !== old) {
+        t.title = title;
+        if (clock.todo === t.id) clock.task = title;
+        remember(old, () => { t.title = old; if (clock.todo === t.id) clock.task = old; paintField(); });
+        paintField();
+      }
+    } else return false;
+    paintTodos(); paintTasks(); paintHints();
+    return true;
+  }
+  function openForm(id) {
+    commitForm();
+    if (state.level < 1) setLevel(1);
+    if (state.drop) { state.drop = null; paintDrop(); }
+    state.lit = null;
+    if (id == null) { state.adding = true; secsEl.scrollTop = 0; } else state.editing = id;
     paintTodos(); paintHints();
+    const i = q('[data-new]');
+    if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length); reveal(i.closest('[data-form]')); }
+  }
+
+  /* what the Rhythm check says, from the same numbers the app uses (Insights.advice): an urgent to-do without a
+     minute, too much in Doing at once, and the busiest hours as a window to protect */
+  function paintRhythm() {
+    const host = q('[data-rhythm]');
+    if (!host) return;
+    const open = state.todos.filter(t => t.stage !== 'done' && !t.done), items = [];
+    const untouched = [4, 3].map(pr => open.find(t => t.prio === pr && !state.worked.has(t.id))).find(Boolean);
+    if (untouched) items.push([`“${esc(untouched.title)}” is ${untouched.prio === 4 ? 'urgent' : 'high-priority'} and hasn't had a minute this week.`, 'Where your hours go shows what really matters, whatever the list says. Give it the first block of tomorrow, before anything else.', 'Prioritization']);
+    const doing = open.filter(t => t.stage === 'doing').length;
+    if (doing >= 4) items.push([`${doing} to-dos in Doing at once.`, 'Doing means now, and you can only be in one place. Keep it to two and move the rest back to To do, the most important on top.', 'Prioritization']);
+    items.push(['Your busiest hours: Tuesdays, 9:00 to 11:00.', "Make that a protected window. Block it in your calendar and let Rhythms keep the distractions out while you're in it.", 'Protected time windows', true]);
+    host.innerHTML = '<div class="cd-rhythm-h"><span class="cd-cap">Rhythm check</span><small>last 30 days</small></div>' + items.map(([title, body, ritual, rhythms]) => `<div class="cd-advice"><b>${title}</b><p>${body}</p><div><span class="cd-ritual">${ritual}</span>${rhythms ? `<a class="cd-ghost is-calm" href="/rhythms">Set it up in Rhythms${ICON.out}</a>` : ''}</div></div>`).join('');
   }
 
   /* Insights */
   let shown = [];
   function redraw(regrow = true) {
-    shown = drawRange(ins, state.range, state.extra);
+    shown = drawRange(ins, state.range, state.extra, state.hidden);
     const i = ['days', 'week', 'month', 'year'].indexOf(state.tab);
     q('[data-seg]').style.setProperty('--at', i);
     q('[data-seg]').querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b.dataset.tab === state.tab));
@@ -514,33 +718,54 @@ function build(host) {
     hovered = i;
     plot.querySelectorAll('.cd-col.is-hov').forEach(c => c.classList.remove('is-hov'));
     const b = shown[i];
-    if (!b || !b.total) { plot.classList.remove('is-hov'); detail.innerHTML = ''; return; }
-    plot.classList.add('is-hov');
+    plot.classList.toggle('is-hov', !!(b && b.total));
+    if (!b) { detail.innerHTML = ''; return; }
+    if (!b.total) { detail.innerHTML = `<span>${b.name} · nothing tracked</span>`; return; }
     plot.querySelector(`.cd-col[data-i="${i}"]`).classList.add('is-hov');
-    const top = PROJECTS.filter(p => b.parts[p.key]).sort((x, y) => b.parts[y.key] - b.parts[x.key]).slice(0, 2);
-    detail.innerHTML = `<span>${b.name} · ${hm(b.total)}</span><span class="cd-soft">${top.map(p => `<span class="cd-dot p-${p.key}"></span>${p.name} ${hm(b.parts[p.key])}`).join('<i></i>')}</span>`;
+    const top = PROJECTS.filter(p => b.parts[p.key]).sort((x, y) => b.parts[y.key] - b.parts[x.key]).slice(0, 3);
+    detail.innerHTML = `<span>${b.name} · ${hm(b.total)}</span><span class="cd-soft">${top.map(p => `<span><i class="cd-dot p-${p.key}"></i>${p.name} ${hm(b.parts[p.key])}</span>`).join('')}</span>`;
   }
   plot.addEventListener('pointermove', e => { const c = e.target.closest('.cd-col'); hover(c ? +c.dataset.i : -1); });
   plot.addEventListener('pointerleave', () => hover(-1));
+
+  /* closed (esc on the timer alone) and open again (fn): the panel leaves upwards and drops back in, as on the Mac */
+  function setClosed(on) {
+    state.closed = on;
+    if (on) { setPicker(false); if (state.tasks) setTasks(false); }
+    root.classList.toggle('is-closed', on);
+    root.classList.toggle('is-in', !on);
+    q('.cd-panel').toggleAttribute('inert', on);
+  }
 
   /* what a key or a click does */
   function stopAuto() { state.auto.forEach(clearTimeout); state.auto = []; }
   // false = nothing to do here (a key is then left to the page)
   function act(name) {
+    if (state.closed && name !== 'fn') { setClosed(false); return true; }   // any of its keys wakes it
     if (name === 'tab') setLevel(state.level === 2 ? 0 : state.level + 1);
     else if (name === 'tab-back') { if (!state.level) return false; setLevel(state.level - 1); }
-    else if (name === 'space') { if (state.level >= 1 && state.lit != null) doneTodo(state.lit); else toggleClock(); }
+    else if (name === 'space') { if (state.tasks) { setTasks(false); toggleClock(); } else if (state.drop) pickDrop(state.drop.lit); else if (state.level >= 1 && state.lit != null) doneTodo(state.lit, true); else toggleClock(); }
     else if (name === 'go') toggleClock();
-    else if (name === 'enter') { if (state.picker) pick(PROJECTS[state.pickLit].key); else if (state.level >= 1 && state.lit != null) startTodo(state.lit); else toggleClock(); }
-    else if (name === 'esc') {
-      if (state.picker) setPicker(false);
-      else if (state.adding) setAdding(false);
-      else if (state.lit != null) light(null);
-      else if (state.level) setLevel(state.level - 1);
-      else return false;
+    else if (name === 'enter') { if (state.drop) pickDrop(state.drop.lit); else if (state.tasks) { const o = taskOptions()[state.taskLit]; if (o) pickTask(o.id); else { setTasks(false); toggleClock(); } } else if (state.picker) pick(PROJECTS[state.pickLit].key); else if (state.level >= 1 && state.lit != null) startTodo(state.lit); else if (state.level >= 1 && state.nextUp && state.nextUp.next != null && todo(state.nextUp.next)) startTodo(state.nextUp.next); else toggleClock(); }
+    else if (name === 'esc') {   // steps back from the right, as the app does (PanelWindow.onCancel)
+      if (state.drop) setDrop(null);
+      else if (state.tasks) setTasks(false);
+      else if (state.picker) setPicker(false);
+      else if (commitForm()) { /* the open card is kept and closed */ }
+      else if (state.level === 2) setLevel(1);
+      else if (state.level === 1 && state.nextUp) { state.nextUp = null; paintTodos(); }
+      else if (state.level === 1 && state.lit != null) light(null);
+      else if (state.level) setLevel(0);
+      else setClosed(true);   // esc on the timer alone closes Cadence; fn brings it back
     }
+    else if (name === 'fn') { if (state.closed) setClosed(false); else setPicker(!state.picker); }   // fn opens Cadence; fn again, the projects
+    else if (name === 'next-close') { state.nextUp = null; paintTodos(); }
     else if (name === 'picker') setPicker(!state.picker);
-    else if (name === 'new') setAdding(true);
+    else if (name === 'tasks') setTasks(!state.tasks);
+    else if (name === 'undo') return undo();
+    else if (name === 'new') openForm(null);
+    else if (name === 'today') { state.range = rangeOf(state.tab, TODAY0); redraw(); }
+    else if (name === 'show-all') { state.hidden.clear(); redraw(false); }
     else if (name === 'handle-1' || name === 'close-todo') setLevel(state.level ? 0 : 1);
     else if (name === 'handle-2') setLevel(state.level === 2 ? 1 : 2);
     else if (name === 'close-ins') setLevel(1);
@@ -550,50 +775,96 @@ function build(host) {
   root.addEventListener('click', e => {
     const hit = s => e.target.closest(s);
     if (state.picker && !hit('[data-menu]') && !hit('[data-act="picker"]')) setPicker(false);
-    const t = hit('[data-pick],[data-done],[data-start],[data-again],[data-chip],[data-act],[data-tab],[data-step],[data-switch] button,[data-todo]');
-    if (!t || t.disabled || hit('[data-form]')) return;
+    if (state.tasks && !hit('[data-tasks]') && !hit('[data-act="tasks"]')) setTasks(false);
+    if (state.drop && !hit('[data-drop]') && !hit('[data-stage-of],[data-prio-of]')) setDrop(null);
+    setLive(true);
+    if (hit('[data-bin]')) { stopAuto(); removeTodo(+hit('[data-bin]').dataset.bin); return; }
+    if (hit('[data-form]')) return;
+    if (hit('a[href]')) return;
+    const t = hit('[data-pick],[data-taskpick],[data-droppick],[data-stage-of],[data-prio-of],[data-done],[data-start],[data-again],[data-chip],[data-tick],[data-act],[data-tab],[data-step],[data-switch] button,[data-todo]');
+    if ((state.adding || state.editing != null) && !(t && t.dataset.act === 'new')) commitForm();   // a click elsewhere keeps the card
+    if (!t || t.disabled) return;
     stopAuto();
     const d = t.dataset;
     if (d.pick) pick(d.pick);
+    else if (d.tick) {   // a project's tick in Insights: out of the chart and the totals, or back; with alt, only this one
+      const h = state.hidden, others = PROJECTS.map(x => x.key).filter(k => k !== d.tick);
+      if (e.altKey) { const only = !h.has(d.tick) && others.every(k => h.has(k)); h.clear(); if (!only) others.forEach(k => h.add(k)); }
+      else if (h.has(d.tick)) h.delete(d.tick); else h.add(d.tick);
+      redraw(false);
+    }
+    else if (d.taskpick) pickTask(d.taskpick);
+    else if (d.droppick) pickDrop(+d.droppick);
+    else if (d.stageOf) setDrop(+d.stageOf, 'stage');
+    else if (d.prioOf) setDrop(+d.prioOf, 'prio');
     else if (d.done) doneTodo(+d.done);
     else if (d.start) startTodo(+d.start);
-    else if (d.again) switchTo(d.again, null, null);
+    else if (d.again) switchTo(d.again, null, null, false);
     else if (d.chip !== undefined) { state.project = d.chip || null; state.lit = null; paintTodos(); paintHints(); }
     else if (d.act) { act(d.act); if (t.classList.contains('cd-key')) press(d.act); }
     else if (d.tab) { if (d.tab !== 'days' && d.tab !== state.tab) { state.tab = d.tab; state.range = firstRange(state.tab); redraw(); } }
     else if (d.step) { state.range = stepRange(state.range, +d.step); redraw(); }
-    else if (d.todo !== undefined) light(state.lit === +d.todo ? null : +d.todo);
+    else if (d.todo !== undefined) openForm(+d.todo);   // a click opens the to-do; the arrows light it
     else setLevel(+d.level);
     // a clicked button doesn't keep the keyboard: the next space is the clock's again
-    if (e.detail && document.activeElement && root.contains(document.activeElement) && !document.activeElement.matches('[data-new]')) document.activeElement.blur();
+    if (e.detail && document.activeElement && root.contains(document.activeElement) && !document.activeElement.matches('input')) document.activeElement.blur();
   });
-  // the new to-do's field: return adds it, esc lets it go
-  root.addEventListener('submit', e => { e.preventDefault(); const i = q('[data-new]'); if (i && i.value.trim()) addTodo(i.value); else setAdding(false); });
-  root.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.matches('[data-new]')) { e.stopPropagation(); setAdding(false); } });
+  // the card's field: return and esc both keep it
+  root.addEventListener('submit', e => { e.preventDefault(); commitForm(); });
+  root.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.matches('.cd-form input')) { e.stopPropagation(); commitForm(); } });
+  // a click anywhere else on the page: the demo lets go of the wheel
+  document.addEventListener('pointerdown', e => { if (state.live && !root.contains(e.target)) setLive(false); });
+  // While you're working in it, its lists scroll like the app's; before that the wheel is the page's
+  function setLive(on) {
+    if (state.live === on) return;
+    state.live = on;
+    root.classList.toggle('is-live', on);
+    [q('[data-list]'), secsEl, q('[data-body]')].forEach(el => { if (on) el.setAttribute('data-lenis-prevent', ''); else el.removeAttribute('data-lenis-prevent'); });
+  }
 
   /* your own keys, while the demo is at least half on screen and the cursor isn't in a field */
   document.addEventListener('keydown', e => {
-    if (!state.keys || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+    if (!state.keys || e.altKey || e.defaultPrevented) return;
     const el = e.target instanceof Element ? e.target : null;
     if (el && el.closest('input,textarea,select,[contenteditable]')) return;
+    if (e.metaKey || e.ctrlKey) { if ((e.key === 'z' || e.key === 'Z') && !e.shiftKey && act('undo')) { e.preventDefault(); stopAuto(); } return; }
     const onButton = el && el.closest('button,a,summary,[role="button"]'), k = e.key;
+    if (state.closed && !['Tab', ' ', 'Enter', 'Escape', 'Fn', 'c', 'C'].includes(k)) return;
     let name = '';
+    if (k === 'Tab' && state.picker && !e.shiftKey) { e.preventDefault(); stopAuto(); pick(PROJECTS[state.pickLit].key); return; }   // tab picks the lit project
     if (k === 'Tab') name = e.shiftKey ? 'tab-back' : 'tab';
     else if (k === ' ' || k === 'Enter') { if (onButton) return; name = k === ' ' ? 'space' : 'enter'; }
     else if (k === 'Escape') name = 'esc';
     else if (k === 'c' || k === 'C') name = 'new';
+    else if (k === 'Fn') name = 'fn';   // few browsers pass it on; the Mac's own fn (and a real Cadence) can't be held back by a page
+    else if (state.drop && /^[0-9]$/.test(k)) { const i = dropRows(state.drop).findIndex(r => String(r.key) === k); if (i < 0) return; e.preventDefault(); stopAuto(); pickDrop(i); return; }
+    else if (state.tasks && /^[1-9]$/.test(k) && taskOptions()[k - 1]) { e.preventDefault(); stopAuto(); pickTask(taskOptions()[k - 1].id); return; }
     else if (state.picker && /^[1-9]$/.test(k) && PROJECTS[k - 1]) { e.preventDefault(); stopAuto(); pick(PROJECTS[k - 1].key); return; }
+    else if (k === 'Backspace' && state.tasks && clock.task) { e.preventDefault(); stopAuto(); pickTask('none'); return; }
+    else if (state.level >= 1 && state.lit != null && !state.drop && /^[spSP]$/.test(k)) { e.preventDefault(); stopAuto(); setDrop(state.lit, /s/i.test(k) ? 'stage' : 'prio'); return; }
+    else if (state.level >= 1 && state.lit != null && !state.drop && (k === 'Backspace' || k === 'Delete')) { e.preventDefault(); stopAuto(); removeTodo(state.lit); return; }
+    else if (state.level >= 1 && !state.drop && !state.tasks && !state.picker && (k === 'ArrowLeft' || k === 'ArrowRight' || /^[0-9]$/.test(k))) {
+      // To do's project filter: 0 is All, 1 to 4 the projects, left and right step through them
+      const keys = [null, ...PROJECTS.map(p => p.key)], at = keys.indexOf(state.project);
+      const to = /^[0-9]$/.test(k) ? +k : Math.min(Math.max(at + (k === 'ArrowRight' ? 1 : -1), 0), keys.length - 1);
+      if (to >= keys.length) return;
+      e.preventDefault(); stopAuto();
+      if (to !== at) { state.project = keys[to]; state.lit = null; paintTodos(); paintHints(); }
+      return;
+    }
     else if (k === 'ArrowDown' || k === 'ArrowUp') {
       const by = k === 'ArrowDown' ? 1 : -1;
-      if (state.picker) { state.pickLit = Math.min(Math.max(state.pickLit + by, 0), PROJECTS.length - 1); paintMenu(); }
+      if (state.drop) { state.drop.lit = Math.min(Math.max(state.drop.lit + by, 0), dropRows(state.drop).length - 1); paintDrop(); }
+      else if (state.tasks) { const n = taskOptions().length; if (n) { state.taskLit = state.taskLit < 0 ? (by > 0 ? 0 : n - 1) : Math.min(Math.max(state.taskLit + by, 0), n - 1); paintTasks(); } }
+      else if (state.picker) { state.pickLit = Math.min(Math.max(state.pickLit + by, 0), PROJECTS.length - 1); paintMenu(); }
       else if (state.level >= 1) moveLit(by);
       else return;
       e.preventDefault(); stopAuto(); return;
     }
     else return;
     if (act(name) === false) return;
-    e.preventDefault(); stopAuto();
-    press(name === 'tab-back' ? 'tab' : name);
+    e.preventDefault(); stopAuto(); setLive(true);
+    press(name === 'tab-back' ? 'tab' : name === 'esc' || name === 'enter' ? name : name);
   });
 
   /* once, when it comes into view: the panel drops in, then tab opens To do, tab opens Insights */
@@ -609,7 +880,9 @@ function build(host) {
     if (!wide()) later(5600, tab);   // one pane at a time: tab's third press ("close") brings the timer back
   }
 
-  paintList(); paintField(); paintTodos(); paintMenu();
+  secsEl.addEventListener('scroll', () => { if (state.drop) { state.drop = null; paintDrop(); } }, { passive: true });
+  { const r = recent(); q('[data-recent]').innerHTML = `<div class="cd-card cd-tile"><small>Average day</small><span>${hm(r.average)}</span></div><div class="cd-card cd-tile"><small>Days off</small><span>${r.off} of 30</span></div><div class="cd-card cd-tile"><small>Switches a day</small><span>${r.switches.toFixed(1)}</span></div>`; }
+  paintList(); paintField(); paintTodos(); paintMenu(); paintTasks();
   redraw(false);
   setLevel(0);
   paintClock();
@@ -617,6 +890,7 @@ function build(host) {
   new IntersectionObserver(([e]) => {
     state.visible = e.isIntersecting;
     state.keys = e.intersectionRatio >= 0.5;
+    if (!state.keys) setLive(false);
     root.classList.toggle('is-off', !state.visible);
     tick(state.visible);
     if (e.intersectionRatio >= 0.35) play();
@@ -632,7 +906,7 @@ function injectCSS() {
   const s = document.createElement('style');
   s.textContent = `@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url("${HERE}SpaceMono-Regular.woff2") format("woff2")}` + u(`
 .cd-stage{container-type:inline-size;width:100%}
-.cd{--u:min(1px,calc((100cqw - 80px)/1240));--calm:#1a97d7;--sand:#f1ede3;--card:#fbf7ef;--ink:#3d3a36;--soft:#7d776f;--line:#dfd5ca;--bar:#5e5a55;--seg:#e6ddd2;--pill:#fbf7ef;
+.cd{position:relative;--u:min(1px,calc((100cqw - 80px)/1240));--calm:#1a97d7;--sand:#f1ede3;--card:#fbf7ef;--ink:#3d3a36;--soft:#7d776f;--line:#dfd5ca;--bar:#5e5a55;--seg:#e6ddd2;--pill:#fbf7ef;
   --p-vermilion:#e9502e;--p-mint:#1c9e83;--p-violet:#7b52de;--p-sky:#2a9fd6;--p-marigold:#e5a532;--shade:rgba(61,58,54,.4);
   display:flex;flex-direction:column;align-items:center;font-family:"Space Mono",ui-monospace,Menlo,monospace;font-size:12u;line-height:1.48;letter-spacing:0;font-weight:400;color:var(--ink);text-align:left;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default}
 html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--soft:#b3aca2;--line:#3d3a36;--bar:#e6e0d6;--seg:#1a1816;--pill:#4a4640;
@@ -649,6 +923,11 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd-panel{height:600u;border-radius:10u;background:var(--sand);overflow:hidden;box-shadow:0 0 0 1px var(--line),0 44u 80u -44u var(--shade);opacity:0;transform:translateY(-16u) scale(.985);transition:opacity .25s,transform .55s cubic-bezier(.34,1.56,.64,1)}
 .cd.is-in .cd-panel{opacity:1;transform:none}
 .cd-track{display:flex;height:100%}
+.cd.is-closed .cd-panel{pointer-events:none}
+.cd-closed{position:absolute;left:50%;top:50%;z-index:0;display:block!important;max-width:calc(100% - 32px);padding:10px 16px;border-radius:6px;font-size:12px;line-height:1.5;color:var(--soft);white-space:normal;text-align:center;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .3s}
+.cd.is-closed .cd-closed{opacity:1;pointer-events:auto;transition-delay:.25s}
+.cd-closed .cd-key{vertical-align:middle;min-width:20px;height:19px;margin:0 0 2px;padding:0 6px;font-size:11px;gap:4px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
+.cd-closed .cd-key .cd-i{width:10px;height:10px}
 .cd-pane{flex:none;width:392u;height:100%;overflow:hidden;background:var(--sand)}
 .cd-out,.cd-inw{display:flex;justify-content:flex-end;flex:none;overflow:hidden;width:0;transition:width .5s cubic-bezier(.3,1.18,.45,1)}
 .cd-out-in{display:flex;flex:none}
@@ -659,12 +938,15 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd[data-level="1"] .cd-handle:not(.is-second) .cd-i,.cd[data-level="2"] .cd-handle .cd-i{display:none}
 .cd[data-level="1"] .cd-handle:not(.is-second) .cd-i:last-child,.cd[data-level="2"] .cd-handle .cd-i:last-child{display:block}
 .cd-switch{display:none}
-.cd-try{display:flex;justify-content:center;margin:26px 0 0;font-size:12px;line-height:1.6;color:var(--soft);text-align:center}
-.cd-try-keys{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px}
-.cd-try-keys span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.cd-try .cd-key{min-width:20px;height:19px;margin:0 0 2px;padding:0 6px;border-radius:4px;font-size:11px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
-.cd-try-touch{display:none}
-@media (hover:none),(pointer:coarse){.cd-try-keys{display:none}.cd-try-touch{display:inline}.cd-again{opacity:1;transform:none}.cd-form input{font-size:16px}}
+.cd-strip{align-self:stretch;display:flex;align-items:center;gap:20px;margin:0 0 36px;font-size:12px;line-height:1.6;color:var(--soft)}
+.cd-strip>i{flex:1 1 0;height:1px;background:color-mix(in srgb,currentColor 26%,transparent)}
+.cd-strip-keys{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px}
+.cd-strip-keys>span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.cd-strip .cd-key{min-width:20px;height:19px;margin:0 0 2px;padding:0 6px;border-radius:4px;font-size:11px;gap:4px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
+.cd-strip .cd-key .cd-i{width:10px;height:10px}
+.cd-strip .cd-key.is-down{transform:translateY(2px);box-shadow:inset 0 0 0 1px var(--calm),0 0 0 var(--line)}
+.cd-strip-touch{display:none}
+@media (hover:none),(pointer:coarse){.cd-strip-keys{display:none}.cd-strip-touch{display:inline}.cd-again{opacity:1;transform:none}.cd-do{opacity:1}.cd-form input{font-size:16px}.cd-form input.cd-form-notes{font-size:16px}.cd-pfoot{display:none}}
 
 .cd-card{background:var(--card);border-radius:4u;box-shadow:inset 0 0 0 1px var(--line)}
 .cd-sq{flex:none;display:grid!important;place-items:center;width:30u;height:30u;border-radius:4u;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft)!important}
@@ -687,41 +969,77 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd-cog .cd-i{width:15u;height:15u;transition:transform .6s cubic-bezier(.625,.05,0,1)}
 .cd-hints{display:flex;align-items:center;gap:12u;height:24u}
 .cd-hint{display:flex;align-items:center;gap:5u;font-size:10u;color:var(--soft);white-space:nowrap}
-.cd-timer{position:relative}
+.cd-timer{position:relative;display:flex;flex-direction:column}
 .cd-row3{position:relative;display:flex;gap:8u}
 .cd-field{flex:1 1 0;min-width:0;display:flex;align-items:center;height:38u;background:var(--card);border-radius:4u;box-shadow:inset 0 0 0 1px var(--line)}
 .cd-proj{flex:none;display:flex;align-items:center;gap:7u;max-width:180u;height:100%;padding:0 10u;font-size:13u}
 .cd-proj-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cd-proj .cd-i{width:8u;height:8u;color:var(--soft)}
 .cd-vr{flex:none;width:1px;height:20u;background:var(--line)}
-.cd-task{flex:1 1 0;min-width:0;padding:0 10u;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cd-task.is-empty{color:color-mix(in srgb,var(--soft) 70%,transparent)}
+.cd-task{flex:1 1 0;min-width:0;height:100%;display:flex!important;align-items:center;justify-content:space-between;gap:8u;padding:0 10u;overflow:hidden;white-space:nowrap}
+.cd-task-chip{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8u;height:28u;margin:0 -4u;padding:0 4u 0 8u;border-radius:4u;background:color-mix(in srgb,var(--calm) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--calm) 35%,transparent);font-size:13u}
+.cd-task-chip .cd-stage-i{width:11u;height:11u}
+.cd-task-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cd-proj-name.is-soft{color:var(--soft)}
+.cd-go.is-calm{--c:var(--calm);--on:#fff}
+.cd-task.is-empty>span:first-child{color:color-mix(in srgb,var(--soft) 70%,transparent)}
 .cd-go{flex:none;display:grid!important;place-items:center;width:38u;height:38u;border-radius:4u;background:var(--c)!important;color:var(--on)!important;transition:filter .12s}
 .cd-go .cd-i{width:13u;height:13u}
-.cd-menu{position:absolute;left:0;top:44u;z-index:3;min-width:200u;padding:5u;border-radius:8u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 6u 14u rgba(0,0,0,.16);opacity:0;transform:translateY(-4u);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.33,1,.68,1)}
+.cd-menu{position:absolute;left:0;top:44u;z-index:3;min-width:200u;padding:5u;border-radius:4u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 6u 14u rgba(0,0,0,.16);opacity:0;transform:translateY(-4u);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.33,1,.68,1)}
 .cd-menu.is-on{opacity:1;transform:none;pointer-events:auto}
 .cd-menu-find{padding:4u 8u 7u;font-size:11u;color:var(--soft);white-space:nowrap}
 .cd-pick{display:flex;align-items:center;gap:8u;height:28u;padding:0 8u;border-radius:3u;white-space:nowrap}
 .cd-pick.is-lit{background:color-mix(in srgb,var(--calm) 12%,transparent)}
 .cd-pick .cd-i{width:10u;height:10u;margin-left:auto;color:var(--calm)}
 .cd-num{flex:none;display:grid;place-items:center;width:18u;height:18u;margin-bottom:1.5u;border-radius:4u;background:var(--c);color:var(--on);font-size:10u;line-height:1;box-shadow:0 1.5u 0 color-mix(in srgb,var(--c) 80%,#000)}
-.cd-pop{position:absolute;left:16u;right:16u;top:5u;z-index:4;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-8u);transition:opacity .2s,transform .2s}
+.cd-tasks{position:absolute;left:0;top:44u;z-index:3;width:280u;border-radius:4u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 6u 14u rgba(0,0,0,.18);opacity:0;transform:translateY(-4u);pointer-events:none;transition:opacity .2s,transform .3s cubic-bezier(.33,1,.68,1)}
+.cd-tasks.is-on{opacity:1;transform:none;pointer-events:auto}
+.cd-tasks-h{display:flex;align-items:center;gap:6u;height:28u;padding:0 12u;border-bottom:1px solid var(--line);font-size:10u;color:var(--soft);white-space:nowrap;overflow:hidden}
+.cd-tasks-h span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cd-tasks-h i{flex:none;width:8u;height:8u;border-radius:2u;background:var(--c)}
+.cd-tasks-rows{display:flex;flex-direction:column;gap:2u;padding:6u}
+.cd-tasks-empty{padding:8u 10u;font-size:11u;color:var(--soft)}
+.cd-trow{display:flex;align-items:center;gap:8u;height:30u;padding:0 10u;border-radius:3u;white-space:nowrap}
+.cd-trow>span:not(.cd-num){flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cd-trow.is-none>span{color:var(--soft)}
+.cd-trow.is-lit{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cd-trow>.cd-i{width:9u;height:9u;color:var(--soft)}
+.cd-num.is-out{background:var(--card);color:var(--soft);box-shadow:inset 0 0 0 1.5u var(--line),0 1.5u 0 var(--line)}
+.cd-keys{display:inline-flex;gap:2u}
+.cd-pop{position:absolute;left:16u;right:16u;top:10u;z-index:4;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(-8u);transition:opacity .2s,transform .2s}
 .cd-pop.is-on{opacity:1;transform:none}
-.cd-pop span{max-width:100%;height:26u;padding:0 12u;border-radius:6u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 4u 10u rgba(0,0,0,.14);font-size:10u;line-height:26u;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cd-pop span{max-width:100%;height:28u;padding:0 12u;border-radius:6u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 4u 10u rgba(0,0,0,.14);font-size:10u;line-height:28u;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cd-again{flex:none;display:grid;place-items:center;width:25u;height:25u;margin:-5u 0;border-radius:4u;background:var(--c);color:var(--on);opacity:0;transform:scale(.7);transition:opacity .15s,transform .15s}
 .cd-again .cd-i{width:10u;height:10u}
 .cd-again:focus-visible{opacity:1;transform:none}
-.cd-list{display:flex;flex-direction:column;gap:18u;padding:16u}
+.cd-list{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:18u;padding:16u;overflow:hidden}
+.cd-list>*,.cd-secs>*,.cd-body>*{flex:none}
+.cd.is-live .cd-list,.cd.is-live .cd-secs,.cd.is-live .cd-body{overflow-y:auto;scrollbar-width:none}
+.cd-list::-webkit-scrollbar,.cd-secs::-webkit-scrollbar,.cd-body::-webkit-scrollbar{display:none}
 .cd-day{display:flex;flex-direction:column;gap:6u}
 .cd-day-h{display:flex;justify-content:space-between;padding:0 2u;font-size:10u;color:var(--soft)}
 .cd-day-h span:first-child{text-transform:uppercase}
 .cd-entry{display:flex;align-items:center;gap:10u;padding:9u 12u;transition:background-color .15s}
-.cd-entry+.cd-entry,.cd-todo+.cd-todo{box-shadow:0 -1px 0 var(--line)}
+.cd-entry+.cd-entry{box-shadow:0 -1px 0 var(--line)}
+.cd-todo+.cd-todo::before,.cd-form+.cd-todo::before{content:"";position:absolute;left:12u;right:0;top:0;height:1px;background:var(--line)}
 .cd-entry-t{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2u;white-space:nowrap}
 .cd-entry-t small{font-size:10u;color:var(--soft)}
 .cd-entry-d{flex:none;color:var(--soft)}
 
-.cd-todos{display:flex;flex-direction:column;gap:14u;padding:16u}
+.cd-todos{position:relative;display:flex;flex-direction:column;gap:14u;padding:16u 16u 0}
+.cd-drop{position:absolute;z-index:5;display:none;flex-direction:column;gap:1u;width:200u;padding:5u;border-radius:8u;background:var(--card);box-shadow:inset 0 0 0 1px var(--line),0 6u 14u rgba(0,0,0,.16)}
+.cd-drop.is-on{display:flex}
+.cd-drop.is-prio{width:220u}
+.cd-drop-h{padding:5u 10u;font-size:9u;text-transform:uppercase;color:var(--soft)}
+.cd-drow{display:flex;align-items:center;gap:10u;height:30u;padding:0 10u;border-radius:5u;white-space:nowrap}
+.cd-drow.is-lit{background:color-mix(in srgb,var(--line) 70%,transparent)}
+.cd-drow>span{flex:none;display:flex;align-items:center;width:16u;font-size:11u;color:var(--soft)}
+.cd-drop.is-prio .cd-drow>span{width:26u}
+.cd-drow>span .cd-stage-i{width:13u;height:13u}
+.cd-drow>b{flex:1 1 0;font-weight:400}
+.cd-drow>.cd-i{width:10u;height:10u}
+.cd-drow>small{flex:none;width:10u;font-size:10u;text-align:right;color:var(--soft)}
+.cd-prio-b{flex:none;display:grid;place-items:center;width:26u;height:22u}
 .cd-head{display:flex;align-items:center;gap:8u;height:32u}
 .cd-title{font-size:13u;text-transform:uppercase;color:var(--soft)}
 .cd-ghost{display:flex;align-items:center;gap:7u;height:32u;padding:0 12u;border-radius:4u;background:color-mix(in srgb,var(--soft) 7%,transparent);font-size:11u;color:var(--soft)}
@@ -733,7 +1051,7 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd-chip .cd-i{width:10u;height:10u}
 .cd-tag{display:grid;place-items:center;height:17u;padding:0 5u;border-radius:3u;background:color-mix(in srgb,var(--c) 14%,transparent);color:color-mix(in srgb,var(--c) 90%,#000);font-size:9u;line-height:1;letter-spacing:.6u}
 html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
-.cd-secs{display:flex;flex-direction:column;gap:16u}
+.cd-secs{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:16u;padding-bottom:16u;overflow:hidden}
 .cd-sec{display:flex;flex-direction:column;gap:6u}
 .cd-sec-h{display:flex;align-items:center;gap:8u;padding:0 2u;font-size:11u}
 .cd-stage-i{width:14u;height:14u}
@@ -748,19 +1066,36 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-todo.is-current .cd-do,.cd-todo.is-lit .cd-do,.cd-do:focus-within{opacity:1}
 .cd-todo.is-lit{background:color-mix(in srgb,var(--calm) 6%,transparent)}
 .cd-todo.is-lit:not(.is-current)::after{content:"";position:absolute;inset:0;border:1px solid color-mix(in srgb,var(--calm) 70%,transparent);pointer-events:none}
-.cd-todo.is-done{opacity:.55}
+.cd-todo.is-done{opacity:.6}
 .cd-todo.is-done .cd-todo-t{color:var(--soft);text-decoration:line-through}
 .cd-todo.is-done .cd-do{visibility:hidden}
 .cd-todo .cd-tag{flex:none}
-.cd-form{display:flex;flex-direction:column;gap:10u;margin:0;padding:12u;border-radius:6u;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--calm) 50%,transparent)}
+.cd-form{position:relative;display:flex;flex-direction:column;gap:8u;margin:0;padding:12u;border-radius:6u;background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--calm) 50%,transparent)}
 .cd-form input{all:unset;box-sizing:border-box;width:100%;font-size:14u;line-height:1.48;color:var(--ink);-webkit-user-select:text;user-select:text;cursor:text}
+.cd-form input.cd-form-notes{font-size:11u}
 .cd-form input::placeholder{color:color-mix(in srgb,var(--soft) 70%,transparent)}
-.cd-form-row{display:flex;align-items:center;gap:6u}
-.cd-form-stage{display:flex;align-items:center;gap:5u;padding:0 4u;font-size:10u;color:var(--soft)}
-.cd-form-stage .cd-stage-i{width:12u;height:12u}
-.cd-solid{display:flex;align-items:center;gap:6u;height:32u;padding:0 14u;border-radius:4u;background:var(--calm);color:#fff;font-size:11u;text-transform:uppercase}
-.cd-solid .cd-key{min-width:16u;height:16u;margin:0;padding:0 3u;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);color:#fff}
+.cd-form-row{display:flex;align-items:center;gap:6u;margin-top:2u}
+.cd-form-chip{display:flex;align-items:center;gap:5u;height:22u;padding:0 6u;border-radius:4u;box-shadow:inset 0 0 0 1px var(--line);font-size:10u;color:var(--soft);white-space:nowrap}
+.cd-form-chip .cd-stage-i{width:12u;height:12u}
+.cd-form-chip .cd-prio{width:21u;height:6u}
+.cd-bin{flex:none;display:grid;place-items:center;width:26u;height:32u;color:var(--soft)}
+.cd-bin .cd-i{width:12u;height:12u}
+.cd-solid{flex:none;display:flex;align-items:center;gap:6u;height:32u;padding:0 14u;border-radius:4u;background:var(--calm);color:#fff;font-size:11u;text-transform:uppercase;transition:opacity .15s}
+.cd-solid .cd-key{min-width:16u;height:16u;margin:0;padding:0 3u!important;background:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);color:#fff!important}
+.cd-form:not(.is-edit):has([data-new]:placeholder-shown) .cd-solid{opacity:.4}
 .cd-empty{padding:16u;color:var(--soft)}
+.cd-next{display:flex;flex-direction:column;gap:10u;padding:12u;border-radius:6u;background:color-mix(in srgb,var(--calm) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--calm) 50%,transparent)}
+.cd-next-h{display:flex;align-items:center;gap:8u;font-size:11u;color:var(--soft)}
+.cd-next-h .cd-stage-i{width:12u;height:12u}
+.cd-next-h span{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cd-next-h button{flex:none;display:grid;place-items:center;width:20u;height:20u}
+.cd-next-h button .cd-i{width:9u;height:9u}
+.cd-next-l{font-size:9u;text-transform:uppercase;color:var(--calm)}
+.cd-next-row{display:flex;align-items:center;gap:10u}
+.cd-next-row>span{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13u}
+.cd-next-last{font-size:11u}
+.cd-solid>.cd-i{width:9u;height:9u}
+.cd-sec-h>.cd-i{width:8u;height:8u;color:var(--soft)}
 .cd-todo.is-current{background:color-mix(in srgb,var(--calm) 9%,transparent);border-radius:4u}
 .cd-todo.is-current::after{content:"";position:absolute;inset:1u;pointer-events:none;border-radius:4u;border:1.5u solid var(--calm);opacity:.95;animation:cd-breathe 3.6s ease-in-out infinite}
 .cd.is-idle .cd-todo.is-current::after{animation:none;opacity:.5}
@@ -776,7 +1111,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-seg-pill{position:absolute;left:3u;top:3u;width:54u;height:26u;border-radius:4u;background:var(--pill);box-shadow:0 1u 2u rgba(0,0,0,.12);transform:translateX(calc(var(--at,2)*56u));transition:transform .3s cubic-bezier(.3,1.18,.45,1)}
 .cd-range{display:flex;align-items:center;gap:8u;margin:12u 0}
 .cd-range-t{min-width:200u;text-align:center;white-space:nowrap}
-.cd-body{display:flex;flex-direction:column;gap:14u;padding-top:2u}
+.cd-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:14u;padding:2u 0 16u;overflow:hidden}
 .cd-tiles{display:flex;gap:10u}
 .cd-tile{flex:1 1 0;display:flex;flex-direction:column;gap:6u;padding:14u}
 .cd-tile small,.cd-cap{font-size:10u;text-transform:uppercase;color:var(--soft)}
@@ -804,14 +1139,40 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-x span{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:9u;line-height:1.35;color:var(--soft);white-space:nowrap;text-align:center}
 .cd-x.is-now span{color:var(--ink)}
 .cd-detail{display:flex;flex-direction:column;gap:4u;height:34u;font-size:10u;line-height:1.4;white-space:nowrap;overflow:hidden}
-.cd-detail>span{display:flex;align-items:center}
-.cd-detail i{width:10u}
-.cd-dot{flex:none;width:7u;height:7u;margin-right:5u;border-radius:2u;background:var(--c)}
+.cd-detail>span{display:flex;align-items:center;gap:12u;min-width:0}
+.cd-detail>span+span{font-size:9u}
+.cd-detail>span>span{display:flex;align-items:center;gap:5u;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cd-dot{flex:none;width:8u;height:8u;border-radius:2u;background:var(--c)}
 .cd-projects{display:flex;flex-direction:column;gap:12u;padding:14u}
 .cd-phead{display:flex;align-items:center;gap:10u}
 .cd-pswitch{display:flex;gap:2u;padding:2u;border-radius:4u;background:color-mix(in srgb,var(--line) 50%,transparent)}
 .cd-pswitch i{display:grid;place-items:center;width:24u;height:20u;border-radius:3u}
-.cd-pswitch i.is-on{background:var(--card);color:var(--ink)}
+.cd-pswitch i.is-on{background:var(--sand);color:var(--ink)}
+.cd-link{font-size:10u;text-transform:uppercase;color:var(--calm)}
+.cd-prows{display:flex;flex-direction:column}
+.cd-prow{display:flex;align-items:center;gap:10u;padding:6u 0;white-space:nowrap}
+.cd-prow+.cd-prow{box-shadow:0 -1px 0 var(--line)}
+.cd-tick{flex:none;display:grid;place-items:center;width:15u;height:15u;margin:0 3.5u;border-radius:3u;background:var(--c);color:#fff}
+.cd-tick .cd-i{width:8u;height:8u}
+.cd-prow.is-off .cd-tick{background:none;box-shadow:inset 0 0 0 1.5u var(--c)}
+.cd-prow.is-off .cd-tick .cd-i{display:none}
+.cd-prow-n{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.cd-prow.is-off .cd-prow-n,.cd-prow.is-off b{color:var(--soft)}
+.cd-prow small{flex:none;width:34u;font-size:10u;text-align:right;color:var(--soft)}
+.cd-prow b{flex:none;width:70u;font-weight:400;text-align:right}
+.cd-pfoot{display:flex}
+.cd-rule{height:1px;margin:8u 0;background:var(--line)}
+.cd-rhythm{display:flex;flex-direction:column;gap:14u;padding:14u}
+.cd-rhythm-h{display:flex;justify-content:space-between;align-items:baseline}
+.cd-rhythm-h small{font-size:9u;color:var(--soft)}
+.cd-advice{display:flex;flex-direction:column;gap:6u}
+.cd-advice+.cd-advice{padding-top:14u;border-top:1px solid var(--line)}
+.cd-advice b{font-weight:400}
+.cd-advice p{margin:0;font-size:11u;line-height:1.6;color:var(--soft)}
+.cd-advice>div{display:flex;align-items:center;justify-content:space-between;gap:8u;margin-top:2u}
+.cd-ritual{display:grid;place-items:center;height:22u;padding:0 8u;border-radius:4u;box-shadow:inset 0 0 0 1px var(--line);font-size:9u;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.cd a.cd-ghost.is-calm{background:color-mix(in srgb,var(--calm) 7%,transparent);color:var(--calm);text-decoration:none;cursor:pointer}
+.cd a.cd-ghost .cd-i{width:8u;height:8u}
 .cd-pswitch .cd-i{width:11u;height:11u}
 .cd-pbars{display:flex;align-items:flex-end;gap:8u;height:200u;padding-top:6u}
 .cd-pcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6u}
@@ -830,8 +1191,15 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   .cd-entry:hover .cd-again{opacity:1;transform:none}
   .cd-todo:hover .cd-do{opacity:1}
   .cd-ghost:hover{background:color-mix(in srgb,var(--soft) 14%,transparent)}
+  .cd a.cd-ghost.is-calm:hover{background:color-mix(in srgb,var(--calm) 14%,transparent)}
+  .cd-prow:hover .cd-prow-n{color:var(--ink)}
+  .cd-bin:hover{color:var(--ink)}
   .cd-chip:not(.is-on):not(.is-plus):hover{color:var(--ink)}
   .cd-pick:hover{background:color-mix(in srgb,var(--calm) 12%,transparent)}
+  .cd-trow:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
+  .cd-trow.is-none:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .cd-drow:hover{background:color-mix(in srgb,var(--line) 70%,transparent)}
+  .cd-task:hover{color:var(--ink)}
   .cd-proj:hover .cd-i{color:var(--ink)}
   .cd-entry:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
   .cd-todo:not(.is-current):hover{background:color-mix(in srgb,var(--calm) 6%,transparent)}
@@ -846,7 +1214,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   .cd-handle{display:none!important}
   .cd .cd-out,.cd .cd-inw{width:auto!important;overflow:visible;transition:none}
   .cd-switch{display:flex;margin-top:16u}
-  .cd-try{margin-top:18px}
+  .cd-strip{gap:12px;margin-bottom:24px}
   .cd-switch button{width:92u;height:30u}
   .cd-switch .cd-seg-pill{width:92u;height:30u;transform:translateX(calc(var(--lvl,0)*94u))}
 }

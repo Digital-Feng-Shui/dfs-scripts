@@ -1156,9 +1156,6 @@ html.dfs-night .rhythms-tidy_chip{background:#172138}
 .rhythms-tidy_chip svg{width:18px;height:18px}
 .rhythms-tidy_chip.is-lifted{opacity:.25}
 .rhythms-tidy_chip.is-ghost{position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;cursor:grabbing;box-shadow:inset 0 0 0 1px var(--brand-colors--blue),0 12px 24px -10px rgba(0,0,0,.4)}
-.rhythms-tidy_desk{position:relative}
-.rhythms-tidy_toast{position:absolute;left:1.25rem;right:1.25rem;top:58px;padding:.6rem .8rem;border-radius:4px;background:var(--brand-colors--dark_gray);color:var(--brand-colors--light-bage);font:.6875rem/1.45 var(--_typography---font-styles--mono);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s;pointer-events:none}
-.rhythms-tidy_toast.is-shown{opacity:1;transform:none}
 @media (max-width:767px){#tidy-menu-bar>.padding-global>div{padding-top:4.5rem;padding-bottom:4.5rem}.rhythms-tidy_row{grid-template-columns:1fr;gap:.5rem}.rhythms-tidy_bar{font-size:16px;padding-right:12px}.rhythms-tidy_item{width:34px}.rhythms-tidy_item svg{width:19px;height:19px}.rhythms-tidy_desk{height:7rem}}
 /* Rhythms page compare table: no row hover at night (the page's light hover turned rows grey with
    unreadable text, Rim 1 Dec) */

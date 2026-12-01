@@ -4776,8 +4776,8 @@
   // prototype"). Up top the right side of a Mac menu bar, close up; under it the app's three rows
   // (MenuBarView: Visible, Hidden, Always hidden, each with its line) and Activate. Drag an icon to
   // another row and the bar follows. Point at the ··· (tap on a phone) and Hidden comes back until the
-  // pointer leaves; hold ⌥ as well for Always hidden. Rhythms' own star can't go in Always hidden,
-  // like the app. Icons: Phosphor, fill weight (MIT).
+  // pointer leaves; hold ⌥ as well for Always hidden. Every icon can go in any row, the star too: the
+  // ··· and Arrange always bring it back (Rim, 1 Dec). Icons: Phosphor, fill weight (MIT).
   // =========================================================
   function dfsRhythmsTidy() {
     var demo = document.querySelector('[data-rhythms-tidy]');
@@ -4816,14 +4816,14 @@
     var now = new Date();
     demo.innerHTML = '<div class="rhythms-tidy_card">' +
       '<div class="rhythms-tidy_desk"><div class="rhythms-tidy_bar"><div class="rhythms-tidy_items"></div>' +
-      '<div class="rhythms-tidy_clock">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div><div class="rhythms-tidy_toast" aria-live="polite"></div></div>' +
+      '<div class="rhythms-tidy_clock">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div></div>' +
       '<div class="rhythms-tidy_panel"><div class="rhythms-tidy_head"><span>Menu bar</span>' +
       '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false"><span class="rhythms-tidy_toggle"></span>Activate</button></div>' +
       '<div class="rhythms-tidy_rows">' + ROWS.map(function (r) {
         return '<div class="rhythms-tidy_row" data-row="' + r[0] + '"><div class="rhythms-tidy_label"><b>' + r[1] + '</b><span>' + r[2] + '</span></div><div class="rhythms-tidy_chips"></div></div>';
       }).join('') + '</div></div></div>';
     var itemsEl = demo.querySelector('.rhythms-tidy_items'), sw = demo.querySelector('.rhythms-tidy_switch');
-    var rowsEl = demo.querySelector('.rhythms-tidy_rows'), toast = demo.querySelector('.rhythms-tidy_toast');
+    var rowsEl = demo.querySelector('.rhythms-tidy_rows');
     // One node per icon in the bar, kept, so a move slides instead of jumping
     var nodes = {};
     ALL.concat(['dots']).forEach(function (n) {
@@ -4852,8 +4852,6 @@
       });
       rowsEl.classList.toggle('is-off', !on);
     }
-    var toastTimer;
-    function say(text) { toast.textContent = text; toast.classList.add('is-shown'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('is-shown'); }, 3200); }
     function setOn(v) { on = v; reveal = 0; sw.setAttribute('aria-checked', v ? 'true' : 'false'); paintBar(); paintRows(); }
     sw.addEventListener('click', function () { setOn(!on); });
     // Reveal: pointing at the ··· (⌥ for Always hidden), away 0.8 s after leaving the bar
@@ -4894,8 +4892,7 @@
       var hit = rowAt(e.clientX, e.clientY), to = hit && hit.getAttribute('data-row');
       [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { row.classList.remove('is-over'); });
       drag.ghost.remove();
-      if (to === 'never' && drag.name === 'star') say('Rhythms’ icon can’t go in Always hidden: you’d lose your way back in. Hidden works.');
-      else if (to && place[to].indexOf(drag.name) < 0) {
+      if (to && place[to].indexOf(drag.name) < 0) {
         Object.keys(place).forEach(function (k) { place[k] = place[k].filter(function (n) { return n !== drag.name; }); });
         place[to].push(drag.name);
       }

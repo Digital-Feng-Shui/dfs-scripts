@@ -5436,7 +5436,39 @@
       settingsBtn.setAttribute('aria-label', inSettings ? 'Close settings' : 'Settings');
     }
     closeBtn.classList.add('is-turning');
-    function paintNight() { if (nightBtn) nightBtn.innerHTML = document.documentElement.classList.contains('dfs-night') ? ICON.sun : ICON.moon; }
+    // The moon and sun morph like the site's switch (night/night.js, "gather and burst", Rim 1 Dec):
+    // the pixels pull together in the centre, then burst out as the other shape
+    var paintNight = (function () {
+      if (!nightBtn) return function () {};
+      var cells = function (rows) { var out = []; rows.forEach(function (r, y) { for (var x = 0; x < 9; x++) if (r[x] === 'X') out.push([x, y]); }); return out; };
+      var ang = function (p) { return Math.atan2(p[1] - 4, p[0] - 4); };
+      var byAngle = function (l) { return l.slice().sort(function (a, b) { return ang(a) - ang(b); }); };
+      var mc = byAngle(cells(['...XXXX..', '.XXXX....', '.XXX.....', 'XXX......', 'XXX......', 'XXX......', '.XXX.....', '.XXXX....', '...XXXX..'])),
+        sc = byAngle(cells(['....X....', '.X.....X.', '...XXX...', '..XXXXX..', 'X.XXXXX.X', '..XXXXX..', '...XXX...', '.X.....X.', '....X....'])), n = Math.max(mc.length, sc.length);
+      var C9 = [[3, 3], [4, 3], [5, 3], [3, 4], [4, 4], [5, 4], [3, 5], [4, 5], [5, 5]];
+      var pick = function (l, i) { return l[Math.round(i * (l.length - 1) / (n - 1))]; };
+      var pairs = []; for (var i = 0; i < n; i++) pairs.push([pick(mc, i), pick(sc, i), C9[i % 9]]);
+      nightBtn.innerHTML = '<svg viewBox="0 0 9 9" width="11.25" height="11.25" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true" style="overflow:visible">' +
+        pairs.map(function () { return '<rect width="1" height="1"/>'; }).join('') + '</svg>';
+      var rects = nightBtn.querySelectorAll('rect'), raf = 0, shown = null;
+      var place = function (toSun, fromSun, t) {
+        pairs.forEach(function (p, i) {
+          var a = fromSun ? p[1] : p[0], b = toSun ? p[1] : p[0], c = p[2], x, y;
+          if (t < .42) { var e = t / .42; e = e * e * e; x = a[0] + (c[0] - a[0]) * e; y = a[1] + (c[1] - a[1]) * e; }
+          else { var f = 1 - Math.pow(1 - (t - .42) / .58, 4); x = c[0] + (b[0] - c[0]) * f; y = c[1] + (b[1] - c[1]) * f; }
+          rects[i].setAttribute('x', x.toFixed(3)); rects[i].setAttribute('y', y.toFixed(3));
+        });
+      };
+      return function () {
+        var night = document.documentElement.classList.contains('dfs-night');
+        if (night === shown) return;
+        cancelAnimationFrame(raf);
+        if (shown === null || reduce) { shown = night; place(night, night, 1); return; }
+        shown = night;
+        var start = performance.now();
+        (function step(now) { var t = Math.min(1, (now - start) / 760); place(night, !night, t); if (t < 1) raf = requestAnimationFrame(step); })(start);
+      };
+    })();
     paintNight();
     new MutationObserver(paintNight).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     if (nightBtn) nightBtn.addEventListener('click', function () {

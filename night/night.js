@@ -42,7 +42,48 @@
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'dfs-night-toggle';
-  btn.innerHTML = MOON + SUN;
+  // Moon <-> sun, "gather and burst" (Rim picked it in the Rhythms lab, 1 Dec: N1c): one set of
+  // pixels; the old shape pulls together in the centre, then bursts out as the new one, like heat.
+  function cellsOf(svg) { var out = []; svg.replace(/x="(\d)" y="(\d)"/g, function (m, x, y) { out.push([+x, +y]); }); return out; }
+  var ang = function (p) { return Math.atan2(p[1] - 4, p[0] - 4); };
+  var byAngle = function (l) { return l.slice().sort(function (a, b) { return ang(a) - ang(b); }); };
+  var mc = byAngle(cellsOf(MOON)), sc = byAngle(cellsOf(SUN)), count = Math.max(mc.length, sc.length);
+  var CENTRE = [[3, 3], [4, 3], [5, 3], [3, 4], [4, 4], [5, 4], [3, 5], [4, 5], [5, 5]];
+  var pick = function (l, i) { return l[Math.round(i * (l.length - 1) / (count - 1))]; };
+  var pairs = []; for (var pi = 0; pi < count; pi++) pairs.push([pick(mc, pi), pick(sc, pi), CENTRE[pi % 9]]);
+  btn.innerHTML = '<svg class="dfs-morph" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true">' + pairs.map(function () { return '<rect width="1" height="1"/>'; }).join('') + '</svg>';
+  var rects = btn.querySelectorAll('rect'), morphRaf = 0, morphTimer = 0;
+  function place(toSun, t, fromSun) {
+    pairs.forEach(function (p, i) {
+      var a = fromSun ? p[1] : p[0], b = toSun ? p[1] : p[0], c = p[2], x, y;
+      if (t < .42) { var e = t / .42; e = e * e * e; x = a[0] + (c[0] - a[0]) * e; y = a[1] + (c[1] - a[1]) * e; }
+      else { var f = 1 - Math.pow(1 - (t - .42) / .58, 4); x = c[0] + (b[0] - c[0]) * f; y = c[1] + (b[1] - c[1]) * f; }
+      rects[i].setAttribute('x', x.toFixed(3)); rects[i].setAttribute('y', y.toFixed(3));
+    });
+  }
+  function morph(night, delay) {
+    cancelAnimationFrame(morphRaf); clearTimeout(morphTimer);
+    if (delay == null) { place(night, 1, night); return; }
+    morphTimer = setTimeout(function () {
+      var start = performance.now();
+      (function step(now) {
+        var t = Math.min(1, (now - start) / 760);
+        place(night, t, !night);
+        if (t < 1) morphRaf = requestAnimationFrame(step);
+      })(start);
+    }, Math.max(0, delay));
+  }
+  // When the wipe's soft edge reaches the button (the mask in night.css: 250% tall, its edge runs from
+  // -25% to 125% of the screen in 1.4 s on cubic-bezier(.45,0,.25,1); down at dusk, up at dawn)
+  function reachedAt(el, night) {
+    var r = el.getBoundingClientRect(), y = (r.top + r.height / 2) / (window.innerHeight || 1);
+    var e = Math.min(1, Math.max(0, night ? (y + .25) / 1.5 : (1.25 - y) / 1.5));
+    var bx = function (t) { return 3 * .45 * t * (1 - t) * (1 - t) + 3 * .25 * t * t * (1 - t) + t * t * t; };
+    var by = function (t) { return 3 * t * t * (1 - t) + t * t * t; };
+    var lo = 0, hi = 1; for (var k = 0; k < 24; k++) { var m = (lo + hi) / 2; if (by(m) < e) lo = m; else hi = m; }
+    return bx((lo + hi) / 2) * 1400;
+  }
+  morph(isNight());
   function label() {
     var t = isNight() ? 'Switch to day mode' : 'Switch to night mode';
     btn.setAttribute('aria-label', t); btn.title = t;
@@ -62,7 +103,9 @@
     if (night === isNight()) return;
     var flip = function () { root.classList.toggle('dfs-night', night); applyImages(night); label(); };
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || document.visibilityState === 'hidden') return flip();
+    if (reduce || document.visibilityState === 'hidden') { morph(night); return flip(); }
+    // The icon changes as the dusk (or dawn) reaches it, a moment before, so it's mid-burst on arrival
+    morph(night, document.startViewTransition ? reachedAt(btn, night) - 200 : 0);
     if (document.startViewTransition) {
       root.classList.toggle('dfs-dawn', !night);
       var vt = document.startViewTransition(flip);

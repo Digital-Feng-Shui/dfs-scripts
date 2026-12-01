@@ -387,6 +387,7 @@ html.dfs-night .parallax-bg::after {
 }
 .dfs-night-toggle:focus-visible { outline: 1px solid var(--brand-colors--blue); outline-offset: -4px; }
 .dfs-night-toggle svg { width: 18px; height: 18px; shape-rendering: crispEdges; display: block; }
+.dfs-night-toggle .dfs-morph { overflow: visible; }
 .dfs-night-toggle .dfs-sun { display: none; }
 html.dfs-night .dfs-night-toggle .dfs-sun { display: block; }
 html.dfs-night .dfs-night-toggle .dfs-moon { display: none; }

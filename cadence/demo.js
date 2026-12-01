@@ -1,5 +1,5 @@
 /* Cadence (/cadence): the hero demo. One module, loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.3.1/cadence/demo.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@cadence-v0.4.0/cadence/demo.min.js"></script>
 
    [data-cadence-demo]: an empty Webflow div. This fills it with Cadence's panel as the app draws it (DFS/timer:
    Theme.swift for the colours, TimerView / TodoPane / Overview for the sizes): the timer, then To do sliding out from
@@ -25,6 +25,10 @@
    from the right, with a switch underneath.
    Day and night follow the site (html.dfs-night), with the app's own light and dark colours.
    It plays once when it comes into view; the clock and the breathing row only run while it's on screen.
+   Further down the page the same script draws the parts that show Cadence instead of describing it, into
+   [data-cadence-show="..."] hosts: "insights" (a board: the per-day chart to hover, "When you work", the projects
+   as bars or a donut with their tick list, the All projects table, the Rhythm check), "step-timer" / "step-todo" /
+   "step-insights" (a piece of each pane for How It Works), "fn" and "merge" (two small loops for the problem section).
    All names, to-dos and hours are made up (Rim's real projects never go on the page). */
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -126,7 +130,9 @@ const ICON = {
   arrowDown: svg(12, '<path d="M6 2.2v7.4M2.8 6.6L6 9.8l3.2-3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
   bin: svg(12, '<path d="M2.2 3.4h7.6M4.6 3.4V2.2h2.8v1.2M3.2 3.4l.5 6.4h4.6l.5-6.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>'),
   out: svg(8, '<path d="M2 6l4-4M2.8 2H6v3.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>'),
-  donut: svg(12, '<circle cx="6" cy="6" r="4.2" stroke="currentColor" stroke-width="1.2"/><path d="M6 3.4V6l1.8 1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>'),
+  donut: svg(12, '<circle cx="6" cy="6" r="4.4" stroke="currentColor" stroke-width="1.2"/><path d="M6 1.6V6h4.4" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>'),
+  sortDown: svg(8, '<path d="M4 1.4v5M1.8 4.4L4 6.6l2.2-2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  sortUp: svg(8, '<path d="M4 6.6v-5M1.8 3.6L4 1.4l2.2 2.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>'),
   bars: svg(12, '<rect x="1.5" y="6" width="2.4" height="4.5" rx=".5" fill="currentColor"/><rect x="4.8" y="3.5" width="2.4" height="7" rx=".5" fill="currentColor"/><rect x="8.1" y="1.5" width="2.4" height="9" rx=".5" fill="currentColor"/>'),
 };
 // A stage's diamond (StageIcon): Doing half filled in blue, Waiting violet with a dot, To do an outline, Backlog dashed
@@ -258,8 +264,9 @@ function insightsPane() {
     <div class="cd-card cd-chart"><div class="cd-cap" data-unit></div>
       <div class="cd-plotrow"><div class="cd-axis" data-axis></div><div class="cd-plot" data-plot></div></div>
       <div class="cd-xl" data-xl></div><div class="cd-detail" data-detail></div></div>
-    <div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><i>${ICON.donut}</i><i class="is-on">${ICON.bars}</i></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div><div class="cd-prows" data-prows></div><div class="cd-pfoot"><span class="cd-hint"><span class="cd-keys">${key('⌥')}${key('click')}</span>only this one</span></div></div>
+    <div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><button type="button" data-chart="donut" aria-label="As a donut">${ICON.donut}</button><button type="button" data-chart="bars" aria-label="As bars">${ICON.bars}</button></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div><div class="cd-pdonut" data-pdonut hidden></div><div class="cd-prows" data-prows></div><div class="cd-pfoot"><span class="cd-hint"><span class="cd-keys">${key('⌥')}${key('click')}</span>only this one</span></div></div>
     <div class="cd-rule"></div>
+    ${heatHTML()}
     <div class="cd-tiles" data-recent></div>
     <div class="cd-card cd-rhythm" data-rhythm></div>
   </div>
@@ -326,7 +333,7 @@ function scaleFor(maxMin) {
   return { top: top * 60, ticks };
 }
 
-function drawRange(host, r, extra, hidden) {
+function drawRange(host, r, extra, hidden, chart = 'bars') {
   const q = s => host.querySelector(s), list = buckets(r), n = list.length;
   const more = sum(extra || {});
   if (more) { const t = list.find(b => b.now); if (t) { t.parts = { ...t.parts }; for (const k in extra) t.parts[k] = (t.parts[k] || 0) + extra[k]; t.days = t.days || 1; } }
@@ -353,7 +360,8 @@ function drawRange(host, r, extra, hidden) {
   plot.innerHTML = scale.ticks.map(t => `<i class="cd-grid" style="bottom:${t * 60 / scale.top * 100}%"></i>`).join('') + list.map((b, i) => {
     const h = b.total ? Math.max(1.4, b.total / scale.top * 100) : 0;
     const segs = PROJECTS.filter(p => b.parts[p.key]).sort((x, y) => b.parts[y.key] - b.parts[x.key]).map(p => `<i class="cd-seg-p p-${p.key}" style="flex-grow:${b.parts[p.key]}"></i>`).join('');
-    return `<div class="cd-col" data-i="${i}" style="--i:${Math.min(i, 40)}">${values && b.total ? `<span class="cd-val" style="bottom:${h}%">${hm(b.total)}</span>` : ''}<div class="cd-bar" style="height:${h}%">${segs}</div></div>`;
+    const big = PROJECTS.filter(p => b.parts[p.key]).sort((x, y) => b.parts[y.key] - b.parts[x.key])[0];   // its colour is the column's glow
+    return `<div class="cd-col${big ? ' p-' + big.key : ''}" data-i="${i}" style="--i:${Math.min(i, 40)}">${values && b.total ? `<span class="cd-val" style="bottom:${h}%">${hm(b.total)}</span>` : ''}<div class="cd-bar" style="height:${h}%">${segs}</div></div>`;
   }).join('');
   q('[data-xl]').innerHTML = list.map(b => `<span class="cd-x${b.now ? ' is-now' : ''}"><span>${b.label}</span></span>`).join('');
   q('[data-detail]').innerHTML = '';
@@ -362,12 +370,219 @@ function drawRange(host, r, extra, hidden) {
   // the projects card: one column each, as tall as its share of the biggest; under them a row each, ticked or not
   const per = all.filter(x => !hidden.has(x.p.key)), biggest = per.length ? per[0].min : 1;
   q('[data-ptotal]').innerHTML = hidden.size ? '<button type="button" class="cd-link" data-act="show-all">Show all</button>' : hm(total);
-  q('[data-pbars]').innerHTML = per.map((x, i) => {
+  const card = q('.cd-projects');
+  card._per = per; card._total = total; card._lit = null; card.classList.remove('is-hov');
+  host.querySelectorAll('[data-chart]').forEach(b => { const on = b.dataset.chart === chart; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+  q('[data-pbars]').hidden = chart === 'donut';
+  q('[data-pdonut]').hidden = chart !== 'donut';
+  q('[data-pbars]').innerHTML = chart === 'donut' ? '' : per.map((x, i) => {
     const h = Math.max(3, 166 * x.min / biggest), share = `<span class="cd-share"><b>${Math.round(x.min / total * 100) || '<1'}</b>%</span>`;
-    return `<div class="cd-pcol p-${x.p.key}" style="--i:${i}">${h >= 46 ? '' : share}<div class="cd-pbar" style="--h:${h}">${h >= 46 ? share : ''}</div></div>`;
+    return `<div class="cd-pcol p-${x.p.key}" data-pkey="${x.p.key}" style="--i:${i}">${h >= 46 ? '' : share}<div class="cd-pbar" style="--h:${h}">${h >= 46 ? share : ''}</div></div>`;
   }).join('');
-  q('[data-prows]').innerHTML = all.map(x => { const off = hidden.has(x.p.key); return `<button type="button" class="cd-prow p-${x.p.key}${off ? ' is-off' : ''}" data-tick="${x.p.key}" aria-pressed="${!off}"><span class="cd-tick">${ICON.check}</span><span class="cd-prow-n">${x.p.name}</span><small>${off ? 'off' : Math.round(x.min / total * 100) + '%'}</small><b>${hm(x.min)}</b></button>`; }).join('');
+  q('[data-pdonut]').innerHTML = chart === 'donut' && per.length ? donutHTML(per, total) : '';
+  q('[data-prows]').innerHTML = all.map(x => { const off = hidden.has(x.p.key); return `<button type="button" class="cd-prow p-${x.p.key}${off ? ' is-off' : ''}" data-tick="${x.p.key}"${off ? '' : ` data-pkey="${x.p.key}"`} aria-pressed="${!off}"><span class="cd-tick">${ICON.check}</span><span class="cd-prow-n">${x.p.name}</span><small>${off ? 'off' : Math.round(x.min / total * 100) + '%'}</small><b>${hm(x.min)}</b></button>`; }).join('');
   return list;
+}
+
+/* ---------- pieces shared by the demo's Insights pane and the showcase further down the page ---------- */
+
+// The column under the pointer splits into its projects and glows, the others step back, and the lines under the chart
+// rise in one by one (RangeChart hover)
+function paintHover(plot, detail, shown, i) {
+  plot.querySelectorAll('.cd-col.is-hov').forEach(c => c.classList.remove('is-hov'));
+  const b = shown[i];
+  plot.classList.toggle('is-hov', !!b);
+  if (!b) { detail.innerHTML = ''; return; }
+  const col = plot.querySelector(`.cd-col[data-i="${i}"]`);
+  if (col) col.classList.add('is-hov');
+  if (!b.total) { detail.innerHTML = `<span>${b.name} · nothing tracked</span>`; return; }
+  const top = PROJECTS.filter(p => b.parts[p.key]).sort((x, y) => b.parts[y.key] - b.parts[x.key]).slice(0, 3);
+  detail.innerHTML = `<span>${b.name} · ${hm(b.total)}</span><span class="cd-soft">${top.map((p, n) => `<span style="--n:${n + 1}"><i class="cd-dot p-${p.key}"></i><em>${p.name}</em>${hm(b.parts[p.key])}</span>`).join('')}</span>`;
+}
+
+// The projects as a donut (ProjectDonut): 156 across, a ring of 22, biggest first from twelve o'clock, 2 between
+// neighbours. It sweeps in once; the middle says the total, or the project under the pointer
+let donuts = 0;
+function donutHTML(per, total) {
+  const R = 67, C = 2 * Math.PI * R, gap = per.length > 1 ? 2 : 0, id = 'cd-donut-' + (++donuts);
+  let at = 0;
+  const segs = per.map(x => { const len = x.min / total * C, seg = `<circle class="cd-donut-s p-${x.p.key}" data-pkey="${x.p.key}" cx="78" cy="78" r="${R}" stroke-dasharray="${Math.max(len - gap, 0.6).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-(at + gap / 2)).toFixed(2)}"/>`; at += len; return seg; }).join('');
+  return `<div class="cd-donut"><svg viewBox="0 0 156 156" aria-hidden="true"><mask id="${id}"><circle class="cd-donut-m" cx="78" cy="78" r="${R}" stroke-dasharray="${C.toFixed(2)}" style="--c0:${C.toFixed(2)}" transform="rotate(-90 78 78)"/></mask><g mask="url(#${id})" transform="rotate(-90 78 78)">${segs}</g></svg><div class="cd-donut-c"><b>${hm(total)}</b><small>Logged</small></div></div>`;
+}
+// The chart and the list light each other: what the pointer is on stays, the rest steps back (ProjectsCard)
+function bindProjects(root) {
+  const card = root.querySelector('.cd-projects');
+  if (!card) return;
+  function set(key) {
+    if (key === card._lit) return;
+    card._lit = key;
+    card.classList.toggle('is-hov', !!key);
+    card.querySelectorAll('[data-pkey]').forEach(el => el.classList.toggle('is-lit', el.dataset.pkey === key));
+    const c = card.querySelector('.cd-donut-c'), x = key && (card._per || []).find(v => v.p.key === key);
+    if (c) c.innerHTML = x ? `<b>${hm(x.min)}</b><small class="is-name">${x.p.name}</small><small>${Math.round(x.min / card._total * 100)}%</small>` : `<b>${hm(card._total)}</b><small>Logged</small>`;
+  }
+  card.addEventListener('pointerover', e => { const el = e.target.closest('[data-pkey]'); set(el ? el.dataset.pkey : null); });
+  card.addEventListener('pointerleave', () => set(null));
+}
+
+// "When you work" (Insights.HeatGrid): each hour of the week on the night card, the busiest the brightest. Minutes
+// worked in that hour on an average Monday ... Sunday, 8:00 to 20:00 (made up: full mornings, a dip at lunch)
+const HEAT_FROM = 8, WEEKDAYS = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+const HEAT = (() => {
+  const plain = [38, 52, 56, 46, 14, 34, 44, 40, 30, 14, 6, 0], day = [0.92, 1.08, 1, 0.96, 0.82];
+  const rows = day.map((m, d) => plain.map((v, h) => Math.min(58, Math.round(v * m * (1 + (((d * 7 + h * 3) % 5) - 2) * 0.05)))));
+  rows[1][1] = 55; rows[1][2] = 60; rows[1][3] = 48;   // Tuesdays 9 to 11 are the busiest (the Rhythm check says so too)
+  rows.push([0, 0, 14, 22, 12, 0, 0, 0, 0, 0, 0, 0], new Array(12).fill(0));
+  return rows;
+})();
+const HEAT_RAMP = [[0x5A, 0x18, 0x38], [0xB0, 0x24, 0x7A], [0xD2, 0x3A, 0xAE], [0xE0, 0x60, 0x3A], [0xF2, 0xB8, 0x4B], [0xFF, 0xE0, 0x8A]];
+function heatColor(t) { t = Math.min(Math.max(t, 0), 1) * 5; const i = Math.min(Math.floor(t), 4), f = t - i, a = HEAT_RAMP[i], b = HEAT_RAMP[i + 1]; return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`; }
+function heatHTML() {
+  const peak = Math.max(...HEAT.flat());
+  const rows = glow => HEAT.map((row, d) => `<div class="cd-heat-row"><span class="cd-heat-d">${glow ? '' : 'MTWTFSS'[d]}</span>${row.map((v, h) => `<i class="cd-heat-c" data-${glow ? 'glow' : 'heat'}="${d},${h}" style="--i:${h};background:${v ? heatColor(Math.sqrt(v / peak)) : 'var(--h-empty)'}"></i>`).join('')}<span class="cd-heat-a">${glow ? '' : hm(sum(row)) === '0m' ? '' : hm(sum(row))}</span></div>`).join('');
+  const hours = HEAT[0].map((v, h) => `<span>${(HEAT_FROM + h) % 3 === 0 ? HEAT_FROM + h : ''}</span>`).join('');
+  return `<div class="cd-heat" data-heat-card><div class="cd-heat-h"><span>When you work</span><small>${30 - recent().off} days tracked</small></div>
+  <div class="cd-heat-g"><div class="cd-heat-l is-glow" aria-hidden="true">${rows(true)}</div><div class="cd-heat-l">${rows(false)}</div></div>
+  <div class="cd-heat-hours"><span class="cd-heat-d"></span>${hours}<span class="cd-heat-a">avg day</span></div>
+  <div class="cd-heat-legend"><span>less</span>${HEAT_RAMP.map((c, i) => `<i style="background:${heatColor(i / 5)}"></i>`).join('')}<span>more</span><em>avg day = what you track on an average Monday, Tuesday…</em></div>
+  <div class="cd-heat-cap" data-heat-cap>Busiest hour: Tuesdays 10:00 to 11:00</div></div>`;
+}
+// One hour under the pointer: it comes forward, the rest steps back, and the line below says what an average one holds
+function bindHeat(root) {
+  const heat = root.querySelector('[data-heat-card]');
+  if (!heat) return;
+  const cap = heat.querySelector('[data-heat-cap]'), rest = cap.textContent, rows = heat.querySelectorAll('.cd-heat-l:not(.is-glow) .cd-heat-row');
+  let at = '';
+  function set(key) {
+    if (key === at) return;
+    at = key;
+    heat.querySelectorAll('.is-hov').forEach(el => el.classList.remove('is-hov'));
+    heat.classList.toggle('is-hov', !!key);
+    if (!key) { cap.textContent = rest; return; }
+    const [d, h] = key.split(',').map(Number);
+    heat.querySelectorAll(`[data-heat="${key}"],[data-glow="${key}"]`).forEach(el => el.classList.add('is-hov'));
+    rows[d].classList.add('is-hov');
+    cap.textContent = `${WEEKDAYS[d]} ${HEAT_FROM + h}:00 to ${HEAT_FROM + h + 1}:00 · ${hm(HEAT[d][h])} on average`;
+  }
+  const over = e => { const c = e.target.closest('[data-heat]'); set(c ? c.dataset.heat : ''); };
+  heat.addEventListener('pointermove', over);
+  heat.addEventListener('pointerdown', over);
+  heat.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(''); });
+}
+
+// One piece of advice in the Rhythm check: what the numbers show, what to do about it, the ritual it belongs to
+const adviceHTML = items => '<div class="cd-rhythm-h"><span class="cd-cap">Rhythm check</span><small>last 30 days</small></div>' + items.map(([title, body, ritual, rhythms]) => `<div class="cd-advice"><b>${title}</b><p>${body}</p><div><span class="cd-ritual">${ritual}</span>${rhythms ? `<a class="cd-ghost is-calm" href="/rhythms">Set it up in Rhythms${ICON.out}</a>` : ''}</div></div>`).join('');
+const ADVICE = {
+  doing: n => [`${n} to-dos in Doing at once.`, 'Doing means now, and you can only be in one place. Keep it to two and move the rest back to To do, the most important on top.', 'Prioritization'],
+  peak: ['Your busiest hours: Tuesdays, 9:00 to 11:00.', "Make that a protected window. Block it in your calendar and let Rhythms keep the distractions out while you're in it.", 'Protected time windows', true],
+  one: (title, kind) => [`“${esc(title)}” is ${kind} and hasn't had a minute this week.`, 'Where your hours go shows what really matters, whatever the list says. Give it the first block of tomorrow, before anything else.', 'Prioritization'],
+};
+
+// Runs a part only while it's on screen, and lets it grow in the first time it is
+function watch(root, seen) {
+  let first = true;
+  new IntersectionObserver(([e]) => {
+    root.classList.toggle('is-off', !e.isIntersecting);
+    if (e.isIntersecting && first) { first = false; root.classList.add('is-in'); if (seen) seen(); }
+  }, { threshold: 0.2 }).observe(root);
+}
+const growIn = el => { el.classList.remove('is-grown'); if (reduce) { el.classList.add('is-grown'); return; } requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-grown'))); };
+
+/* ---------- the showcase: Insights as a board (the payoff section) ---------- */
+
+// The All projects page as a table (ProjectsManager): every project with its all-time hours, when it was last
+// tracked and its switch. The hours come from the same made-up days as the charts
+function projectTable() {
+  const total = {}, last = {};
+  for (let back = 0; back < 400; back++) { const parts = dayParts(addDays(TODAY0, -back)); for (const k in parts) { total[k] = (total[k] || 0) + parts[k]; if (!(k in last)) last[k] = back; } }
+  return [...PROJECTS.map(p => ({ p, min: total[p.key] || 0, last: last[p.key], on: true })), { p: { key: 'old', name: 'Workshop series', tag: 'WS' }, min: 4210, last: 96, on: false }];
+}
+const lastSeen = back => back == null ? '–' : back === 0 ? 'today' : back === 1 ? 'yesterday' : back < 7 ? back + ' days ago' : (d => `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}`)(addDays(TODAY0, -back));
+function tableHTML(rows, sort) {
+  const sorted = [...rows].sort(sort === 'name' ? (a, b) => a.p.name.localeCompare(b.p.name) : sort === 'last' ? (a, b) => a.last - b.last : (a, b) => b.min - a.min);
+  const head = (k, label, cls) => `<button type="button" class="${cls}${sort === k ? ' is-on' : ''}" data-sort="${k}">${label}${sort === k ? (k === 'name' ? ICON.sortUp : ICON.sortDown) : ''}</button>`;
+  return `<div class="cd-card cd-table"><div class="cd-tr is-head">${head('name', 'Project', 'cd-td-n')}${head('total', 'All time', 'cd-td-t')}${head('last', 'Last', 'cd-td-l')}<span class="cd-td-s">Active</span></div>${sorted.map(x => `<div class="cd-tr p-${x.p.key}${x.on ? '' : ' is-off'}"><span class="cd-td-n">${dia(12)}<span>${x.p.name}</span></span><span class="cd-td-t">${hm(x.min)}</span><span class="cd-td-l">${lastSeen(x.last)}</span><span class="cd-td-s"><button type="button" class="cd-switch" data-switch-of="${x.p.key}" aria-pressed="${x.on}" aria-label="${x.p.name}: active"><i></i></button></span></div>`).join('')}</div><div class="cd-table-foot">${rows.length} projects · ${hm(rows.reduce((a, x) => a + x.min, 0))} all time</div>`;
+}
+
+function buildShow(host) {
+  const fig = (cls, title, line, body) => `<figure class="cd-fig ${cls}"><figcaption><b>${title}</b><span>${line}</span></figcaption>${body}</figure>`;
+  host.innerHTML = `<div class="cd-stage"><div class="cd cd-show${reduce ? ' is-still' : ''}" role="group" aria-label="Cadence's Insights, shown working">
+  <div class="cd-board">
+    ${fig('is-chart', 'Hover a Day', 'It splits into your projects.', `<div class="cd-show-bar"><button type="button" class="cd-sq" data-step="-1" aria-label="Earlier">${ICON.left}</button><span class="cd-range-t" data-range></span><button type="button" class="cd-sq" data-step="1" aria-label="Later">${ICON.right}</button><button type="button" class="cd-link" data-act="today" hidden>Today</button><i class="cd-grow"></i><div class="cd-seg" data-seg><i class="cd-seg-pill"></i>${['Week', 'Month', 'Year'].map(t => `<button type="button" data-tab="${t.toLowerCase()}">${t}</button>`).join('')}</div></div>
+      <div class="cd-tiles"><div class="cd-card cd-tile"><small data-logged-l>Logged</small><span data-logged></span></div><div class="cd-card cd-tile"><small>Daily average</small><span data-average></span></div></div>
+      <div class="cd-card cd-chart"><div class="cd-cap" data-unit></div><div class="cd-plotrow"><div class="cd-axis" data-axis></div><div class="cd-plot" data-plot></div></div><div class="cd-xl" data-xl></div><div class="cd-detail" data-detail></div></div>`)}
+    ${fig('is-heat', 'When You Work', 'Each hour of your week. The busiest is the brightest.', heatHTML())}
+    ${fig('is-projects', 'Bars or a Donut', 'Untick a project and it leaves the chart and the totals.', `<div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><button type="button" data-chart="donut" aria-label="As a donut">${ICON.donut}</button><button type="button" data-chart="bars" aria-label="As bars">${ICON.bars}</button></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div><div class="cd-pdonut" data-pdonut hidden></div><div class="cd-prows" data-prows></div></div>`)}
+    ${fig('is-table', 'Every Project', 'All-time hours, when you last touched it, on or off.', `<div data-table></div>`)}
+    ${fig('is-rhythm', 'The Rhythm Check', 'After 5 tracked days it reads your hours and to-dos, and gives at most 5 pieces of advice.', `<div class="cd-card cd-rhythm">${adviceHTML([ADVICE.one("Send this month's invoices", 'urgent'), ADVICE.doing(5), ADVICE.peak])}</div>`)}
+  </div>
+</div></div>`;
+  const root = host.querySelector('.cd'), q = s => root.querySelector(s), plot = q('[data-plot]'), detail = q('[data-detail]');
+  const st = { tab: 'month', range: firstRange('month'), hidden: new Set(), chart: 'donut', shown: [], hovered: -1, rows: projectTable(), sort: 'total' };
+  const TABS = ['week', 'month', 'year'];
+  function redraw(regrow) {
+    st.shown = drawRange(root, st.range, {}, st.hidden, st.chart);
+    st.hovered = -1;
+    q('[data-seg]').style.setProperty('--at', TABS.indexOf(st.tab));
+    q('[data-seg]').querySelectorAll('button').forEach(b => { const on = b.dataset.tab === st.tab; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    if (regrow) growIn(root);
+  }
+  const table = () => { q('[data-table]').innerHTML = tableHTML(st.rows, st.sort); };
+  const hover = i => { if (i !== st.hovered) { st.hovered = i; paintHover(plot, detail, st.shown, i); } };
+  plot.addEventListener('pointermove', e => { const c = e.target.closest('.cd-col'); hover(c ? +c.dataset.i : -1); });
+  plot.addEventListener('pointerdown', e => { const c = e.target.closest('.cd-col'); if (c) hover(+c.dataset.i); });
+  plot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hover(-1); });
+  root.addEventListener('click', e => {
+    const t = e.target.closest('[data-tab],[data-step],[data-act],[data-chart],[data-tick],[data-sort],[data-switch-of]');
+    if (!t || t.disabled) return;
+    const d = t.dataset;
+    if (d.tab) { if (d.tab !== st.tab) { const home = holdsNow(st.range) || +st.range.start === +firstRange(st.tab).start; st.tab = d.tab; st.range = home ? firstRange(d.tab) : rangeOf(d.tab, st.range.start); redraw(true); } }
+    else if (d.step) { st.range = stepRange(st.range, +d.step); redraw(true); }
+    else if (d.act === 'today') { st.range = rangeOf(st.tab, TODAY0); redraw(true); }
+    else if (d.act === 'show-all') { st.hidden.clear(); redraw(false); }
+    else if (d.chart) { if (d.chart !== st.chart) { st.chart = d.chart; redraw(true); } }
+    else if (d.tick) {
+      const h = st.hidden, others = PROJECTS.map(x => x.key).filter(k => k !== d.tick);
+      if (e.altKey) { const only = !h.has(d.tick) && others.every(k => h.has(k)); h.clear(); if (!only) others.forEach(k => h.add(k)); }
+      else if (h.has(d.tick)) h.delete(d.tick); else h.add(d.tick);
+      redraw(false);
+    }
+    else if (d.sort) { st.sort = d.sort; table(); }
+    else if (d.switchOf) { const row = st.rows.find(x => x.p.key === d.switchOf); row.on = !row.on; table(); }
+    if (e.detail && t.blur) t.blur();
+  });
+  bindProjects(root); bindHeat(root);
+  redraw(false); table();
+  watch(root, () => growIn(root));
+}
+
+/* ---------- the small pieces: a slice of each pane for How It Works, and two loops for the problem section ---------- */
+
+const T0 = Date.now();
+const VIGNETTE = {
+  // 1. the timer: the clock, its keys, the field
+  'step-timer': () => `<div class="cd-vcard"><div class="cd-thead"><div class="cd-row1"><div class="cd-clock" data-vclock>1:02:41</div><span class="cd-sq cd-cog">${ICON.cog}</span></div><div class="cd-hints"><span class="cd-hint">${key('space')}stop</span><span class="cd-hint">${key('tab')}to do</span></div><div class="cd-row3"><div class="cd-field p-dfs"><span class="cd-proj">${dia(12)}<span class="cd-proj-name">${P.dfs.name}</span>${ICON.down}</span><i class="cd-vr"></i><span class="cd-task"><span class="cd-task-chip">${stageIcon('doing')}<span>${TASK}</span></span></span></div><span class="cd-go p-dfs">${ICON.stop}</span></div></div></div>`,
+  // 2. To do: what you're on, with the keys that start and finish it
+  'step-todo': () => `<div class="cd-vcard is-pad"><div class="cd-head"><span class="cd-title">To do</span><i class="cd-grow"></i><span class="cd-hint">${key('enter')}start</span><span class="cd-hint">${key('space')}done</span></div><div class="cd-sec"><div class="cd-sec-h">${stageIcon('doing')}<span>Doing</span><span class="cd-soft">3</span></div><div class="cd-card">${TODOS.filter(t => t.p === 'dfs' && t.stage === 'doing').map((t, i) => `<div class="cd-todo${i ? '' : ' is-current'}"><span class="cd-lead">${stageIcon('doing')}</span><span class="cd-todo-t">${t.title}</span>${priorityIcon(t.prio)}</div>`).join('')}</div></div></div>`,
+  // 3. Insights: the month in two numbers and a donut
+  'step-insights': () => { const r = firstRange('month'), list = buckets(r), per = PROJECTS.map(p => ({ p, min: list.reduce((a, b) => a + (b.parts[p.key] || 0), 0) })).filter(x => x.min).sort((a, b) => b.min - a.min), total = per.reduce((a, x) => a + x.min, 0); return `<div class="cd-vcard is-pad is-ins"><div class="cd-head"><span class="cd-title">Insights</span><i class="cd-grow"></i><span class="cd-range-t">${rangeTitle(r)}</span></div><div class="cd-vrow">${donutHTML(per, total)}<div class="cd-vlist">${per.slice(0, 4).map(x => `<div class="p-${x.p.key}"><i class="cd-dot"></i><span>${x.p.name}</span><b>${Math.round(x.min / total * 100)}%</b></div>`).join('')}</div></div></div>`; },
+  // the problem, part one: one key, and it is there over whatever you were in
+  fn: () => `<div class="cd-scene is-fn"><div class="cd-doc" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="cd-mini"><div class="cd-clock">1:02:41</div><div class="cd-field p-dfs"><span class="cd-proj">${dia(12)}<span class="cd-proj-name">${P.dfs.name}</span></span></div></div><div class="cd-scene-key">${key('fn')}</div></div>`,
+  // the problem, part two: the to-do is the task. Return on it, and the clock is on it
+  merge: () => `<div class="cd-scene is-merge"><div class="cd-card"><div class="cd-todo"><span class="cd-lead">${stageIcon('next')}</span><span class="cd-todo-t">Plan the beta test</span><span class="cd-scene-key">${key('enter')}</span></div></div><div class="cd-merge-arrow" aria-hidden="true">${ICON.arrowDown}</div><div class="cd-merge-clock"><div class="cd-clock"><span>0:00:00</span><span>0:00:01</span></div><div class="cd-field p-dfs"><span class="cd-proj">${dia(12)}<span class="cd-proj-name">DFS</span></span><i class="cd-vr"></i><span class="cd-task"><span class="cd-task-chip">${stageIcon('doing')}<span>Plan the beta test</span></span><span class="cd-task-none">task</span></span></div></div></div>`,
+};
+function buildVignette(host) {
+  const make = VIGNETTE[host.dataset.cadenceShow];
+  if (!make) return;
+  host.innerHTML = `<div class="cd-stage"><div class="cd cd-vig${reduce ? ' is-still' : ''}" aria-hidden="true">${make()}</div></div>`;
+  const root = host.querySelector('.cd'), clock = root.querySelector('[data-vclock]');
+  let ticking = 0;
+  watch(root, () => growIn(root));
+  if (clock) new IntersectionObserver(([e]) => {   // its clock runs like the one above, and only while you can see it
+    clearInterval(ticking);
+    const paint = () => { clock.textContent = clockText(3761 + Math.floor((Date.now() - T0) / 1000)); };
+    if (e.isIntersecting) { paint(); ticking = setInterval(paint, 1000); }
+  }).observe(root);
 }
 
 /* ---------- the demo ---------- */
@@ -394,7 +609,7 @@ function build(host) {
   const state = {
     level: 0, clock: { running: true, base: 3761, since: Date.now(), p: 'dfs', task: TASK, todo: 0 },
     todos: TODOS.map(t => ({ ...t })), nextId: TODOS.length, project: 'dfs', lit: null, adding: false, picker: false, pickLit: 0, tasks: false, taskLit: -1, drop: null, undo: null, nextUp: null, closed: false, editing: null, hidden: new Set(), worked: new Set([0]), live: false,
-    tab: 'month', range: firstRange('month'), extra: {}, auto: [], played: false, visible: false, keys: false,
+    tab: 'month', range: firstRange('month'), chart: 'bars', extra: {}, auto: [], played: false, visible: false, keys: false,
   };
   const clock = state.clock, todo = id => state.todos.find(t => t.id === id);
   const days = listDays();
@@ -731,20 +946,19 @@ function build(host) {
     const cand = open.filter(t => (t.stage === 'doing' || t.stage === 'next') && t.prio >= 3 && !state.worked.has(t.id)).sort(byPriority), first = cand[0];
     if (first) {
       const kind = first.prio === 4 ? 'urgent' : 'high-priority', same = cand.filter(t => t.prio === first.prio);
-      items.push(same.length === 1
-        ? [`“${esc(first.title)}” is ${kind} and hasn't had a minute this week.`, 'Where your hours go shows what really matters, whatever the list says. Give it the first block of tomorrow, before anything else.', 'Prioritization']
+      items.push(same.length === 1 ? ADVICE.one(first.title, kind)
         : [`${same.length} ${kind} to-dos haven't had a minute this week.`, `${same.slice(0, 3).map(t => esc(t.title)).join(', ')}. Where your hours go shows what really matters, whatever the list says. Give the first one tomorrow's first block, before anything else.`, 'Prioritization']);
     }
     const doing = open.filter(t => t.stage === 'doing').length;
-    if (doing >= 4) items.push([`${doing} to-dos in Doing at once.`, 'Doing means now, and you can only be in one place. Keep it to two and move the rest back to To do, the most important on top.', 'Prioritization']);
-    items.push(['Your busiest hours: Tuesdays, 9:00 to 11:00.', "Make that a protected window. Block it in your calendar and let Rhythms keep the distractions out while you're in it.", 'Protected time windows', true]);
-    host.innerHTML = '<div class="cd-rhythm-h"><span class="cd-cap">Rhythm check</span><small>last 30 days</small></div>' + items.map(([title, body, ritual, rhythms]) => `<div class="cd-advice"><b>${title}</b><p>${body}</p><div><span class="cd-ritual">${ritual}</span>${rhythms ? `<a class="cd-ghost is-calm" href="/rhythms">Set it up in Rhythms${ICON.out}</a>` : ''}</div></div>`).join('');
+    if (doing >= 4) items.push(ADVICE.doing(doing));
+    items.push(ADVICE.peak);
+    host.innerHTML = adviceHTML(items);
   }
 
   /* Insights */
   let shown = [], hovered = -1;
   function redraw(regrow = true) {
-    keepFocus(ins, () => { shown = drawRange(ins, state.range, state.extra, state.hidden); });
+    keepFocus(ins, () => { shown = drawRange(ins, state.range, state.extra, state.hidden, state.chart); });
     { const h = hovered; hovered = -1; hover(h); }   // the column under a resting pointer lights again, with the new numbers
     const i = ['days', 'week', 'month', 'year'].indexOf(state.tab);
     q('[data-seg]').style.setProperty('--at', i);
@@ -752,18 +966,7 @@ function build(host) {
     if (regrow) grow();
   }
   const plot = q('[data-plot]'), detail = q('[data-detail]');
-  function hover(i) {
-    if (i === hovered) return;
-    hovered = i;
-    plot.querySelectorAll('.cd-col.is-hov').forEach(c => c.classList.remove('is-hov'));
-    const b = shown[i];
-    plot.classList.toggle('is-hov', !!(b && b.total));
-    if (!b) { detail.innerHTML = ''; return; }
-    if (!b.total) { detail.innerHTML = `<span>${b.name} · nothing tracked</span>`; return; }
-    plot.querySelector(`.cd-col[data-i="${i}"]`).classList.add('is-hov');
-    const top = PROJECTS.filter(p => b.parts[p.key]).sort((x, y) => b.parts[y.key] - b.parts[x.key]).slice(0, 3);
-    detail.innerHTML = `<span>${b.name} · ${hm(b.total)}</span><span class="cd-soft">${top.map(p => `<span><i class="cd-dot p-${p.key}"></i><em>${p.name}</em>${hm(b.parts[p.key])}</span>`).join('')}</span>`;
-  }
+  function hover(i) { if (i !== hovered) { hovered = i; paintHover(plot, detail, shown, i); } }
   plot.addEventListener('pointermove', e => { const c = e.target.closest('.cd-col'); hover(c ? +c.dataset.i : -1); });
   plot.addEventListener('pointerdown', e => { const c = e.target.closest('.cd-col'); if (c) hover(+c.dataset.i); });   // a tap shows the column's split and keeps it
   plot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hover(-1); });
@@ -823,12 +1026,13 @@ function build(host) {
     if (hit('[data-bin]')) { stopAuto(); removeTodo(+hit('[data-bin]').dataset.bin); return; }
     if (hit('[data-form]')) return;
     if (hit('a[href]')) return;
-    const t = hit('[data-pick],[data-taskpick],[data-droppick],[data-stage-of],[data-prio-of],[data-move],[data-done],[data-start],[data-again],[data-chip],[data-tick],[data-act],[data-tab],[data-step],[data-switch] button,[data-todo]');
+    const t = hit('[data-chart],[data-pick],[data-taskpick],[data-droppick],[data-stage-of],[data-prio-of],[data-move],[data-done],[data-start],[data-again],[data-chip],[data-tick],[data-act],[data-tab],[data-step],[data-switch] button,[data-todo]');
     if ((state.adding || state.editing != null) && !(t && t.dataset.act === 'new')) { commitForm(); if (t && secsEl.contains(t)) return; }   // a click elsewhere keeps the card (a click in the list only does that)
     if (!t || t.disabled) return;
     stopAuto();
     const d = t.dataset;
     if (d.pick) pick(d.pick);
+    else if (d.chart) { if (d.chart !== state.chart) { state.chart = d.chart; redraw(); } }   // bars or a donut
     else if (d.tick) {   // a project's tick in Insights: out of the chart and the totals, or back; with alt, only this one
       const h = state.hidden, others = PROJECTS.map(x => x.key).filter(k => k !== d.tick);
       if (e.altKey) { const only = !h.has(d.tick) && others.every(k => h.has(k)); h.clear(); if (!only) others.forEach(k => h.add(k)); }
@@ -883,24 +1087,37 @@ function build(host) {
      the keyboard keeps every key: Tab moves through the page, the demo's own buttons included). The rest (return, esc,
      the arrows, digits, s, p, delete, cmd Z) only once you've clicked in it or pressed one of its keys. A held key
      acts once; a held arrow walks on. */
-  let held = '';
+  let held = '', stale = null;
+  // How the focused element got its focus: by a click or by the keyboard. (:focus-visible can't tell us here: Chrome
+  // turns it on for a clicked button the moment a key goes down.)
+  let lastInput = 'key', focusBy = 'key';
+  document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true);
+  document.addEventListener('keydown', () => { lastInput = 'key'; }, true);
+  document.addEventListener('focusin', () => { focusBy = lastInput; }, true);
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.repeat && !e.key.startsWith('Arrow')) { if (e.key === held) e.preventDefault(); return; }
     const before = e.defaultPrevented;
+    stale = null;
     onKey(e);
     held = !before && e.defaultPrevented ? e.key : '';
+    if (held && stale) stale.blur();   // the key was the demo's: the clicked button lets go, so the next one is too
   });
   function onKey(e) {
     if (!state.keys || !pointer || e.altKey || e.defaultPrevented) return;
     const t = e.composedPath()[0], el = t instanceof Element ? t : null;   // the real target, also inside a shadow root (the cookie banner)
     if (el && el.closest('input,textarea,select,[contenteditable]')) return;
     const a = document.activeElement, inDemo = !!a && root.contains(a);
-    if (a && a !== document.body && a !== document.documentElement && !inDemo) return;   // something on the page has the focus: its keys
+    if (a && a !== document.body && a !== document.documentElement && !inDemo) {
+      // Something on the page has the focus. Reached with the keyboard (it shows its focus ring): its keys. Left there by
+      // a click (the night button, a link in the bar): that click is over, and the keys are the demo's again
+      if (focusBy !== 'pointer') return;
+      stale = a;
+    }
     const k = e.key, live = state.live;
     if (e.metaKey || e.ctrlKey) { if (live && (k === 'z' || k === 'Z') && !e.shiftKey && act('undo')) { e.preventDefault(); stopAuto(); } return; }
     if (e.shiftKey && (k === ' ' || k.startsWith('Arrow'))) return;   // page up and selecting stay the browser's
-    const onButton = el && el.closest('button,a,summary,[role="button"]');
+    const onButton = stale ? null : el && el.closest('button,a,summary,[role="button"]');
     if (state.closed && !['Tab', ' ', 'Enter', 'Escape', 'Fn', 'c', 'C'].includes(k)) return;
     let name = '';
     if (k === 'Tab') {
@@ -961,6 +1178,7 @@ function build(host) {
     if (!wide()) later(5600, tab);   // one pane at a time: tab's third press ("close") brings the timer back
   }
 
+  bindProjects(ins); bindHeat(ins);
   secsEl.addEventListener('scroll', () => { if (state.drop) { state.drop = null; paintDrop(); } }, { passive: true });
   { const r = recent(); q('[data-recent]').innerHTML = `<div class="cd-card cd-tile"><small>Average day</small><span>${hm(r.average)}</span></div><div class="cd-card cd-tile"><small>Days off</small><span>${r.off} of 30</span></div><div class="cd-card cd-tile"><small>Switches a day</small><span>${r.switches.toFixed(1)}</span></div>`; }
   paintList(); paintField(); paintTodos(); paintMenu(); paintTasks();
@@ -988,25 +1206,25 @@ function injectCSS() {
   s.textContent = `@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url("${HERE}SpaceMono-Regular.woff2") format("woff2")}` + u(`
 .cd-stage{container-type:inline-size;width:100%}
 .cd{position:relative;--u:min(1px,calc((100cqw - 80px)/1240));--calm:#1a97d7;--sand:#f1ede3;--card:#fbf7ef;--ink:#3d3a36;--soft:#7d776f;--line:#dfd5ca;--bar:#5e5a55;--seg:#e6ddd2;--pill:#fbf7ef;
-  --danger:#b5503f;--p-vermilion:#e9502e;--p-mint:#1c9e83;--p-violet:#7b52de;--p-sky:#2a9fd6;--p-marigold:#e5a532;--shade:rgba(61,58,54,.4);
+  --danger:#b5503f;--p-none:#c9c1b6;--h-night:#1e1418;--h-line:#3a2a30;--h-ink:#f3e6da;--h-soft:#a8938a;--h-empty:#2c2026;--p-vermilion:#e9502e;--p-mint:#1c9e83;--p-violet:#7b52de;--p-sky:#2a9fd6;--p-marigold:#e5a532;--shade:rgba(61,58,54,.4);
   display:flex;flex-direction:column;align-items:center;font-family:"Space Mono",ui-monospace,Menlo,monospace;font-size:12u;line-height:1.48;letter-spacing:0;font-weight:400;color:var(--ink);text-align:left;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;cursor:default}
 html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--soft:#b3aca2;--line:#3d3a36;--bar:#e6e0d6;--seg:#1a1816;--pill:#4a4640;
-  --danger:#e08a7a;--p-vermilion:#ec5a36;--p-mint:#22a288;--p-violet:#9270ee;--p-sky:#2c9dd4;--p-marigold:#be891f;--shade:rgba(0,0,0,.6)}
+  --danger:#e08a7a;--p-none:#5a5650;--h-night:#140d10;--p-vermilion:#ec5a36;--p-mint:#22a288;--p-violet:#9270ee;--p-sky:#2c9dd4;--p-marigold:#be891f;--shade:rgba(0,0,0,.6)}
 .cd *,.cd *::before,.cd *::after{box-sizing:border-box}
 :where(.cd) button{all:unset;box-sizing:border-box;cursor:pointer}
 .cd button:focus-visible{outline:2px solid var(--calm);outline-offset:1px}
 .cd small{font-size:inherit}
 .cd [hidden]{display:none!important}
-.cd .p-dfs{--c:var(--p-sky);--on:#141b4d}.cd .p-cw{--c:var(--p-mint);--on:#073b30}.cd .p-adm{--c:var(--p-marigold);--on:#4a0b26}.cd .p-lea{--c:var(--p-violet);--on:#c6f5e6}
+.cd .p-dfs{--c:var(--p-sky);--on:#141b4d}.cd .p-cw{--c:var(--p-mint);--on:#073b30}.cd .p-adm{--c:var(--p-marigold);--on:#4a0b26}.cd .p-lea{--c:var(--p-violet);--on:#c6f5e6}.cd .p-old{--c:var(--p-none);--on:var(--ink)}
 .cd-i{display:block;width:12u;height:12u;flex:none}
 .cd-soft{color:var(--soft)}
 .cd-grow{flex:1 1 0}
 
-.cd-panel{position:relative;height:600u;border-radius:10u;background:var(--sand);overflow:hidden;overflow:clip;box-shadow:0 0 0 1px var(--line),0 44u 80u -44u var(--shade);opacity:0;transform:translateY(-16u) scale(.985);transition:opacity .25s,transform .55s cubic-bezier(.34,1.56,.64,1)}
+.cd-panel{position:relative;align-self:flex-start;margin-left:calc((100cqw - 1240u)/2);height:600u;border-radius:10u;background:var(--sand);overflow:hidden;overflow:clip;box-shadow:0 0 0 1px var(--line),0 44u 80u -44u var(--shade);opacity:0;transform:translateY(-16u) scale(.985);transition:opacity .25s,transform .55s cubic-bezier(.34,1.56,.64,1)}
 .cd.is-in .cd-panel{opacity:1;transform:none}
 .cd-track{display:flex;height:100%}
 .cd.is-closed .cd-panel{pointer-events:none}
-.cd-closed{position:absolute;left:50%;top:50%;z-index:0;display:block!important;visibility:hidden;max-width:calc(100% - 32px);padding:10px 16px;border-radius:6px;font-size:12px;line-height:1.5;color:var(--soft);white-space:normal;text-align:center;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+.cd-closed{position:absolute;left:calc((100cqw - 1240u)/2 + 212u);top:50%;z-index:0;display:block!important;visibility:hidden;max-width:min(calc(100% - 32px),360u);padding:10px 16px;border-radius:6px;font-size:12px;line-height:1.5;color:var(--soft);white-space:normal;text-align:center;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
 .cd.is-closed .cd-closed{opacity:1;pointer-events:auto;visibility:visible;transition-delay:.25s}
 .cd-closed .cd-key{vertical-align:middle;min-width:20px;height:19px;margin:0 0 2px;padding:0 6px!important;font-size:11px!important;gap:4px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
 .cd-closed .cd-key .cd-i{width:10px;height:10px}
@@ -1211,14 +1429,14 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-col{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 calc(var(--u)*var(--inset));transition:opacity .15s}
 .cd-bar{display:flex;flex-direction:column-reverse;border-radius:4u 4u 0 0;overflow:hidden;transform:scaleY(0);transform-origin:50% 100%;transition:transform .7s cubic-bezier(.3,1.14,.45,1) calc(var(--i)*25ms)}
 .cd-plot.is-thin .cd-bar{border-radius:2u 2u 0 0}
-.cd-ins.is-grown .cd-bar{transform:none}
+.is-grown .cd-bar{transform:none}
 .cd-bar{background:var(--bar)}
 .cd-seg-p{flex:1 0 0}
 .cd-col.is-hov .cd-bar{gap:1px;background:none}
 .cd-col.is-hov .cd-seg-p{background:var(--c)}
 .cd-plot.is-hov .cd-col:not(.is-hov){opacity:.4}
 .cd-val{position:absolute;left:50%;margin-bottom:4u;font-size:9u;line-height:1;color:var(--soft);white-space:nowrap;transform:translateX(-50%);opacity:0;transition:opacity .4s .5s}
-.cd-ins.is-grown .cd-val{opacity:1}
+.is-grown .cd-val{opacity:1}
 .cd-xl{display:flex;height:26u;margin-left:30u}
 .cd-x{position:relative;flex:1 1 0;min-width:0}
 .cd-x span{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:9u;line-height:1.35;color:var(--soft);white-space:nowrap;text-align:center}
@@ -1235,8 +1453,8 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-projects{display:flex;flex-direction:column;gap:12u;padding:14u}
 .cd-phead{display:flex;align-items:center;gap:10u}
 .cd-pswitch{display:flex;gap:2u;padding:2u;border-radius:4u;background:color-mix(in srgb,var(--line) 50%,transparent)}
-.cd-pswitch i{display:grid;place-items:center;width:24u;height:20u;border-radius:3u}
-.cd-pswitch i.is-on{background:var(--sand);color:var(--ink)}
+.cd-pswitch button{display:grid;place-items:center;width:24u;height:20u;border-radius:3u;transition:background-color .3s cubic-bezier(.33,1,.68,1),color .3s}
+.cd-pswitch button.is-on{background:var(--sand);color:var(--ink)}
 .cd-link{font-size:10u;text-transform:uppercase;color:var(--calm)}
 .cd-prows{display:flex;flex-direction:column}
 .cd-prow{display:flex;align-items:center;gap:10u;padding:6u 0;white-space:nowrap}
@@ -1257,7 +1475,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-advice{display:flex;flex-direction:column;gap:6u}
 .cd-advice+.cd-advice{padding-top:14u;border-top:1px solid var(--line)}
 .cd-advice b{font-weight:400}
-.cd-advice p{margin:0;font-family:inherit;font-size:11u;line-height:1.6;color:var(--soft)}
+.cd-advice p{margin:0;font-family:inherit;font-size:11u;line-height:1.75;color:var(--soft)}
 .cd-advice>div{display:flex;align-items:center;justify-content:space-between;gap:8u;margin-top:2u}
 .cd-ritual{display:grid;place-items:center;height:22u;padding:0 8u;border-radius:4u;box-shadow:inset 0 0 0 1px var(--line);font-size:9u;text-transform:uppercase;color:var(--soft);white-space:nowrap}
 .cd a.cd-ghost.is-calm{background:color-mix(in srgb,var(--calm) 7%,transparent);color:var(--calm);text-decoration:none;cursor:pointer}
@@ -1266,7 +1484,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-pbars{display:flex;align-items:flex-end;gap:8u;height:200u;padding-top:6u}
 .cd-pcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:6u}
 .cd-pbar{height:calc(var(--u)*var(--h));border-radius:4u 4u 0 0;background:var(--c);color:var(--on);text-align:center;padding-top:12u;transform:scaleY(0);transform-origin:50% 100%;transition:transform .7s cubic-bezier(.3,1.14,.45,1) calc(var(--i)*50ms)}
-.cd-ins.is-grown .cd-pbar{transform:none}
+.is-grown .cd-pbar{transform:none}
 .cd-share{display:block;font-size:10u;line-height:1.2;text-align:center}
 .cd-share b{font-weight:400;font-size:22u}
 .cd-pcol>.cd-share{color:var(--c)}
@@ -1316,7 +1534,8 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 /* narrower than three panes fit: one at a time, the next one from the right */
 @container (max-width:999px){
   .cd{--u:min(1px,calc((100cqw - 24px)/392))}
-  .cd-panel{width:392u}
+  .cd-panel{align-self:center;margin-left:0;width:392u}
+  .cd-closed{left:50%}
   .cd-track{width:max-content;transform:translateX(calc(var(--lvl,0)*-392u));transition:transform .6s cubic-bezier(.33,1,.68,1)}
   .cd-pane{visibility:hidden;transition:visibility 0s .6s}
   .cd[data-level="0"] .cd-timer,.cd[data-level="1"] .cd-todos,.cd[data-level="2"] .cd-ins{visibility:visible;transition-delay:0s}
@@ -1328,6 +1547,149 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   .cd-switch .cd-seg-pill{width:92u;height:30u;transform:translateX(calc(var(--lvl,0)*94u))}
 }
 
+/* the column under the pointer glows in its biggest project's colour; the lines under the chart rise in */
+.cd-col.is-hov .cd-bar{filter:brightness(1.06) saturate(1.15) drop-shadow(0 2u 6u color-mix(in srgb,var(--c) 55%,transparent))}
+.cd-col.is-hov{z-index:1}
+.cd-detail>span:first-child,.cd-detail>span+span>span{animation:cd-rise .22s cubic-bezier(.33,1,.68,1) both;animation-delay:calc(var(--n,0)*35ms)}
+@keyframes cd-rise{from{opacity:0;transform:translateY(4u)}}
+
+/* projects: bars and donut light with their rows */
+.cd-pcol,.cd-prow,.cd-donut-s{transition:opacity .15s ease-out,filter .15s ease-out,stroke-width .3s cubic-bezier(.33,1,.68,1)}
+.cd-projects.is-hov .cd-pcol:not(.is-lit),.cd-projects.is-hov .cd-donut-s:not(.is-lit){opacity:.35}
+.cd-projects.is-hov .cd-prow[data-pkey]:not(.is-lit){opacity:.4}
+.cd-pcol.is-lit .cd-pbar{filter:brightness(1.06) saturate(1.15) drop-shadow(0 2u 10u color-mix(in srgb,var(--c) 55%,transparent))}
+.cd-prow.is-lit{background:color-mix(in srgb,var(--c) 8%,transparent);border-radius:4u}
+.cd-pcol>.cd-share{color:color-mix(in srgb,var(--c) 92%,#000)}
+.cd-pdonut{display:flex;justify-content:center;padding:6u 0}
+.cd-donut{position:relative;width:156u;height:156u}
+.cd-donut svg{display:block;width:100%;height:100%;overflow:visible}
+.cd-donut-s{fill:none;stroke:var(--c);stroke-width:22;cursor:default}
+.cd-donut-s.is-lit{stroke-width:25;filter:brightness(1.06) saturate(1.15) drop-shadow(0 0 5px color-mix(in srgb,var(--c) 55%,transparent))}
+.cd-donut-m{fill:none;stroke:#fff;stroke-width:34;stroke-dashoffset:var(--c0);transition:stroke-dashoffset .9s ease-out .1s}
+.is-grown .cd-donut-m{stroke-dashoffset:0}
+.cd-donut-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3u;pointer-events:none;text-align:center}
+.cd-donut-c b{font-weight:400;font-size:16u;line-height:1.2}
+.cd-donut-c small{font-size:9u;line-height:1.2;text-transform:uppercase;color:var(--soft)}
+.cd-donut-c small.is-name{max-width:96u;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* "When you work": the night card, in day and night alike */
+.cd-heat{display:flex;flex-direction:column;gap:14u;padding:14u;border-radius:4u;background:var(--h-night);box-shadow:inset 0 0 0 1px var(--h-line);color:var(--h-ink)}
+.cd-heat-h{display:flex;justify-content:space-between;align-items:baseline;font-size:10u;text-transform:uppercase;color:var(--h-soft)}
+.cd-heat-h small{font-size:9u;text-transform:none}
+.cd-heat-g{position:relative}
+.cd-heat-l{display:flex;flex-direction:column;gap:3u}
+.cd-heat-l.is-glow{position:absolute;inset:0;filter:blur(9u);opacity:.75;pointer-events:none}
+.cd-heat-row,.cd-heat-hours{display:flex;align-items:center;gap:3u}
+.cd-heat-d{flex:none;width:14u;font-size:9u;line-height:1;color:var(--h-soft)}
+.cd-heat-a{flex:none;width:50u;font-size:9u;line-height:1;text-align:right;white-space:nowrap;transition:color .15s ease-out}
+.cd-heat-c{position:relative;flex:1 1 0;height:20u;border-radius:3u;opacity:0;transition:opacity .35s ease-out calc(var(--i)*12ms),transform .15s ease-out,filter .15s ease-out}
+.is-grown .cd-heat-c{opacity:1}
+.cd-heat.is-hov .cd-heat-c{transition-delay:0s;transition-duration:.15s}
+.cd-heat.is-hov .cd-heat-c:not(.is-hov){opacity:.3}
+.cd-heat-c.is-hov{z-index:1;transform:scale(1.18);filter:brightness(1.12)}
+.cd-heat.is-hov .cd-heat-row:not(.is-hov) .cd-heat-a{color:var(--h-soft)}
+.cd-heat-hours{margin-top:-6u;height:10u;font-size:8u;line-height:1;color:var(--h-soft)}
+.cd-heat-hours>span:not(.cd-heat-d):not(.cd-heat-a){flex:1 1 0;min-width:0;white-space:nowrap}
+.cd-heat-hours .cd-heat-a{font-size:8u;color:var(--h-soft)}
+.cd-heat-legend{display:flex;align-items:center;gap:6u;font-size:8u;line-height:1;color:var(--h-soft);white-space:nowrap}
+.cd-heat-legend i{flex:none;width:10u;height:10u;border-radius:2u}
+.cd-heat-legend em{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-style:normal}
+.cd-heat-cap{font-size:10u;line-height:1.4;white-space:nowrap}
+
+/* the showcase board */
+.cd-show{--u:min(1.12px,calc(100cqw/1000));align-items:stretch}
+.cd-board{display:grid;grid-template-columns:repeat(2,minmax(0,488u));justify-content:center;gap:40u 24u}
+.cd-fig{display:flex;flex-direction:column;gap:12u;min-width:0;margin:0}
+.cd-fig.is-rhythm{grid-column:1/-1}
+.cd-fig figcaption{display:flex;flex-direction:column;gap:4u;margin:0 0 4u;text-align:left}
+.cd-fig figcaption b{font-family:var(--_typography---font-styles--heading,inherit);font-weight:400;font-size:26u;line-height:1.1;letter-spacing:-.01em}
+.cd-fig figcaption span{font-size:11u;line-height:1.5;color:var(--soft)}
+.cd-show-bar{display:flex;align-items:center;gap:8u}
+.cd-show-bar .cd-range-t{min-width:0;padding:0 6u}
+.cd-show .cd-seg-pill{transform:translateX(calc(var(--at,1)*56u))}
+.cd-show .cd-prow{padding:7u 0}
+.cd-fig.is-rhythm .cd-rhythm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28u}
+.cd-fig.is-rhythm .cd-rhythm-h{grid-column:1/-1;margin-bottom:14u}
+.cd-fig.is-rhythm .cd-advice+.cd-advice{padding-top:0;border-top:0;padding-left:28u;border-left:1px solid var(--line)}
+.cd-fig.is-rhythm .cd-advice>div{margin-top:auto;padding-top:8u}
+.cd-table{display:flex;flex-direction:column}
+.cd-tr{display:flex;align-items:center;gap:10u;height:40u;padding:0 12u 0 14u;transition:background-color .15s}
+.cd-tr+.cd-tr{box-shadow:0 -1px 0 var(--line)}
+.cd-tr.is-head{height:32u;font-size:10u;text-transform:uppercase;color:var(--soft)}
+.cd-tr.is-head button{display:flex;align-items:center;gap:4u}
+.cd-tr.is-head button.is-on{color:var(--ink)}
+.cd-tr.is-head .cd-i{width:8u;height:8u}
+.cd-td-n{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10u;white-space:nowrap}
+.cd-td-n span:last-child{overflow:hidden;text-overflow:ellipsis}
+.cd-td-t{flex:none;width:92u;justify-content:flex-end;text-align:right;font-size:11u;color:var(--soft)}
+.cd-td-l{flex:none;width:78u;justify-content:flex-end;text-align:right;font-size:11u;color:var(--soft)}
+.cd-td-s{flex:none;width:44u;display:flex;justify-content:flex-end}
+.cd-tr.is-head .cd-td-t,.cd-tr.is-head .cd-td-l{font-size:10u}
+.cd-tr.is-off{--c:var(--p-none)}
+.cd-tr.is-off .cd-td-n{color:var(--soft)}
+.cd-switch{display:block;width:30u;height:18u;padding:2u;border-radius:9u;background:var(--c);transition:background-color .45s cubic-bezier(.33,1,.68,1)}
+.cd-switch i{display:block;width:14u;height:14u;border-radius:50%;background:var(--card);box-shadow:0 0 1u rgba(0,0,0,.25);transform:translateX(12u);transition:transform .45s cubic-bezier(.33,1,.68,1)}
+.cd-tr.is-off .cd-switch{background:var(--line)}
+.cd-tr.is-off .cd-switch i{transform:none}
+.cd-table-foot{font-size:10u;color:var(--soft)}
+
+/* a slice of a pane (How It Works) and the two loops (the problem) */
+.cd-vig{--u:min(1px,calc(100cqw/392));align-items:stretch}
+.cd-vcard{height:196u;border-radius:10u;background:var(--sand);box-shadow:0 0 0 1px var(--line),0 30u 50u -36u var(--shade);overflow:hidden;overflow:clip}
+.cd-vcard.is-pad{display:flex;flex-direction:column;gap:14u;padding:16u;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.cd-vcard .cd-range-t{min-width:0;font-size:11u;color:var(--soft)}
+.cd-vcard .cd-head .cd-hint{margin-left:6u}
+.cd-vrow{display:flex;align-items:center;gap:22u}
+.cd-vrow .cd-donut{flex:none;width:118u;height:118u}
+.cd-vlist{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:9u}
+.cd-vlist>div{display:flex;align-items:center;gap:8u;white-space:nowrap}
+.cd-vlist span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cd-vlist b{font-weight:400;color:var(--soft)}
+.cd-scene{position:relative;height:196u;border-radius:10u;background:color-mix(in srgb,var(--card) 60%,transparent);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;overflow:clip}
+.cd-scene .cd-key{min-width:22u;height:21u;font-size:11u!important;padding:0 7u!important}
+.cd-doc{position:absolute;inset:26u 40u auto;display:flex;flex-direction:column;gap:11u}
+.cd-doc i{height:7u;border-radius:3u;background:color-mix(in srgb,var(--soft) 22%,transparent)}
+.cd-doc i:nth-child(2){width:86%}.cd-doc i:nth-child(3){width:94%}.cd-doc i:nth-child(4){width:62%}.cd-doc i:nth-child(5){width:90%}.cd-doc i:nth-child(6){width:48%}
+.cd-mini{position:absolute;left:50%;top:22u;width:252u;margin-left:-126u;display:flex;flex-direction:column;gap:8u;padding:12u 14u 14u;border-radius:8u;background:var(--sand);box-shadow:0 0 0 1px var(--line),0 22u 40u -22u var(--shade);animation:cd-fnpanel 6s cubic-bezier(.34,1.4,.64,1) infinite}
+.cd-mini .cd-clock{font-size:30u;line-height:40u}
+.cd-mini .cd-field{flex:none;height:30u}
+.cd-mini .cd-proj{font-size:11u}
+.cd-scene.is-fn .cd-scene-key{position:absolute;left:50%;bottom:16u;transform:translateX(-50%)}
+.cd-scene.is-fn .cd-scene-key .cd-key{animation:cd-press 6s infinite}
+@keyframes cd-fnpanel{0%,11%{opacity:0;transform:translateY(-14u) scale(.97)}17%,80%{opacity:1;transform:none}86%,100%{opacity:0;transform:translateY(-10u) scale(.98)}}
+@keyframes cd-press{0%,8%,14%,100%{transform:none;box-shadow:inset 0 0 0 1px var(--line),0 1.5u 0 var(--line)}10%,12%{transform:translateY(1.5u);box-shadow:inset 0 0 0 1px var(--calm),0 0 0 var(--line)}}
+.cd-scene.is-merge{display:flex;flex-direction:column;justify-content:center;gap:10u;padding:0 26u}
+.cd-scene.is-merge .cd-todo{cursor:default}
+.cd-scene.is-merge .cd-todo::after{content:"";position:absolute;inset:1u;border-radius:4u;border:1.5u solid var(--calm);pointer-events:none;opacity:0;animation:cd-on 7s infinite}
+.cd-scene.is-merge .cd-scene-key .cd-key{animation:cd-press 7s infinite;animation-delay:.6s}
+.cd-merge-arrow{display:grid;place-items:center;color:var(--soft)}
+.cd-merge-arrow .cd-i{width:11u;height:11u}
+.cd-merge-clock{display:flex;align-items:center;gap:14u}
+.cd-merge-clock .cd-clock{position:relative;flex:none;width:122u;height:40u;font-size:30u;line-height:40u}
+.cd-merge-clock .cd-clock span{position:absolute;left:0;top:0}
+.cd-merge-clock .cd-clock span:first-child{color:var(--soft);animation:cd-off 7s infinite}
+.cd-merge-clock .cd-clock span:last-child,.cd-merge-clock .cd-task-chip{opacity:0;animation:cd-on 7s infinite}
+.cd-merge-clock .cd-task{position:relative}
+.cd-task-none{position:absolute;left:10u;color:color-mix(in srgb,var(--soft) 70%,transparent);animation:cd-off 7s infinite}
+@keyframes cd-on{0%,19%{opacity:0}23%,88%{opacity:1}94%,100%{opacity:0}}
+@keyframes cd-off{0%,19%{opacity:1}23%,88%{opacity:0}94%,100%{opacity:1}}
+
+@media (hover:hover){
+  .cd-pswitch button:not(.is-on):hover{color:var(--ink)}
+  .cd-tr:not(.is-head):hover{background:color-mix(in srgb,var(--calm) 6%,transparent)}
+  .cd-tr.is-head button:hover{color:var(--ink)}
+  .cd-prow[data-pkey]:hover{background:color-mix(in srgb,var(--c) 8%,transparent);border-radius:4u}
+}
+@container (max-width:899px){
+  .cd-show{--u:min(1px,calc(100cqw/392))}
+  .cd-board{grid-template-columns:minmax(0,1fr);gap:36u}
+  .cd-fig.is-rhythm .cd-rhythm{display:flex}
+  .cd-fig.is-rhythm .cd-rhythm-h{margin-bottom:0}
+  .cd-fig.is-rhythm .cd-advice+.cd-advice{padding:14u 0 0;border-left:0;border-top:1px solid var(--line)}
+  .cd-td-l{display:none}
+  .cd-show-bar .cd-range-t{font-size:11u}
+}
+
 .cd.is-off *,.cd.is-off *::before,.cd.is-off *::after{animation-play-state:paused!important}
 .cd.is-still,.cd.is-still *,.cd.is-still *::before,.cd.is-still *::after{transition:none!important;animation:none!important}
 `);
@@ -1335,9 +1697,10 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 }
 
 function start() {
-  const hosts = document.querySelectorAll('[data-cadence-demo]');
-  if (!hosts.length) return;
+  const hosts = document.querySelectorAll('[data-cadence-demo]'), shows = document.querySelectorAll('[data-cadence-show]');
+  if (!hosts.length && !shows.length) return;
   injectCSS();
   hosts.forEach(build);
+  shows.forEach(h => (h.dataset.cadenceShow === 'insights' ? buildShow : buildVignette)(h));
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

@@ -848,18 +848,28 @@ html.dfs-night .rhythms-app_tip{--rk-warning-soft:rgba(217,172,102,.14);--rk-war
 /* The app window as the app is since 3 Dec (main.js dfsRhythmsApp). The top of the list: the small star and
    "Rhythms" on the mountains, as in the app's header; the pictures sit beside this file */
 .rhythms-app_list{position:relative}
-.rhythms-app_peaks{position:absolute;left:0;right:0;top:0;height:84px;overflow:hidden;display:flex;pointer-events:none}
-.rhythms-app_peaks i{flex:none;width:392px;height:220px;margin-top:-57px;background:url(rhythms/mountains-day.jpg) 0 0/100% 100% no-repeat}
+.rhythms-app_peaks{position:absolute;left:22px;right:0;top:0;height:70px;overflow:hidden;display:flex;pointer-events:none}
+.rhythms-app_body.is-closed .rhythms-app_peaks{right:22px}
+/* As in the app (3 Dec): the band of mountains sits between the side lines, the tiles at the app's size for this window */
+.rhythms-app_peaks i{flex:none;width:430px;height:242px;margin-top:-63px;background:url(rhythms/mountains-day.jpg) 0 0/100% 100% no-repeat}
 .rhythms-app_peaks i:nth-child(even){transform:scaleX(-1)}
-html.dfs-night .rhythms-app_peaks i{height:243px;margin-top:-63px;background-image:url(rhythms/mountains-night.jpg);opacity:.55}
+html.dfs-night .rhythms-app_peaks i{height:267px;margin-top:-69px;background-image:url(rhythms/mountains-night.jpg);opacity:.55}
 /* The app's night is grey, the site's is navy: the mountains take the page's own night colour */
 html.dfs-night .rhythms-app_peaks::after{content:"";position:absolute;inset:0;background-color:var(--brand-colors--light-bage);mix-blend-mode:color}
 .rhythms-app_head,.rhythms-app_rule{position:relative;z-index:1}
+.rhythms-app_list:has(.rhythms-app_peaks){padding-top:19px}
+.rhythms-app_list:has(.rhythms-app_peaks) .rhythms-app_rule{margin-top:18px}
 .rhythms-app_head.is-lockup{align-items:center}
-.rhythms-app_lockup{display:flex;align-items:center;gap:7px;height:32px}
+.rhythms-app_head.is-lockup .rhythms-app_tools{column-gap:7px}
+.rhythms-app_head.is-lockup .rhythms-app_icon-btn{width:33px;height:33px}
+.rhythms-app_head.is-lockup .rhythms-app_new{height:33px}
+.rhythms-app_lockup{display:flex;align-items:center;gap:7px;height:33px}
 .rhythms-app_lockup-star{display:flex;color:var(--brand-colors--dark_gray)}
-.rhythms-app_lockup-star svg{width:26px;height:26px}
-.rhythms-app_head.is-lockup .rhythms-app_title{font-size:21px;line-height:1}
+.rhythms-app_lockup-star svg{width:28px;height:28px}
+.rhythms-app_head.is-lockup .rhythms-app_title{font-size:20px;line-height:1}
+/* The panel's close button (and start over) level with the list's buttons, at the same size */
+.rhythms-app_edit>.rhythms-app_close,.rhythms-app_edit>.rhythms-app_startover{top:19px;width:33px;height:33px}
+.rhythms-app_edit>.rhythms-app_startover{right:62px}
 /* The plus turns a quarter on hover, like the app's buttons */
 .rhythms-app_new>svg,.rhythms-app_add-time>svg{transition:transform .6s cubic-bezier(.625,.05,0,1)}
 .rhythms-app_new:hover>svg,.rhythms-app_add-time:hover>svg{transform:rotate(90deg)}

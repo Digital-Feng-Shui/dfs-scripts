@@ -4775,6 +4775,208 @@
         return '<span' + (c !== old.charAt(i) ? ' class="rhythms-rk_roll' + (up ? '' : ' is-down') + '"' : '') + '>' + c + '</span>';
       }).join('');
     }
+    // Where on a ruler's well the pointer is, 0…1 between its first and last tick (the well may sit in a scaled window)
+    function spotIn(well, e) {
+      var r = well.getBoundingClientRect(), scale = r.width / Math.max(1, well.offsetWidth);
+      var inset = (parseFloat(getComputedStyle(well).fontSize) || 16) * scale;
+      return Math.min(1, Math.max(0, (e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2)));
+    }
+    var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var wrapDay = function (m) { return ((m % 1440) + 1440) % 1440; };
+    var hhmm = function (m) { m = wrapDay(m); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
+    var spanOf = function (m) { var h = Math.floor(m / 60), r = m % 60; return !h ? r + 'm' : r ? h + 'h ' + r + 'm' : h + 'h'; };
+
+    // ---------- Set hours' ruler (HoursRuler.swift, 3 Dec) ----------
+    // The whole day in a well, the closed time a soft blue stretch with two knobs. Drag a knob to move one end,
+    // drag the stretch to move the whole time, click beside it and the nearer end comes. 15-minute steps; the
+    // arrow keys move the end last touched (Shift: an hour). Past midnight it shows in two pieces. `fixed` is a
+    // locked time (add only): it can grow at either end, never lose what it had.
+    function hours(host, opts) {
+      opts = opts || {};
+      var DAY = 1440, STEP = 15, SHORT = 15, ticks = '';
+      for (var i = 0; i <= 48; i++) ticks += '<i class="rhythms-es_tick' + (i % 2 === 0 ? ' is-minute' : '') + '" style="--at:' + (i / 48).toFixed(4) + '"></i>';
+      host.classList.add('rhythms-rk', 'rhythms-es', 'rhythms-hr');
+      host.innerHTML = '<div class="rhythms-es_top"><span class="rhythms-es_clock"></span><span class="rhythms-es_unit"></span><span class="rhythms-es_side"></span></div>' +
+        '<div class="rhythms-es_ruler" role="group" tabindex="0"><i class="rhythms-es_band"></i><i class="rhythms-es_band"></i>' + ticks +
+        '<i class="rhythms-es_knob"></i><i class="rhythms-es_knob"></i></div>' +
+        '<div class="rhythms-es_axis">' + [0, 6, 12, 18, 24].map(function (h) { return '<span style="--at:' + (h / 24) + '">' + pad2(h) + '</span>'; }).join('') + '</div>';
+      var q = function (sel) { return host.querySelector(sel); };
+      var ruler = q('.rhythms-es_ruler'), clock = q('.rhythms-es_clock'), unit = q('.rhythms-es_unit');
+      var bands = host.querySelectorAll('.rhythms-es_band'), tickEls = host.querySelectorAll('.rhythms-es_tick'), knobs = host.querySelectorAll('.rhythms-es_knob');
+      var start = 540, length = 480, fixed = null, grip = null, last = 0, keyEnd = 'end', pieces = [];
+      var endAt = function () { var f = wrapDay(start + length) / DAY; return f === 0 && length > 0 ? 1 : f; };
+      function paint() {
+        var a = start / DAY, b = a + length / DAY;
+        pieces = b <= 1.0001 ? [[a, Math.min(1, b)]] : [[a, 1], [0, b - 1]];
+        for (var p = 0; p < bands.length; p++) {
+          bands[p].style.display = pieces[p] ? '' : 'none';
+          if (pieces[p]) { bands[p].style.setProperty('--at', pieces[p][0].toFixed(4)); bands[p].style.setProperty('--to', pieces[p][1].toFixed(4)); }
+        }
+        for (var t = 0; t < tickEls.length; t++) {
+          var minute = t * 30, inside = length === DAY || wrapDay(minute - start) <= length;
+          tickEls[t].classList.toggle('is-on', inside);
+          tickEls[t].classList.toggle('is-locked', inside && !!fixed && wrapDay(minute - fixed.start) <= fixed.length);
+        }
+        knobs[0].style.setProperty('--at', a.toFixed(4));
+        knobs[1].style.setProperty('--at', endAt().toFixed(4));
+        var focused = document.activeElement === ruler;
+        knobs[0].classList.toggle('is-active', grip === 'start' || (focused && !grip && keyEnd === 'start'));
+        knobs[1].classList.toggle('is-active', grip === 'end' || (focused && !grip && keyEnd === 'end'));
+        clock.textContent = length === DAY ? '00:00 – 24:00' : hhmm(start) + ' – ' + hhmm(start + length);
+        unit.textContent = spanOf(length);
+        host.classList.toggle('is-fixed', !!fixed);
+        ruler.setAttribute('aria-label', 'Closed from ' + hhmm(start) + ' to ' + hhmm(start + length));
+      }
+      var emit = function (settled) { if (opts.onChange) opts.onChange(length === DAY ? 0 : start, length === DAY ? 0 : wrapDay(start + length), settled); };
+      // Moves one end, or the whole time: never shorter than 15 minutes; stretched to the whole day it is all day
+      function move(which, delta) {
+        var s = length === DAY ? 0 : start, len = length, before = wrapDay((fixed ? fixed.start : 0) - s);
+        if (which === 'band') { if (fixed || len >= DAY) return; s = wrapDay(s + delta); }
+        else if (which === 'start') {
+          var d = Math.max(len - DAY, Math.min(len - SHORT, delta));
+          if (fixed) d = Math.min(d, before);
+          s = wrapDay(s + d); len -= d;
+        } else {
+          var next = Math.max(SHORT, Math.min(DAY, len + delta));
+          if (fixed) next = Math.max(next, before + fixed.length);
+          len = next;
+        }
+        if (len >= DAY) { s = 0; len = DAY; }
+        if (s === start && len === length) return;
+        start = s; length = len;
+        paint(); emit(false);
+      }
+      var minuteAt = function (f) { return Math.round(f * DAY / STEP) * STEP; };
+      // The first touch: a knob within reach, else the stretch (not while locked), else the nearer end jumps there
+      function take(f, minute) {
+        var reach = 0.625 * (parseFloat(getComputedStyle(ruler).fontSize) || 16) / Math.max(1, ruler.offsetWidth - 2 * (parseFloat(getComputedStyle(ruler).fontSize) || 16));
+        var toStart = Math.abs(f - start / DAY), toEnd = Math.abs(f - endAt()), half = DAY / 2, taken;
+        if (Math.min(toStart, toEnd) <= reach) taken = toStart < toEnd ? 'start' : 'end';
+        else if (!fixed && length < DAY && pieces.some(function (p) { return f >= p[0] && f <= p[1]; })) taken = 'band';
+        else if (length >= DAY) { taken = toStart <= toEnd ? 'start' : 'end'; move(taken, taken === 'start' ? minute : minute - DAY); }
+        else {
+          var ds = wrapDay(minute - start), de = wrapDay(minute - (start + length));
+          if (ds > half) ds -= DAY;
+          if (de > half) de -= DAY;
+          taken = Math.abs(ds) <= Math.abs(de) ? 'start' : 'end';
+          move(taken, taken === 'start' ? ds : de);
+        }
+        grip = taken;
+        paint();
+      }
+      ruler.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+        ruler.focus({ preventScroll: true });
+        var f = spotIn(ruler, e);
+        last = minuteAt(f);
+        take(f, last);
+        requestAnimationFrame(function () { if (grip) ruler.classList.add('is-held'); });
+      });
+      ruler.addEventListener('pointermove', function (e) {
+        if (!grip) return;
+        var minute = minuteAt(spotIn(ruler, e)), delta = minute - last;
+        if (!delta) return;
+        if (delta > DAY / 2) delta -= DAY;
+        if (delta < -DAY / 2) delta += DAY;
+        move(grip, delta);
+        last = minute;
+      });
+      var release = function () {
+        if (!grip) return;
+        if (grip !== 'band') keyEnd = grip;
+        grip = null;
+        ruler.classList.remove('is-held');
+        paint(); emit(true);
+      };
+      ruler.addEventListener('pointerup', release);
+      ruler.addEventListener('pointercancel', release);
+      ruler.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+        if (!d) return;
+        e.preventDefault(); e.stopPropagation();
+        move(keyEnd, d * (e.shiftKey ? 60 : STEP));
+        emit(true);
+      });
+      ruler.addEventListener('focus', paint);
+      ruler.addEventListener('blur', paint);
+      var api = {
+        el: host, side: q('.rhythms-es_side'),
+        // from === to is all day; `lock` is the time as it's locked, or nothing
+        set: function (from, to, lock) {
+          start = from === to ? 0 : from; length = from === to ? DAY : wrapDay(to - from);
+          fixed = lock ? { start: lock.from === lock.to ? 0 : lock.from, length: lock.from === lock.to ? DAY : wrapDay(lock.to - lock.from) } : null;
+          paint();
+        }
+      };
+      api.set(opts.from == null ? 540 : opts.from, opts.to == null ? 1020 : opts.to, opts.fixed);
+      return api;
+    }
+
+    // ---------- the Hourglass's ruler (HourglassSlider, 2 Dec) ----------
+    // 5 minutes to 4 hours a day in 5-minute ticks, the hours marked under it. Blue where it's tight, turning
+    // sand as it gets looser. `ceiling` (add only): it can go down, not up.
+    function glass(host, opts) {
+      opts = opts || {};
+      var LOW = 5, HIGH = 240, GSTEP = 5, n = (HIGH - LOW) / GSTEP, ticks = '';
+      var fracOf = function (v) { return (Math.min(HIGH, Math.max(LOW, v)) - LOW) / (HIGH - LOW); };
+      for (var i = 0; i <= n; i++) {
+        var at = i / n;
+        ticks += '<i class="rhythms-es_tick' + ((LOW + i * GSTEP) % 60 === 0 ? ' is-minute' : '') + '" style="--at:' + at.toFixed(4) +
+          ';--heat:color-mix(in srgb,var(--rk-warning) ' + Math.round(Math.min(1, at / 0.5) * 100) + '%,var(--rk-calm))"></i>';
+      }
+      host.classList.add('rhythms-rk', 'rhythms-es', 'rhythms-hg');
+      host.innerHTML = '<div class="rhythms-es_top"><span class="rhythms-es_clock"></span><span class="rhythms-es_unit">A day</span><span class="rhythms-es_side"></span></div>' +
+        '<div class="rhythms-es_ruler" role="slider" tabindex="0" aria-label="Time a day" aria-valuemin="' + LOW + '" aria-valuemax="' + HIGH + '">' + ticks +
+        '<i class="rhythms-es_knob is-active"></i></div>' +
+        '<div class="rhythms-es_axis">' + [60, 120, 180, 240].map(function (v) { return '<span style="--at:' + fracOf(v).toFixed(4) + '">' + (v / 60) + 'h</span>'; }).join('') + '</div>';
+      var q = function (sel) { return host.querySelector(sel); };
+      var ruler = q('.rhythms-es_ruler'), clock = q('.rhythms-es_clock'), knob = q('.rhythms-es_knob'), tickEls = host.querySelectorAll('.rhythms-es_tick');
+      var minutes = opts.value || 60, ceiling = opts.ceiling || null, held = null;
+      var most = function () { return Math.min(HIGH, ceiling || HIGH); };
+      function paint(up) {
+        var place = held == null ? fracOf(minutes) : held;
+        rollText(clock, spanOf(minutes), up);
+        for (var t = 0; t < tickEls.length; t++) {
+          tickEls[t].classList.toggle('is-on', t / n <= place + 0.0001);
+          tickEls[t].classList.toggle('is-over', !!ceiling && LOW + t * GSTEP > ceiling);
+        }
+        knob.style.setProperty('--at', place.toFixed(4));
+        ruler.setAttribute('aria-valuenow', minutes);
+        ruler.setAttribute('aria-valuetext', spanOf(minutes) + ' a day');
+      }
+      function set(next, settled) {
+        next = Math.min(most(), Math.max(LOW, Math.round(next / GSTEP) * GSTEP));
+        var changed = next !== minutes, up = next > minutes;
+        minutes = next;
+        paint(up);
+        if ((changed || settled) && opts.onChange) opts.onChange(minutes, !!settled);
+      }
+      var hold = function (e) { held = Math.min(fracOf(most()), spotIn(ruler, e)); set(LOW + held * (HIGH - LOW), false); paint(true); };
+      ruler.addEventListener('pointerdown', function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+        ruler.focus({ preventScroll: true });
+        hold(e);
+        requestAnimationFrame(function () { if (held != null) ruler.classList.add('is-held'); });
+      });
+      ruler.addEventListener('pointermove', function (e) { if (held != null) hold(e); });
+      var release = function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); set(minutes, true); };
+      ruler.addEventListener('pointerup', release);
+      ruler.addEventListener('pointercancel', release);
+      ruler.addEventListener('keydown', function (e) {
+        var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+        if (!d) return;
+        e.preventDefault(); e.stopPropagation();
+        set(minutes + d * GSTEP, true);
+      });
+      paint(true);
+      return { el: host, side: q('.rhythms-es_side'), get: function () { return minutes; },
+        set: function (v, top) { minutes = v; ceiling = top || null; paint(true); } };
+    }
+
     function slider(host, opts) {
       opts = opts || {};
       var count = (MAX - MIN) / STEP, ticks = '';
@@ -4786,12 +4988,12 @@
       host.innerHTML = '<div class="rhythms-es_top"><span class="rhythms-es_clock"></span><span class="rhythms-es_unit">Min of typing</span>' +
         '<span class="rhythms-es_bars"><i></i><i></i><i></i><i></i></span><span class="rhythms-es_name"></span></div>' +
         '<div class="rhythms-es_ruler" role="slider" tabindex="0" aria-label="Minutes of typing" aria-valuemin="' + MIN + '" aria-valuemax="' + MAX + '">' +
-        ticks + '<i class="rhythms-es_needle"></i></div>' +
+        ticks + '<i class="rhythms-es_knob is-active"></i></div>' +
         '<div class="rhythms-es_bottom"><span class="rhythms-es_count"></span><button type="button" class="rhythms-es_demo">' +
         '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 .5l6.5 3.5L1 7.5z" fill="currentColor"/></svg>' + (opts.demoLabel || 'See demo') + '</button></div>';
       var q = function (s) { return host.querySelector(s); };
       var clock = q('.rhythms-es_clock'), name = q('.rhythms-es_name'), bars = host.querySelectorAll('.rhythms-es_bars i');
-      var ruler = q('.rhythms-es_ruler'), needle = q('.rhythms-es_needle'), countEl = q('.rhythms-es_count');
+      var ruler = q('.rhythms-es_ruler'), needle = q('.rhythms-es_knob'), countEl = q('.rhythms-es_count');
       var tickEls = host.querySelectorAll('.rhythms-es_tick');
       var length = Math.min(MAX, Math.max(MIN, opts.value || 300)), held = null;
       function paint(up) {
@@ -4813,10 +5015,7 @@
         paint(up);
         if ((changed || settled) && opts.onChange) opts.onChange(length, !!settled);
       }
-      function spotOf(e) {
-        var r = ruler.getBoundingClientRect(), inset = parseFloat(getComputedStyle(ruler).fontSize) || 16;
-        return Math.min(1, Math.max(0, (e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2)));
-      }
+      var spotOf = function (e) { return spotIn(ruler, e); };
       ruler.addEventListener('pointerdown', function (e) {
         if (e.button) return;
         e.preventDefault();
@@ -4958,7 +5157,7 @@
       };
       return api;
     }
-    dfsRhythmsKitMade = { text: text, slider: slider, typeOver: typeOver, tipFor: tipFor, band: band,
+    dfsRhythmsKitMade = { text: text, slider: slider, hours: hours, glass: glass, typeOver: typeOver, tipFor: tipFor, band: band, span: spanOf,
       MIN: MIN, MAX: MAX, STARTS: STARTS, NAMES: NAMES };
     return dfsRhythmsKitMade;
   }
@@ -5349,6 +5548,7 @@
     var ICON = {
       none: lockIcon('none'), type: lockIcon('type'), sealed: lockIcon('sealed'),
       x: svg(11, '<path d="M6 6l12 12M18 6 6 18"/>'),
+      back: svg(12, '<path d="M19 12H5M11 6l-6 6 6 6"/>'),
       plus: svg(14, '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
       added: '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/>' +
         '<path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -5367,6 +5567,9 @@
       hourglass: svg(13, '<path d="M6.5 3h11M6.5 21h11M7.5 3v2.5a4.5 4.5 0 0 0 2 3.7L12 11l2.5-1.8a4.5 4.5 0 0 0 2-3.7V3M7.5 21v-2.5a4.5 4.5 0 0 1 2-3.7L12 13l2.5 1.8a4.5 4.5 0 0 1 2 3.7V21"/><path d="M9.5 18.5h5" stroke-width="2"/>'),
       minus: svg(12, '<path d="M6 12h12"/>'),
       add: svg(12, '<path d="M12 6v12M6 12h12"/>'),
+      // Start over: the pixel ↺, a ring with its arrow in the top-left corner (PixelIcon.startOver)
+      startOver: pixels([[0, 0, 1, 4], [3, 0, 3, 1], [2, 1, 1, 1], [6, 1, 1, 1], [1, 2, 1, 1], [7, 2, 1, 1], [1, 3, 3, 1],
+        [8, 3, 1, 3], [0, 5, 1, 1], [1, 6, 1, 1], [7, 6, 1, 1], [2, 7, 1, 1], [6, 7, 1, 1], [3, 8, 3, 1]]),
       // Rim's pixel heart (BetaCorner), 7 × 6
       heart: '<svg viewBox="0 0 7 6" width="10.5" height="9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
         '<path d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v2H0zM1 3h5v1H1zM2 4h3v1H2zM3 5h1v1H3z"/></svg>'
@@ -5444,7 +5647,6 @@
     function duration(m) { var h = Math.floor(m / 60), r = m % 60; return !h ? r + 'm' : r ? h + 'h ' + r + 'm' : h + 'h'; }
     function countdown(sec) { sec = Math.max(0, Math.ceil(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, r = sec % 60;
       return h ? h + ':' + pad(m) + ':' + pad(r) : m + ':' + pad(r); }
-    var QUICK = [15, 30, 45, 60, 90, 120];
 
     // `len` is how many characters the text to type has (the app's unlockLength, 150 = a minute); 0 on a
     // Sealed rhythm means it's open around its hours
@@ -5470,19 +5672,23 @@
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var clock = function (m) { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
     var dayOf = function (t) { return Math.floor(t / 1440); };
+    // Day by day (the app since 3 Dec): each chosen day closes exactly what its ruler shows, so 21:30–07:00 on a
+    // day is that day's evening and that day's early morning
     function winActive(w, t) {
-      var d = dayOf(t) % 7, m = t % 1440, y = (d + 6) % 7;
-      if (allDay(w)) return !!w.days[d];
-      if (w.to > w.from) return !!w.days[d] && m >= w.from && m < w.to;
-      return (!!w.days[d] && m >= w.from) || (!!w.days[y] && m < w.to);
+      var d = dayOf(t) % 7, m = t % 1440;
+      if (!w.days[d]) return false;
+      if (allDay(w)) return true;
+      return w.to > w.from ? m >= w.from && m < w.to : m >= w.from || m < w.to;
     }
     function winEnd(w, t) {
-      var day0 = t - t % 1440;
-      if (allDay(w)) return day0 + 1440;
-      return day0 + w.to > t ? day0 + w.to : day0 + w.to + 1440;
+      var day0 = t - t % 1440, m = t % 1440;
+      if (allDay(w) || (w.to < w.from && m >= w.from)) return day0 + 1440;
+      return day0 + w.to;
     }
     var isActive = function (r) { return r.on && closes(r) && schedule(r).some(function (w) { return winActive(w, NOW); }); };
-    var frozen = function (r) { return r.lock === 'sealed' && isActive(r); };
+    // Sealed: shut while it runs; a Sealed Hourglass shuts once today's time is used, until 04:00
+    var spent = function (r) { return isLimit(r) && r.on && !!r.days[dayOf(NOW) % 7] && r.left <= 0; };
+    var frozen = function (r) { return r.lock === 'sealed' && (isLimit(r) ? spent(r) : isActive(r)); };
     // When it opens again; times that follow on from each other count as one stretch
     function endOf(r) {
       if (!isActive(r) || isAlways(r)) return null;
@@ -5573,12 +5779,22 @@
       if (cur) cur.appendChild(el);
     });
     // The lock banner, between the title and the sections
+    // Sealed while it runs: a box that says until when
     var banner = make('div', 'rhythms-app_banner',
       '<div class="rhythms-app_banner-icon">' + ICON.sealed + '</div><div class="rhythms-app_banner-body">' +
-      '<div class="rhythms-app_banner-title"></div><div class="rhythms-app_banner-text"></div>' +
-      '<div class="rhythms-app_banner-actions"><div class="rhythms-app_add-time" data-banner="add" role="button">ADD ONLY</div>' +
-      '<div class="rhythms-app_save" data-banner="unlock" role="button">UNLOCK…</div></div></div>');
+      '<div class="rhythms-app_banner-title">Sealed</div><div class="rhythms-app_banner-text"></div></div>');
     scroll.insertBefore(banner, sec.when);
+    // A rhythm behind Type to unlock: the lock band between dashed lines across the whole panel (the app since
+    // 2 Dec): the lock, what it is, Add only and Unlock; one line under it. It sticks at the top when scrolled.
+    // Unlocked, it offers Switch off; a rhythm that's off has no lock at all, and says so.
+    var bandBar = make('div', 'rhythms-app_band',
+      '<div class="rhythms-app_band-icon"></div><div class="rhythms-app_band-title"></div><div class="rhythms-app_band-actions">' +
+      '<div class="rhythms-app_add-time" data-banner="add" role="button">ADD ONLY</div>' +
+      '<div class="rhythms-app_save" data-banner="unlock" role="button">UNLOCK</div>' +
+      '<div class="rhythms-app_add-time" data-banner="off" role="button">SWITCH OFF</div></div>');
+    var bandText = make('div', 'rhythms-app_band-text');
+    scroll.insertBefore(bandBar, sec.when);
+    scroll.insertBefore(bandText, sec.when);
     // Typing to unlock happens right here in the panel, like the app's UnlockView: the two labels under
     // the title, a dashed line, then the text you type over (one strip, wrong letters red at once); the
     // footer becomes the ring, the words a minute, what's off, "Never mind" and "Unlock"
@@ -5596,27 +5812,34 @@
     closeBtn.setAttribute('role', 'button');
     closeBtn.setAttribute('aria-label', 'Close');
     edit.appendChild(closeBtn);
+    // ↺ beside it: a new rhythm you left half-made comes back as it was, and this starts it over
+    var startBtn = make('div', 'rhythms-app_icon-btn rhythms-app_startover', ICON.startOver);
+    startBtn.setAttribute('role', 'button');
+    startBtn.setAttribute('aria-label', 'Start over');
+    startBtn.title = 'Start over (⌘Z brings it back)';
+    edit.appendChild(startBtn);
 
     // Kind (a new rhythm only): Set hours or Hourglass, as tiles like the lock tiles
     var infoSvg = ($('.rhythms-app_label > svg', sec.when) || {}).outerHTML || '';
     var kindSec = make('div', 'rhythms-app_sec rhythms-app_kind-sec',
       '<div class="rhythms-app_label">KIND</div><div class="rhythms-app_kinds">' +
       [['hours', ICON.calendar, 'Set hours', 'Closed at the times you choose'],
-        ['limit', ICON.hourglass, 'Hourglass', 'Open until your time is used, then rests until midnight']].map(function (k) {
+        ['limit', ICON.hourglass, 'Hourglass', 'Max time a day, then closed']].map(function (k) {
         return '<div class="rhythms-app_lock rhythms-app_kind" data-kind="' + k[0] + '" role="button"><div class="rhythms-app_lock-icon">' + k[1] + '</div>' +
           '<div><div class="rhythms-app_kind-title">' + k[2] + '</div><div class="rhythms-app_kind-detail">' + k[3] + '</div></div></div>';
       }).join('') + '</div>');
     scroll.insertBefore(kindSec, sec.when);
-    // Hourglass: how much a day (five-minute steps, 5 minutes to 8 hours), a few quick picks, and the days
+    // Hourglass: how much a day on a ruler (5 minutes to 4 hours), what that is in a week, and the days
+    var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     var limitSec = make('div', 'rhythms-app_sec rhythms-app_limit-sec',
-      '<div class="rhythms-app_label" title="Time counts while one of these apps is in front, or one of these sites is the tab you’re looking at. Away from the Mac, it doesn’t count.">HOURGLASS' + infoSvg + '</div>' +
-      '<div class="rhythms-app_box rhythms-app_limit"><div class="rhythms-app_limit-top"><div><div class="rhythms-app_limit-time"></div>' +
-      '<div class="rhythms-app_limit-sub">A DAY</div></div><div class="rhythms-app_tools">' +
-      '<div class="rhythms-app_icon-btn" data-limit-step="-5" role="button" aria-label="5 minutes less" title="5 minutes less">' + ICON.minus + '</div>' +
-      '<div class="rhythms-app_icon-btn" data-limit-step="5" role="button" aria-label="5 minutes more" title="5 minutes more">' + ICON.add + '</div></div></div>' +
-      '<div class="rhythms-app_days">' + QUICK.map(function (q) { return '<div class="rhythms-app_day" data-limit-quick="' + q + '">' + duration(q) + '</div>'; }).join('') + '</div>' +
-      '<div class="rhythms-app_days">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d, i) { return '<div class="rhythms-app_day" data-limit-day="' + i + '">' + d + '</div>'; }).join('') + '</div></div>');
+      '<div class="rhythms-app_label" title="Time counts while one of these apps is in front, or one of these sites is the tab you’re looking at. A site playing sound counts behind other windows too. A new day starts at 04:00.">HOURGLASS' + infoSvg + '</div>' +
+      '<div class="rhythms-app_glass"></div><div class="rhythms-app_days is-wide">' +
+      DAYS.map(function (d, i) { return '<div class="rhythms-app_day" data-limit-day="' + i + '">' + d + '</div>'; }).join('') + '</div>' +
+      '<div class="rhythms-app_ruler-note"></div>');
     scroll.insertBefore(limitSec, sec.when);
+    var glassCtl = kit.glass($('.rhythms-app_glass', limitSec), { value: 60, onChange: function (min, settled) {
+      if (draft) live(function () { draft.limit = min; }, min !== draft.limit, settled, paintGlassWords);
+    } });
     [kindSec, limitSec].forEach(function (el) { $('.rhythms-app_label', el).appendChild(make('span', 'rhythms-app_sec-lock', ICON.sealed)); });
     var whatLabel = $('.rhythms-app_label', sec.what);
     var locksEl = $('.rhythms-app_locks');
@@ -5634,14 +5857,14 @@
     var undoHint = make('div', 'rhythms-app_undo', '⌘+Z TO UNDO');
     undoHint.setAttribute('role', 'button');
     var alwaysHintRow = make('div', 'rhythms-app_add-row is-end');
+    var weekEl = make('div', 'rhythms-app_week');
     fold.appendChild(chartEl);
+    fold.appendChild(weekEl);
     fold.appendChild(winsEl);
     fold.appendChild(addRow);
     addRow.appendChild(addTime);
     sec.when.appendChild(alwaysHintRow);
-    winTpl.parentNode && winTpl.parentNode.removeChild(winTpl);
-    winTpl.removeAttribute('data-app-when');
-    $$('[data-app-day]', winTpl).forEach(function (d) { d.classList.remove('is-on'); });
+    if (winTpl) winTpl.remove();   // the old days-and-times box: each time is a ruler now
     var segTpl = $('[data-app-template="seg"]');
 
     // What closes: chips, search with results, the groups, adult sites
@@ -5682,14 +5905,13 @@
       '<div class="rhythms-app_around-sub"></div></div><div class="rhythms-app_toggle"><div class="rhythms-app_toggle-knob"></div></div></div>' +
       '<div class="rhythms-app_slider"></div>');
     noteEl.parentNode.insertBefore(effortBox, noteEl.nextSibling);
-    var aroundRow = $('.rhythms-app_around', effortBox), sliderHost = $('.rhythms-app_slider', effortBox), heldSlider = false;
+    var aroundRow = $('.rhythms-app_around', effortBox), sliderHost = $('.rhythms-app_slider', effortBox);
     var control = kit.slider(sliderHost, {
       value: 300,
       // One step back for ⌘Z per drag, however far it went; the words under it follow along the way
       onChange: function (len, settled) {
         if (!draft) return;
-        if (len !== draft.len) { if (!heldSlider) { history.push(copy(draft)); heldSlider = true; } draft.len = len; }
-        if (settled) { heldSlider = false; paintEditor(); } else paintLockWords();
+        live(function () { draft.len = len; }, len !== draft.len, settled, paintLockWords);
       },
       onDemo: function (len) { startUnlock('demo', len); }
     });
@@ -5704,6 +5926,15 @@
     }
     $$('[data-app-card]').forEach(addStack);
 
+    // The top of the list, as in the app since 24 Nov: the small DFS star and "Rhythms" on the mountains, no by line
+    var headEl = $('.rhythms-app_head'), titleEl = $('.rhythms-app_title'), byEl = $('.rhythms-app_by');
+    if (byEl) byEl.remove();
+    if (headEl && titleEl) {
+      headEl.classList.add('is-lockup');
+      titleEl.parentNode.classList.add('rhythms-app_lockup');
+      titleEl.parentNode.insertBefore(make('span', 'rhythms-app_lockup-star', ($('[data-app-star] svg') || {}).outerHTML || ''), titleEl);
+      listPane.insertBefore(make('div', 'rhythms-app_peaks', '<i></i><i></i><i></i>'), listPane.firstChild);
+    }
     // The header, like the app: the pixel moon is a sun at night (the app moved it into Settings, the
     // site keeps it here: it switches the whole page, Rim 30 Nov). Settings is the app's CogCross: the
     // cog spins a quarter away, shrinking, as the ✕ turns in out of it; a second click closes Settings
@@ -5770,12 +6001,24 @@
     var newCount = 0;
     var ready = false;        // the first panel shows without sliding in
     var inSettings = false;   // Settings is open in the panel
+    var keptNew = null;       // a new rhythm that was left half-made (the app's KeptDraft)
+    var restored = false;     // the panel shows that kept rhythm
+    var blankNew = function (lim) {
+      return { name: '', on: true, always: false, windows: blankTimes(), limit: lim ? 60 : null, days: EVERY.slice(), left: 0, sites: [], adult: false, lock: 'none', len: 300 };
+    };
+    // A new rhythm with something in it
+    function touched() {
+      if (open !== 'new' || !draft) return false;
+      var plain = function (r) { var c = copy(r); c.windows.forEach(function (w) { delete w.id; }); return JSON.stringify(c); };
+      return plain(draft) !== plain(blankNew(isLimit(draft)));
+    }
+    var paintStart = function () { startBtn.classList.toggle('is-shown', restored && !unlocking && touched()); };
 
     var original = function () { return open && open !== 'new' ? saved[open] : null; };
     function modes() {
       var s = original();
       var isFrozen = !!s && frozen(s);
-      var restricted = !!s && asksForText(s) && !unlocked;
+      var restricted = !!s && s.on && asksForText(s) && !unlocked;   // off means no lock (the app since 3 Dec)
       return { s: s, isNew: !s, isFrozen: isFrozen, restricted: restricted,
         lockedView: isFrozen || (restricted && !addOnly) };
     }
@@ -5785,7 +6028,12 @@
       if (isLimit(o)) return o.sites.every(function (n) { return c.sites.indexOf(n) > -1; }) && c.limit <= o.limit &&
         o.days.every(function (d, i) { return !d || c.days[i]; }) && c.lock === o.lock &&
         c.len >= o.len && (c.on || !o.on);
-      var same = function (a, b) { return a.from === b.from && a.to === b.to && a.days.join() === b.days.join(); };
+      // A locked time may grow at either end and gain days; it never loses what it had
+      var span = function (w) { return allDay(w) ? 1440 : ((w.to - w.from) % 1440 + 1440) % 1440; };
+      var same = function (a, b) {
+        var lead = allDay(a) ? 0 : (((b.from - a.from) % 1440) + 1440) % 1440;
+        return b.days.every(function (d, i) { return !d || a.days[i]; }) && (allDay(a) || (!allDay(b) && lead + span(b) <= span(a)));
+      };
       return o.sites.every(function (n) { return c.sites.indexOf(n) > -1; }) &&
         (isAlways(c) || (!isAlways(o) && o.windows.every(function (w) {
           return c.windows.some(function (x) { return x.id === w.id && same(x, w); });
@@ -5830,7 +6078,7 @@
       if (!card) return;
       var icon = $('.rhythms-app_card-icon', card);
       if (icon.getAttribute('data-lock') !== r.lock) { icon.innerHTML = ICON[r.lock]; icon.setAttribute('data-lock', r.lock); }
-      icon.classList.toggle('is-open', r.lock === 'none');
+      icon.classList.toggle('is-open', r.lock === 'none' || !r.on);
       icon.title = LOCK[r.lock].title;
       $('.rhythms-app_card-name', card).textContent = r.name;
       $('[data-app-meta]', card).innerHTML = meta(r);
@@ -5927,33 +6175,76 @@
           if (!on) return;
           if (allDay(w)) return seg(d, 0, 1440);
           if (w.to > w.from) return seg(d, w.from, w.to);
-          seg(d, w.from, 1440);
-          seg((d + 1) % 7, 0, w.to);
+          seg(d, w.from, 1440);   // past midnight: this day's evening and this day's early morning
+          seg(d, 0, w.to);
         });
       });
     }
-    function paintWindows(m) {
-      winsEl.innerHTML = '';
-      draft.windows.forEach(function (w) {
-        var box = winTpl.cloneNode(true);
-        box.setAttribute('data-win', w.id);
-        var fixed = m.restricted && !isAlways(m.s) && m.s.windows.some(function (o) { return o.id === w.id; });
-        box.classList.toggle('is-fixed', fixed);
-        $$('[data-app-day]', box).forEach(function (d) { d.classList.toggle('is-on', !!w.days[+d.getAttribute('data-app-day')]); });
-        $('[data-app-from]', box).textContent = clock(w.from).replace(':', ' : ');
-        $('[data-app-to]', box).textContent = clock(w.to).replace(':', ' : ');
-        var tag = allDay(w) ? 'ALL DAY' : w.to < w.from ? 'ENDS NEXT DAY' : '';
-        if (tag) $('.rhythms-app_times', box).appendChild(make('span', 'rhythms-app_tag', tag));
-        var days = $('.rhythms-app_days', box);
-        if (fixed) days.appendChild(make('span', 'rhythms-app_win-lock', ICON.sealed));
-        else if (draft.windows.length > 1) {
-          var x = make('span', 'rhythms-app_win-x', ICON.x);
-          x.setAttribute('data-win-remove', '');
-          x.setAttribute('role', 'button');
-          x.title = 'Remove this time';
-          days.appendChild(x);
+    // The closed time in a week, counted once where times overlap
+    function weekTotal(r) {
+      var total = 0;
+      for (var d = 0; d < 7; d++) {
+        for (var q = 0; q < 96; q++) {
+          var mm = q * 15;
+          if (schedule(r).some(function (w) { return w.days[d] && (allDay(w) || (w.to > w.from ? mm >= w.from && mm < w.to : mm >= w.from || mm < w.to)); })) total += 15;
         }
-        winsEl.appendChild(box);
+      }
+      return total;
+    }
+    var paintSave = function () { if (draft) $('[data-app-save]').classList.toggle('is-disabled', !canSave(modes())); };
+    // What follows a ruler while it's dragged: the week's picture and its total
+    function paintWeek() {
+      paintChart();
+      weekEl.textContent = duration(weekTotal(draft)).toUpperCase() + ' A WEEK';
+      paintSave();
+    }
+    function paintGlassWords() {
+      glassCtl.side.textContent = duration(draft.limit * draft.days.filter(Boolean).length) + ' a week';
+      paintSave();
+    }
+    // A ruler being dragged: one ⌘Z step for the whole drag; the panel repaints in full once it's let go
+    var liveHeld = false;
+    function live(apply, changes, settled, light) {
+      if (changes) { if (!liveHeld) { history.push(copy(draft)); liveHeld = true; } apply(); }
+      if (settled) { liveHeld = false; paintEditor(); } else if (light) light();
+    }
+    // Each time: from and until in big mono with its length, the ruler, the days in a row (HoursBlock). A time's
+    // ruler is kept while the time is there, so a drag or the arrow keys carry on through a repaint.
+    var rulers = {};
+    function paintWindows(m) {
+      var ids = draft.windows.map(function (w) { return w.id; });
+      Object.keys(rulers).forEach(function (id) { if (ids.indexOf(id) < 0) { rulers[id].box.remove(); delete rulers[id]; } });
+      draft.windows.forEach(function (w) {
+        var r = rulers[w.id];
+        if (!r) {
+          var box = make('div', 'rhythms-app_hours', '<div class="rhythms-app_hours-ruler"></div><div class="rhythms-app_days is-wide">' +
+            DAYS.map(function (d, i) { return '<div class="rhythms-app_day" data-app-day="' + i + '">' + d + '</div>'; }).join('') + '</div>' +
+            '<div class="rhythms-app_ruler-note"></div>');
+          box.setAttribute('data-win', w.id);
+          var id = w.id;
+          r = rulers[id] = { box: box, side: null, ctl: kit.hours($('.rhythms-app_hours-ruler', box), { from: w.from, to: w.to, onChange: function (from, to, settled) {
+            var cur = draft && draft.windows.filter(function (x) { return x.id === id; })[0];
+            if (cur) live(function () { cur.from = from; cur.to = to; }, from !== cur.from || to !== cur.to, settled, paintWeek);
+          } }) };
+        }
+        if (winsEl.children[ids.indexOf(w.id)] !== r.box) winsEl.insertBefore(r.box, winsEl.children[ids.indexOf(w.id)] || null);   // only when out of place: moving it would take the keys' focus
+        // Add only: a time that was already there can grow, not shrink, and keeps its days
+        var lock = m.restricted && !isAlways(m.s) ? m.s.windows.filter(function (o) { return o.id === w.id; })[0] : null;
+        r.ctl.set(w.from, w.to, lock);
+        $$('[data-app-day]', r.box).forEach(function (d) {
+          var i = +d.getAttribute('data-app-day');
+          d.classList.toggle('is-on', !!w.days[i]);
+          d.classList.toggle('is-fixed', !!lock && !!lock.days[i]);
+        });
+        var side = lock ? 'lock' : draft.windows.length > 1 ? 'remove' : '';
+        if (r.side !== side) {
+          r.side = side;
+          r.ctl.side.innerHTML = side === 'lock' ? '<span class="rhythms-app_win-lock" title="This time is locked: it can grow, not shrink">' + ICON.sealed + '</span>'
+            : side === 'remove' ? '<span class="rhythms-app_add-time rhythms-app_remove" data-win-remove role="button">REMOVE</span>' : '';
+          var rm = $('[data-win-remove]', r.box);
+          if (rm) roll(rm, 'REMOVE');
+        }
+        $('.rhythms-app_ruler-note', r.box).textContent = lock ? 'Not less than ' + (allDay(lock) ? '00:00 – 24:00' : clock(lock.from) + ' – ' + clock(lock.to)) + ' without unlocking' : '';
       });
     }
     var foldOpen = null;
@@ -6005,12 +6296,17 @@
     }
     // The words that follow the slider while it's dragged: the line under the tiles and the tip
     function paintLockWords() {
-      noteEl.textContent = draft.lock === 'sealed' && !draft.len ? LOCK.sealed.open : LOCK[draft.lock].note;
+      var lim = isLimit(draft), sealed = draft.lock === 'sealed';
+      noteEl.textContent = !sealed ? LOCK[draft.lock].note
+        : (lim ? 'Once its time is used, nothing can be loosened until 04:00. Before that, ' : 'Nothing can be loosened while it runs. Around it, ') + (draft.len ? 'you type first.' : 'it’s open.');
+      $('.rhythms-app_around-title', aroundRow).textContent = lim ? 'Also a lock until its time is used?' : 'Also a lock outside its hours?';
       $('.rhythms-app_around-sub', aroundRow).textContent = draft.len ? 'Type to unlock around it' : 'Open around it';
-      var t = asksForText(draft) ? kit.tipFor(draft.len) : { text: LOCK[draft.lock].tip, warns: false };
+      var t = asksForText(draft) ? kit.tipFor(draft.len)
+        : { text: sealed && lim ? 'It may shut you down for a day. The next day you know the hourglass is real.' : LOCK[draft.lock].tip, warns: false };
       tipEl.textContent = t.text;
       tipLabel.textContent = t.warns ? 'DIGITAL FENG SHUI WARNING' : 'DIGITAL FENG SHUI TIP';
       tipBox.classList.toggle('is-warning', t.warns);
+      paintSave();
     }
     function paintLock(m) {
       $$('[data-app-lock]').forEach(function (l) { l.classList.toggle('is-on', l.getAttribute('data-app-lock') === draft.lock); });
@@ -6031,6 +6327,13 @@
       unlockView.style.display = tags.style.display = unlockFoot.style.display = u ? '' : 'none';
       foot.style.display = u ? 'none' : '';
       edit.classList.toggle('is-unlocking', !!u);
+      var back = !!u && u.mode !== 'switch';
+      if (closeBtn.classList.contains('is-back') !== back) {
+        closeBtn.classList.toggle('is-back', back);
+        closeBtn.classList.toggle('is-turning', !back);
+        closeBtn.innerHTML = back ? ICON.back : ICON.x;
+        closeBtn.setAttribute('aria-label', back ? 'Back' : 'Close');
+      }
       if (!u) return;
       tags.children[0].textContent = u.mode === 'demo' ? 'TYPE TO UNLOCK' : 'LOCKED';
       tags.children[1].textContent = u.mode === 'demo' ? 'PRACTICE ONLY' : 'TYPE TO UNLOCK';
@@ -6050,36 +6353,44 @@
       sec.when.style.display = lim ? 'none' : '';
       limitSec.classList.toggle('is-locked', m.lockedView);
       if (lim) {
-        $('.rhythms-app_limit-time', limitSec).textContent = duration(draft.limit);
-        $$('[data-limit-quick]', limitSec).forEach(function (q) { q.classList.toggle('is-on', +q.getAttribute('data-limit-quick') === draft.limit); });
-        $$('[data-limit-day]', limitSec).forEach(function (d) { d.classList.toggle('is-on', !!draft.days[+d.getAttribute('data-limit-day')]); });
-        $('[data-limit-step="-5"]', limitSec).classList.toggle('is-disabled', draft.limit <= 5);
-        $('[data-limit-step="5"]', limitSec).classList.toggle('is-disabled', draft.limit >= 480);
+        // Add only: less time, not more, and no day stops counting
+        var top = m.restricted && isLimit(m.s) ? m.s.limit : null;
+        glassCtl.set(draft.limit, top);
+        $$('[data-limit-day]', limitSec).forEach(function (d) {
+          var i = +d.getAttribute('data-limit-day');
+          d.classList.toggle('is-on', !!draft.days[i]);
+          d.classList.toggle('is-fixed', top != null && !!m.s.days[i]);
+        });
+        $('.rhythms-app_ruler-note', limitSec).textContent = top != null ? 'Not over ' + duration(top) + ' without unlocking' : '';
+        paintGlassWords();
       }
       // An Hourglass counts its sites down instead of closing them; adult sites aren't something to ration
       whatLabel.firstChild.nodeValue = lim ? 'WHAT COUNTS' : 'WHAT CLOSES';
       adultBox.style.display = lim ? 'none' : '';
-      // Sealed needs hours to run in; an Hourglass has none
-      sealedTile.style.display = lim ? 'none' : '';
-      locksEl.classList.toggle('is-two', lim);
       statusEl.classList.toggle('is-hidden', !m.isNew || !!unlocking);
       paintUnlock();
 
-      // The banner: Sealed while it runs, or behind Type to unlock (while typing, the typing takes its place)
-      banner.style.display = (m.isFrozen || m.restricted) && !unlocking ? '' : 'none';
-      if (m.isFrozen) {
-        $('.rhythms-app_banner-title', banner).textContent = 'Sealed';
-        $('.rhythms-app_banner-text', banner).textContent = 'Nothing changes ' + until(m.s) + '.';
-      } else if (m.restricted) {
-        $('.rhythms-app_banner-title', banner).textContent = addOnly ? 'Add-only mode' : LOCK[m.s.lock].title;
-        $('.rhythms-app_banner-text', banner).textContent = addOnly
-          ? 'Add sites, apps and times. What’s here stays.' : 'Adding is free. Changing it means typing to unlock.';
+      // Sealed while it runs: the box. Behind Type to unlock: the band (while typing, the typing takes its place)
+      banner.style.display = m.isFrozen && !unlocking ? '' : 'none';
+      if (m.isFrozen) $('.rhythms-app_banner-text', banner).textContent = isLimit(m.s) ? 'Today’s time is used. Nothing changes until 04:00.' : 'Nothing changes ' + until(m.s) + '.';
+      var band = !m.s || m.isFrozen || !asksForText(m.s) ? null : !m.s.on ? 'off' : m.restricted ? 'locked' : 'unlocked';
+      bandBar.style.display = bandText.style.display = band && !unlocking ? '' : 'none';
+      if (band) {
+        var shut = band === 'locked', bandIcon = $('.rhythms-app_band-icon', bandBar);
+        if (bandIcon.getAttribute('data-shut') !== String(shut)) { bandIcon.setAttribute('data-shut', String(shut)); bandIcon.innerHTML = shut ? ICON.sealed : ICON.none; }
+        bandBar.classList.toggle('is-open', !shut);
+        $('.rhythms-app_band-title', bandBar).textContent = band === 'unlocked' ? 'Unlocked' : band === 'off' ? 'Off' : addOnly ? 'Add-only mode' : LOCK[m.s.lock].title;
+        bandText.textContent = band === 'unlocked' ? 'Change what you like, or switch it off here. It locks again when you close this.'
+          : band === 'off' ? 'Nothing is locked while it’s off. Switching it on puts the lock back.'
+          : !addOnly ? 'Adding is free. Changing it means typing to unlock.'
+          : isLimit(m.s) ? 'Add sites, apps or days, or take time off. What’s here stays.' : 'Add sites, apps and times. What’s here stays.';
+        $('[data-banner="add"]', bandBar).style.display = shut && !addOnly ? '' : 'none';
+        var unlockBtn = $('[data-banner="unlock"]', bandBar);
+        unlockBtn.style.display = shut ? '' : 'none';
+        unlockBtn.classList.toggle('rhythms-app_add-time', addOnly);
+        unlockBtn.classList.toggle('rhythms-app_save', !addOnly);
+        $('[data-banner="off"]', bandBar).style.display = band === 'unlocked' ? '' : 'none';
       }
-      $('.rhythms-app_banner-actions', banner).style.display = m.isFrozen ? 'none' : '';
-      $('[data-banner="add"]', banner).style.display = addOnly ? 'none' : '';
-      var unlockBtn = $('[data-banner="unlock"]', banner);
-      unlockBtn.classList.toggle('rhythms-app_add-time', addOnly);
-      unlockBtn.classList.toggle('rhythms-app_save', !addOnly);
 
       sec.when.classList.toggle('is-locked', m.lockedView);
       sec.what.classList.toggle('is-locked', m.lockedView);
@@ -6091,6 +6402,7 @@
       paintFold(instant);
       paintChart();
       paintWindows(m);
+      weekEl.textContent = duration(weekTotal(draft)).toUpperCase() + ' A WEEK';
       (draft.always ? alwaysHintRow : addRow).appendChild(undoHint);
       undoHint.style.display = history.length ? '' : 'none';
       alwaysHintRow.style.display = draft.always && history.length ? '' : 'none';
@@ -6108,10 +6420,11 @@
 
       // Footer
       var del = $('[data-app-delete]'), save = $('[data-app-save]');
-      del.style.visibility = m.isNew ? 'hidden' : '';
-      del.classList.toggle('is-disabled', m.lockedView || m.restricted);
+      // A locked rhythm has no Delete at all; it comes back once unlocked
+      del.style.visibility = m.isNew || m.lockedView || m.restricted ? 'hidden' : '';
       roll(save, m.isNew ? 'ADD RHYTHM' : 'SAVE');
       save.classList.toggle('is-disabled', !canSave(m));
+      paintStart();
     }
 
     // ---------- opening and closing the panel ----------
@@ -6120,9 +6433,8 @@
       inSettings = false;
       edit.classList.remove('is-settings');
       open = key;
-      draft = key === 'new'
-        ? { name: '', on: true, always: false, windows: blankTimes(), limit: null, days: EVERY.slice(), left: 0, sites: [], adult: false, lock: 'none', len: 300 }
-        : copy(saved[key]);
+      restored = key === 'new' && !!keptNew;
+      draft = key === 'new' ? (keptNew ? copy(keptNew) : blankNew(false)) : copy(saved[key]);
       addOnly = false; unlocked = false; unlocking = null; history = []; query = ''; input.value = ''; fresh = [];
       paintCog();
       paintList();
@@ -6134,7 +6446,8 @@
       if (key === 'new') setTimeout(function () { nameEl.focus({ preventScroll: true }); }, 60);
     }
     function close(instant) {
-      open = null; draft = null; unlocking = null;
+      if (open === 'new' && draft) keptNew = touched() ? copy(draft) : null;   // left half-made: it comes back as it was
+      open = null; draft = null; unlocking = null; restored = false;
       inSettings = false;
       paintCog();
       typing.blur();
@@ -6158,17 +6471,18 @@
     };
     // As the app has it (SettingsView, 0.77) for someone with Pro and website blocking on, so the Websites
     // group (only there while it needs you) and the Pro card are left out. Appearance switches the page.
-    var looks = [['light', ICON.sun + 'LIGHT'], ['dark', ICON.moon + 'DARK'], ['system', 'SYSTEM']];
+    var looks = [['light', ICON.sun + 'Light'], ['dark', ICON.moon + 'Dark'], ['system', 'System']];
     settingsEl.innerHTML = '<div class="rhythms-app_edit-name rhythms-app_set-name">Settings</div>' +
       group('LOOK', [setRow('Appearance', '', '<div class="rhythms-app_set-chips">' + looks.map(function (l) {
         return '<div class="rhythms-app_day rhythms-app_set-chip" data-set-look="' + l[0] + '" role="button">' + l[1] + '</div>';
       }).join('') + '</div>')]) +
-      group('MENU BAR', [setRow('Tidy menu bar', '', setButton('arrange', 'ARRANGE')),
+      group('EXTRA TOOLS', [setRow('Tidy menu bar', '', setButton('arrange', 'ARRANGE')),
         setRow('Amber', 'Warms your screen as the day goes', setToggle('amber', false))]) +
-      group('UPDATES', [setRow('Rhythms v0.77', 'Up to date, checked ' + clock(NOW), setButton('check', 'CHECK FOR UPDATES'), 'is-good')]) +
+      group('UPDATES', [setRow('Rhythms v0.77', 'Up to date, checked ' + clock(NOW), setButton('check', 'CHECK'), 'is-good')]) +
       group('ABOUT RHYTHMS', [setRow('Made by', '', '<span class="rhythms-app_set-link">digital-fengshui.com</span>'),
         setRow('Feedback', 'Ideas, bugs, anything', setButton('send', 'SEND')),
-        setRow('Pro', 'Licence enabled', '', 'is-good')]);
+        setRow('Pro', 'Licence enabled', '', 'is-good'),
+        setRow('Cheat protection', 'Keeps your blocks on at all times. Rhythms opens at login and comes back when closed.', setButton('cheat', 'TURN OFF'))]);
     edit.appendChild(settingsEl);
     $$('[data-set]', settingsEl).forEach(function (b) { roll(b, b.textContent); });
     function paintLooks() {
@@ -6214,6 +6528,11 @@
           t.parentNode.querySelector('.rhythms-app_set-detail').textContent = t.classList.contains('is-off')
             ? 'Warms your screen as the day goes' : 'Warms your screen as the day goes. Its controls live in the menu bar.';
         }
+        return;
+      }
+      if (b && b.getAttribute('data-set') === 'cheat') {   // the way out isn't free: ten minutes of typing in the app
+        shake(b);
+        b.parentNode.querySelector('.rhythms-app_set-detail').textContent = 'Ten minutes of typing first. It comes back the next time Rhythms opens.';
         return;
       }
       if (b && b.getAttribute('data-set') === 'check') {
@@ -6283,7 +6602,7 @@
     if (newWord) roll(newWord, newWord.textContent.trim().toUpperCase());
     var addWord = $('span', addTime);
     if (addWord) roll(addWord, addWord.textContent.trim().toUpperCase());
-    [$('[data-app-delete]')].concat($$('[data-banner]', banner)).forEach(function (b) { if (b) roll(b, b.textContent.trim()); });
+    [$('[data-app-delete]')].concat($$('[data-banner]', bandBar)).forEach(function (b) { if (b) roll(b, b.textContent.trim()); });
 
     // ---------- the panel's controls ----------
     // While a text shows (unlocking, or the demo), the ✕ only leaves the text, like the app's PanelGuard
@@ -6292,8 +6611,21 @@
     nameEl.setAttribute('spellcheck', 'false');
     nameEl.addEventListener('input', function () {
       draft.name = nameEl.textContent.replace(/\n/g, '');
-      var m = modes();
-      $('[data-app-save]').classList.toggle('is-disabled', !canSave(m));
+      paintSave();
+      paintStart();
+    });
+    startBtn.addEventListener('click', function () {
+      if (!draft || open !== 'new') return;
+      history.push(copy(draft));
+      draft = blankNew(isLimit(draft));   // the kind stays
+      keptNew = null;
+      if (gs && !reduce) gs.fromTo($('svg', startBtn), { rotation: 0 }, { rotation: -360, duration: 0.9, ease: 'power2.inOut' });
+      foldOpen = null;
+      paintEditor(true);
+      startBtn.classList.add('is-shown');
+      setTimeout(paintStart, 950);
+      if (gs && !reduce) gs.to(scroll, { scrollTop: 0, duration: 0.5, ease: 'power2.inOut' }); else scroll.scrollTop = 0;
+      nameEl.focus({ preventScroll: true });
     });
     nameEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); } });
     nameEl.addEventListener('paste', function (e) {
@@ -6302,10 +6634,16 @@
       document.execCommand('insertText', false, text);
     });
 
-    banner.addEventListener('click', function (e) {
+    bandBar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-banner]');
       if (!b) return;
-      if (b.getAttribute('data-banner') === 'add') { addOnly = true; paintEditor(); return; }
+      var what = b.getAttribute('data-banner');
+      if (what === 'add') { addOnly = true; paintEditor(); return; }
+      if (what === 'off') {   // unlocked: just off, at once, as the switch in the list does
+        saved[open].on = false; draft.on = false;
+        paintList(); paintEditor(); changed();
+        return;
+      }
       startUnlock('edit');
     });
 
@@ -6322,7 +6660,8 @@
       paintEditor();
       scroll.scrollTop = 0;
       typing.start(len || r.len || LOCK.type.len);
-      if (gs && !reduce) gs.fromTo(unlockView, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out', clearProps: 'transform,opacity,visibility' });
+      // A step deeper: it pushes in from the right (the app's Motion.panel)
+      if (gs && !reduce) gs.fromTo(unlockView, { autoAlpha: 0, x: 36 }, { autoAlpha: 1, x: 0, duration: 0.55, ease: 'power2.out', clearProps: 'transform,opacity,visibility' });
       setTimeout(function () { if (unlocking) typing.focus(); }, 80);
     }
     function stopUnlock() {
@@ -6357,19 +6696,15 @@
       if (lim === isLimit(draft)) return;
       change(function () {
         draft.always = false;
-        if (lim) {
-          draft.limit = 60; draft.days = EVERY.slice(); draft.adult = false;
-          if (draft.lock === 'sealed') { draft.lock = 'type'; draft.len = LOCK.type.len; }
-        } else { draft.limit = null; draft.windows = blankTimes(); }
+        if (lim) { draft.limit = 60; draft.days = EVERY.slice(); draft.adult = false; }
+        else { draft.limit = null; draft.windows = blankTimes(); }
       });
     });
     limitSec.addEventListener('click', function (e) {
-      var step = e.target.closest('[data-limit-step]'), quick = e.target.closest('[data-limit-quick]'), day = e.target.closest('[data-limit-day]');
-      if (step) {
-        if (step.classList.contains('is-disabled')) return;
-        change(function () { draft.limit = Math.min(480, Math.max(5, draft.limit + +step.getAttribute('data-limit-step'))); });
-      } else if (quick) change(function () { draft.limit = +quick.getAttribute('data-limit-quick'); });
-      else if (day) change(function () { var i = +day.getAttribute('data-limit-day'); draft.days[i] = draft.days[i] ? 0 : 1; });
+      var day = e.target.closest('[data-limit-day]');
+      if (!day) return;
+      if (day.classList.contains('is-fixed')) { shake(day); return; }
+      change(function () { var i = +day.getAttribute('data-limit-day'); draft.days[i] = draft.days[i] ? 0 : 1; });
     });
     alldayRow.addEventListener('click', function () {
       var m = modes();
@@ -6385,13 +6720,14 @@
       if (!box) return;
       var w = draft.windows.filter(function (x) { return x.id === box.getAttribute('data-win'); })[0];
       if (!w) return;
-      if (box.classList.contains('is-fixed')) { shake(box); return; }
       if (e.target.closest('[data-win-remove]')) {
         change(function () { draft.windows = draft.windows.filter(function (x) { return x !== w; }); });
         return;
       }
       var day = e.target.closest('[data-app-day]');
-      if (day) change(function () { var i = +day.getAttribute('data-app-day'); w.days[i] = w.days[i] ? 0 : 1; });
+      if (!day) return;
+      if (day.classList.contains('is-fixed')) { shake(day); return; }
+      change(function () { var i = +day.getAttribute('data-app-day'); w.days[i] = w.days[i] ? 0 : 1; });
     });
     addTime.addEventListener('click', function () {
       change(function () { draft.windows.push(win(EVERY, H(22), H(7))); });
@@ -6493,6 +6829,7 @@
       if (isLimit(kept)) kept.left = m.isNew ? kept.limit * 60 : Math.max(0, saved[key].left + (kept.limit - saved[key].limit) * 60);
       if (kept.always) kept.windows = blankTimes();
       saved[key] = kept;
+      if (m.isNew) { draft = null; keptNew = null; }
       close();
       changed();
       if (gs && !reduce) gs.fromTo(cardFor(key), { backgroundColor: 'rgba(2,151,219,0.08)' }, { backgroundColor: '', duration: 1.2, ease: 'power2.out', clearProps: 'backgroundColor' });

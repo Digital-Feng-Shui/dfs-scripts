@@ -672,8 +672,6 @@ input:-webkit-autofill:focus {
 .rhythms-app_banner-icon svg{width:13px;height:13px}
 .rhythms-app_banner-title{font-size:10.5px;color:var(--brand-colors--dark_gray)}
 .rhythms-app_banner-text{margin-top:6px;font-size:9.5px;line-height:1.45;color:var(--brand-colors--light-gray)}
-.rhythms-app_banner-actions{display:flex;gap:6px;margin-top:10px}
-.rhythms-app_banner-actions > div{cursor:pointer;margin:0}
 .rhythms-app_sec-lock{display:none;color:var(--brand-colors--light-gray)}
 .rhythms-app_sec-lock svg{display:block;width:9px;height:9px}
 .rhythms-app_sec.is-locked .rhythms-app_label{color:var(--brand-colors--light-gray)}
@@ -687,14 +685,7 @@ input:-webkit-autofill:focus {
 .rhythms-app_day{cursor:pointer}
 .rhythms-app_days{align-items:center}
 .rhythms-app_box.is-fixed{opacity:.55}
-.rhythms-app_box.is-fixed .rhythms-app_day{cursor:not-allowed}
-.rhythms-app_win-x,.rhythms-app_win-lock{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;margin-left:auto;color:var(--brand-colors--ll-gray)}
-.rhythms-app_win-x{cursor:pointer;transition:color .2s}
-.rhythms-app_win-x:hover{color:var(--brand-colors--dark_gray)}
-.rhythms-app_win-x svg{width:9px;height:9px}
-.rhythms-app_win-lock{color:var(--brand-colors--blue)}
 .rhythms-app_win-lock svg{width:10px;height:10px}
-.rhythms-app_times{align-items:center}
 .rhythms-app_tag{display:inline-block;margin-left:4px;padding:2px 6px;border-radius:2px;font-size:8px;line-height:1.3;letter-spacing:.8px;color:var(--brand-colors--blue);background-color:var(--brand-colors--light-bleu)}
 .rhythms-app_add-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
 .rhythms-app_add-row.is-end{justify-content:flex-end;margin-top:8px}
@@ -794,12 +785,7 @@ input:-webkit-autofill:focus {
 .rhythms-app_kind .rhythms-app_lock-icon svg{display:block}
 .rhythms-app_kind-title{font-size:10px;color:var(--brand-colors--dark_gray)}
 .rhythms-app_kind-detail{margin-top:4px;font-size:9px;line-height:1.45;color:var(--brand-colors--light-gray)}
-.rhythms-app_locks.is-two{grid-template-columns:1fr 1fr}
 /* Hourglass: how much a day, quick picks, the days (HourglassBox) */
-.rhythms-app_limit{display:flex;flex-direction:column;gap:10px}
-.rhythms-app_limit-top{display:flex;align-items:center;justify-content:space-between}
-.rhythms-app_limit-time{font-family:var(--_typography---font-styles--heading);font-size:29px;line-height:1;color:var(--brand-colors--dark_gray)}
-.rhythms-app_limit-sub{margin-top:3px;font-size:8px;letter-spacing:.12em;color:var(--brand-colors--light-gray)}
 .rhythms-app_icon-btn.is-disabled{opacity:.4;pointer-events:none}
 /* Settings in the panel (SettingsView) */
 .rhythms-app_settings{display:none}
@@ -839,12 +825,13 @@ input:-webkit-autofill:focus {
 .rhythms-app_unlock-line{height:0;margin:0 -26px 14px;border-top:1px dashed var(--brand-colors--dark-bage)}
 .rhythms-app_unlock-foot{display:block}
 .rhythms-app_edit.is-unlocking .rhythms-app_sec{display:none}
-/* The shared kit (the effort slider, typing over the text) at the window's own size: the app's 16pt is 10px here */
-.rhythms-app .rhythms-rk{font-size:10px}
-.rhythms-app_typing .rhythms-to_strip{max-height:27.5em}
+/* The shared kit (the rulers, typing over the text) at the window's own size */
+.rhythms-app .rhythms-rk{font-size:12px}
+.rhythms-app_typing .rhythms-to_strip{max-height:23em}
+.rhythms-app_typing .rhythms-to_text{font-size:.95em}
 .rhythms-app_unlock-foot .rhythms-to_foot{flex-wrap:nowrap}
-.rhythms-app_unlock-foot .rhythms-to_meter{font-size:.9em}
-.rhythms-app_unlock-foot .rhythms-to_error{font-size:.9em}
+.rhythms-app_unlock-foot .rhythms-to_meter{font-size:.75em}
+.rhythms-app_unlock-foot .rhythms-to_error{font-size:.75em}
 .rhythms-app .rhythms-rk .rhythms-to_btn{padding:10px 16px;font-size:9.5px;letter-spacing:.14em}
 .rhythms-app .rhythms-rk .rhythms-to_btn.is-light{padding:9px 15px;border:1px solid var(--brand-colors--dark-bage);background:transparent}
 .rhythms-app .rhythms-rk .rhythms-to_btn.is-light:hover{background:var(--brand-colors--bage)}
@@ -857,6 +844,52 @@ html.dfs-night .rhythms-app_tip{--rk-warning-soft:rgba(217,172,102,.14);--rk-war
 .rhythms-app_tip.is-warning{background-color:var(--rk-warning-soft)}
 .rhythms-app_tip.is-warning .rhythms-app_tip-label{color:var(--rk-warning)}
 .rhythms-app_tip.is-warning .rhythms-app_tip-body{border-left-color:var(--rk-warning)}
+
+/* The app window as the app is since 3 Dec (main.js dfsRhythmsApp). The top of the list: the small star and
+   "Rhythms" on the mountains, as in the app's header; the pictures sit beside this file */
+.rhythms-app_list{position:relative}
+.rhythms-app_peaks{position:absolute;left:0;right:0;top:0;height:84px;overflow:hidden;display:flex;pointer-events:none}
+.rhythms-app_peaks i{flex:none;width:392px;height:220px;margin-top:-57px;background:url(rhythms/mountains-day.jpg) 0 0/100% 100% no-repeat}
+.rhythms-app_peaks i:nth-child(even){transform:scaleX(-1)}
+html.dfs-night .rhythms-app_peaks i{height:243px;margin-top:-63px;background-image:url(rhythms/mountains-night.jpg);opacity:.55}
+/* The app's night is grey, the site's is navy: the mountains take the page's own night colour */
+html.dfs-night .rhythms-app_peaks::after{content:"";position:absolute;inset:0;background-color:var(--brand-colors--light-bage);mix-blend-mode:color}
+.rhythms-app_head,.rhythms-app_rule{position:relative;z-index:1}
+.rhythms-app_head.is-lockup{align-items:center}
+.rhythms-app_lockup{display:flex;align-items:center;gap:7px;height:32px}
+.rhythms-app_lockup-star{display:flex;color:var(--brand-colors--dark_gray)}
+.rhythms-app_lockup-star svg{width:26px;height:26px}
+.rhythms-app_head.is-lockup .rhythms-app_title{font-size:21px;line-height:1}
+/* The plus turns a quarter on hover, like the app's buttons */
+.rhythms-app_new>svg,.rhythms-app_add-time>svg{transition:transform .6s cubic-bezier(.625,.05,0,1)}
+.rhythms-app_new:hover>svg,.rhythms-app_add-time:hover>svg{transform:rotate(90deg)}
+/* Set hours: the week's total under its picture, then each time as a ruler with its days in a row */
+.rhythms-app_week{margin:1px 0 14px;text-align:right;font-size:8.5px;letter-spacing:.12em;color:var(--brand-colors--light-gray)}
+.rhythms-app_hours+.rhythms-app_hours{margin-top:18px;padding-top:18px;border-top:1px dashed var(--brand-colors--dark-bage)}
+.rhythms-app_days.is-wide{flex-wrap:nowrap;margin-top:12px}
+.rhythms-app_days.is-wide .rhythms-app_day{flex:1;padding:7px 0;text-align:center}
+.rhythms-app_day.is-fixed{cursor:not-allowed}
+.rhythms-app_ruler-note{margin-top:9px;font-size:8.5px;color:var(--brand-colors--light-gray)}
+.rhythms-app_ruler-note:empty{display:none}
+.rhythms-es_side .rhythms-app_add-time{margin:0;padding:5px 9px;font-size:8px;letter-spacing:.14em;color:var(--brand-colors--dark_gray);cursor:pointer}
+.rhythms-app_win-lock{display:inline-flex;color:var(--brand-colors--blue)}
+.rhythms-app_win-lock svg{width:11px;height:11px}
+.rhythms-app_fold .rhythms-app_add-row{margin-top:16px}
+/* A rhythm behind Type to unlock: the lock band between dashed lines across the panel. Its buttons sit on the
+   line of the panel's close button, and it sticks at the top when scrolled */
+.rhythms-app_band{position:sticky;top:-28px;z-index:1;display:flex;align-items:center;gap:7px;box-sizing:content-box;min-height:30px;margin:6px -26px 0;padding:26px 60px 18px 26px;border-top:1px dashed var(--brand-colors--dark-bage);border-bottom:1px dashed var(--brand-colors--dark-bage);background-color:var(--brand-colors--light-bage)}
+.rhythms-app_band-icon{flex:none;display:flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:3px;background-color:var(--brand-colors--blue);color:#fff;transition:background-color .3s,color .3s}
+.rhythms-app_band-icon svg{width:11px;height:11px}
+.rhythms-app_band.is-open .rhythms-app_band-icon{background-color:var(--brand-colors--bage);color:var(--brand-colors--dark_gray)}
+.rhythms-app_band-title{margin:0 auto 0 3px;font-size:10.5px;color:var(--brand-colors--dark_gray)}
+.rhythms-app_band-actions{display:flex;gap:6px;flex:none}
+.rhythms-app_band-actions>div{margin:0;cursor:pointer}
+.rhythms-app_band-text{margin-top:11px;font-size:9.5px;line-height:1.45;color:var(--brand-colors--light-gray)}
+.rhythms-app_banner-text{margin-top:5px}
+/* Start over, beside the close button; the close button is a back arrow while a text to type shows */
+.rhythms-app_startover{position:absolute;top:26px;right:59px;z-index:2;opacity:0;pointer-events:none;transition:opacity .4s,box-shadow .2s}
+.rhythms-app_startover.is-shown{opacity:1;pointer-events:auto}
+.rhythms-app_close.is-back:hover svg{transform:translateX(-2px)}
 
 /* Interface pieces aren't text to select: buttons, the app demos, and anything with data-no-select */
 [data-no-select],.button,.w-button,.rhythms-app,.rhythms-menu,.rhythms-toast,.rhythms-browser,.rhythms-effort_chip,[data-rhythms-step]{-webkit-user-select:none;user-select:none}
@@ -1195,9 +1228,20 @@ html.dfs-night .rhythms-rk{--rk-warning:#d9ac66;--rk-danger:#e08a7a;--rk-danger-
 .rhythms-es_tick{position:absolute;top:50%;left:calc(1em + (100% - 2em)*var(--at));width:2px;height:.625em;margin:-.3125em 0 0 -1px;border-radius:1px;background:var(--rk-soft);opacity:.3;transition:height .25s cubic-bezier(.22,1,.36,1),margin-top .25s cubic-bezier(.22,1,.36,1),background-color .25s,opacity .25s}
 .rhythms-es_tick.is-minute{opacity:.65}
 .rhythms-es_tick.is-on{height:1.375em;margin-top:-.6875em;background:var(--heat);opacity:1}
-.rhythms-es_needle{position:absolute;top:50%;left:calc(1em + (100% - 2em)*var(--at));width:2px;height:2.25em;margin:-1.125em 0 0 -1px;border-radius:2px;background:var(--rk-ink);transition:left .3s cubic-bezier(.22,1,.36,1),width .2s,margin-left .2s}
-.rhythms-es_ruler.is-held .rhythms-es_needle{transition:width .2s,margin-left .2s}
-.rhythms-es_ruler.is-held .rhythms-es_needle,.rhythms-es_ruler:focus-visible .rhythms-es_needle{width:3px;margin-left:-1.5px}
+.rhythms-es_knob{position:absolute;top:50%;left:calc(1em + (100% - 2em)*var(--at));width:.5em;height:2.125em;margin:-1.0625em 0 0 -.25em;border-radius:3px;background:#fff;box-shadow:0 0 0 1px color-mix(in srgb,var(--rk-ink) 35%,transparent),0 1px 2px rgba(0,0,0,.18);transition:left .25s cubic-bezier(.22,1,.36,1),transform .2s cubic-bezier(.22,1,.36,1)}
+html.dfs-night .rhythms-es_knob{box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4)}
+.rhythms-es_ruler.is-held .rhythms-es_knob{transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.rhythms-es_ruler.is-held .rhythms-es_knob.is-active,.rhythms-es_ruler:focus-visible .rhythms-es_knob.is-active{transform:scale(1.12)}
+.rhythms-es_tick.is-over{opacity:.12}
+.rhythms-es_side{display:flex;align-items:center;gap:.5em;font-size:.6875em;letter-spacing:.12em;text-transform:uppercase;color:var(--rk-soft);white-space:nowrap}
+.rhythms-es_axis{position:relative;height:.75em;margin-top:-.25em}
+.rhythms-es_axis span{position:absolute;top:0;left:calc(1em + (100% - 2em)*var(--at));transform:translateX(-50%);font-size:.625em;line-height:1.2;color:var(--rk-soft);font-variant-numeric:tabular-nums}
+.rhythms-es_band{position:absolute;top:50%;left:calc(1em + (100% - 2em)*var(--at) - 2px);width:calc((100% - 2em)*(var(--to) - var(--at)) + 4px);height:2.5em;margin-top:-1.25em;border-radius:2px;background:var(--brand-colors--light-bleu)}
+.rhythms-hr.is-fixed .rhythms-es_band{background:color-mix(in srgb,var(--rk-calm) 20%,transparent)}
+.rhythms-hr .rhythms-es_tick.is-on{background:var(--rk-calm)}
+.rhythms-hr .rhythms-es_tick.is-on.is-locked{background:color-mix(in srgb,var(--rk-ink) 35%,var(--rk-calm))}
+.rhythms-hr .rhythms-es_clock{white-space:nowrap}
+.rhythms-hr .rhythms-es_ruler,.rhythms-hg .rhythms-es_ruler{touch-action:pan-y}
 .rhythms-es_bottom{display:flex;align-items:center;gap:.75em;margin-top:.5em}
 .rhythms-es_count{font-size:.75em;color:var(--rk-soft)}
 .rhythms-rk .rhythms-es_demo{display:inline-flex;align-items:center;gap:.6em;padding:.6em .9em;border-radius:4px;background:var(--rk-sand);font-size:.625em;letter-spacing:.1em;text-transform:uppercase;transition:background-color .25s}
@@ -1227,7 +1271,7 @@ html.dfs-night .rhythms-rk{--rk-warning:#d9ac66;--rk-danger:#e08a7a;--rk-danger-
 .rhythms-rk .rhythms-to_btn:hover{background:var(--brand-colors--blue);color:#fff}
 .rhythms-rk .rhythms-to_btn.is-light{background:var(--rk-sand);color:var(--rk-ink)}
 .rhythms-rk .rhythms-to_btn.is-light:hover{background:var(--rk-line);color:var(--rk-ink)}
-@media (prefers-reduced-motion:reduce){.rhythms-rk_roll,.rhythms-to_caret::before{animation:none!important}.rhythms-to_text,.rhythms-es_tick,.rhythms-es_needle{transition:none}}
+@media (prefers-reduced-motion:reduce){.rhythms-rk_roll,.rhythms-to_caret::before{animation:none!important}.rhythms-to_text,.rhythms-es_tick,.rhythms-es_knob{transition:none}}
 /* The Rhythms page's Type to unlock section */
 [data-rhythms-slider]{margin-top:2rem;font-size:1rem}
 [data-rhythms-typeover]{font-size:1rem}

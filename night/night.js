@@ -134,5 +134,5 @@
     mq.addEventListener ? mq.addEventListener('change', follow) : mq.addListener(follow);
   }
 
-  window.dfsNight = { set: set, isNight: isNight };
+  window.dfsNight = { set: set, isNight: isNight, reachedAt: reachedAt };
 })();

@@ -828,7 +828,7 @@ input:-webkit-autofill:focus {
 /* The shared kit (the rulers, typing over the text) at the window's own size */
 .rhythms-app .rhythms-rk{font-size:12px}
 .rhythms-app_typing .rhythms-to_strip{max-height:23em}
-.rhythms-app_typing .rhythms-to_text{font-size:.95em}
+.rhythms-app_typing .rhythms-to_text,.rhythms-app_typing .rhythms-to_skel{font-size:.95em}
 .rhythms-app_unlock-foot .rhythms-to_foot{flex-wrap:nowrap}
 .rhythms-app_unlock-foot .rhythms-to_meter{font-size:.75em}
 .rhythms-app_unlock-foot .rhythms-to_error{font-size:.75em}
@@ -874,7 +874,7 @@ html.dfs-night .rhythms-app_peaks::after{content:"";position:absolute;inset:0;ba
 .rhythms-es_side .rhythms-app_add-time{margin:0;padding:5px 9px;font-size:8px;letter-spacing:.14em;color:var(--brand-colors--dark_gray);cursor:pointer}
 .rhythms-app_win-lock{display:inline-flex;color:var(--brand-colors--blue)}
 .rhythms-app_win-lock svg{width:11px;height:11px}
-.rhythms-app_fold .rhythms-app_add-row{margin-top:16px}
+.rhythms-app_fold .rhythms-app_add-row,.rhythms-app_limit-sec .rhythms-app_add-row{margin-top:16px}
 /* A rhythm behind Type to unlock: the lock band between dashed lines across the panel. Its buttons sit on the
    line of the panel's close button, and it sticks at the top when scrolled */
 .rhythms-app_band{position:sticky;top:-28px;z-index:1;display:flex;align-items:center;gap:7px;box-sizing:content-box;min-height:30px;margin:6px -26px 0;padding:26px 60px 18px 26px;border-top:1px dashed var(--brand-colors--dark-bage);border-bottom:1px dashed var(--brand-colors--dark-bage);background-color:var(--brand-colors--light-bage)}
@@ -1250,8 +1250,23 @@ html.dfs-night .rhythms-es_knob{box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 2px r
 .rhythms-to{display:flex;flex-direction:column;gap:1.125em;width:100%}
 .rhythms-to_ask{display:flex;justify-content:space-between;align-items:baseline;gap:.75em;font-size:.75em;color:var(--rk-soft)}
 .rhythms-to_count{flex:none;font-variant-numeric:tabular-nums}
-.rhythms-to_strip{position:relative;max-height:20em;overflow:hidden;border-radius:4px;background:var(--rk-sand);cursor:text;-webkit-mask-image:linear-gradient(transparent,#000 .75em,#000 calc(100% - 3.5em),transparent);mask-image:linear-gradient(transparent,#000 .75em,#000 calc(100% - 3.5em),transparent);-webkit-user-select:none;user-select:none}
-.rhythms-to_text{padding:1.625em 1em 3.5em;font-size:1.0625em;line-height:1.85;color:var(--rk-soft);white-space:pre-wrap;overflow-wrap:break-word;transition:transform .25s ease-out}
+.rhythms-to_strip{position:relative;max-height:20em;overflow:hidden;border-radius:4px;background:var(--rk-sand);cursor:text;-webkit-mask-image:linear-gradient(transparent,#000 .75em,#000 calc(100% - 3.5em),transparent);mask-image:linear-gradient(transparent,#000 .75em,#000 calc(100% - 3.5em),transparent);-webkit-user-select:none;user-select:none;transition:height .5s cubic-bezier(.22,1,.36,1)}
+.rhythms-to_text{padding:1.625em 1em 3.5em;font-size:1.0625em;line-height:1.85;color:var(--rk-soft);white-space:pre-wrap;overflow-wrap:break-word;transition:transform .25s ease-out,opacity .45s ease}
+/* A new text on its way (the slider is moving): soft bars, one per line it will have */
+.rhythms-to_strip.is-loading .rhythms-to_text{opacity:0;transition:opacity .15s ease}
+.rhythms-to_skel{position:absolute;left:0;right:0;top:0;padding:1.625em 1em 0;font-size:1.0625em;line-height:1.85;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.rhythms-to_strip.is-loading .rhythms-to_skel{opacity:1}
+.rhythms-to_skel i{display:block;height:.8em;margin:.525em 0;border-radius:2px;background:var(--rk-line);animation:rhythms-to-skel .6s ease-in-out infinite alternate}
+@keyframes rhythms-to-skel{from{opacity:.4}to{opacity:1}}
+/* Until the text has the keys: where to click */
+.rhythms-to_hint{flex:none;font-size:.6875em;letter-spacing:.1em;text-transform:uppercase;color:var(--rk-calm);opacity:0;transition:opacity .3s ease;white-space:nowrap}
+.rhythms-to_foot.is-idle .rhythms-to_hint{opacity:1}
+.rhythms-to_foot.is-idle .rhythms-to_error{display:none}
+.rhythms-to_foot:not(.is-idle) .rhythms-to_hint{position:absolute;pointer-events:none}
+.rhythms-app .rhythms-to_hint{display:none}
+/* The section's tag with the lock's keyboard icon */
+.hero_tag.has-icon{display:inline-flex;align-items:center;gap:.45em}
+.hero_tag.has-icon svg{flex:none;width:1.1em;height:1.1em}
 .rhythms-to_text .is-done{color:var(--rk-ink)}
 .rhythms-to_text .is-wrong{color:var(--rk-danger);background:var(--rk-danger-soft);border-radius:2px}
 .rhythms-to_caret{position:relative;display:inline-block;width:0;height:1em;vertical-align:-.15em}
@@ -1271,7 +1286,7 @@ html.dfs-night .rhythms-es_knob{box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 2px r
 .rhythms-rk .rhythms-to_btn:hover{background:var(--brand-colors--blue);color:#fff}
 .rhythms-rk .rhythms-to_btn.is-light{background:var(--rk-sand);color:var(--rk-ink)}
 .rhythms-rk .rhythms-to_btn.is-light:hover{background:var(--rk-line);color:var(--rk-ink)}
-@media (prefers-reduced-motion:reduce){.rhythms-rk_roll,.rhythms-to_caret::before{animation:none!important}.rhythms-to_text,.rhythms-es_tick,.rhythms-es_knob{transition:none}}
+@media (prefers-reduced-motion:reduce){.rhythms-rk_roll,.rhythms-to_caret::before{animation:none!important}.rhythms-to_text,.rhythms-to_strip,.rhythms-es_tick,.rhythms-es_knob{transition:none}}
 /* The Rhythms page's Type to unlock section */
 [data-rhythms-slider]{margin-top:2rem;font-size:1rem}
 [data-rhythms-typeover]{font-size:1rem}

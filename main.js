@@ -7034,6 +7034,10 @@
     var anims = function (layer) {
       return [].slice.call(layer.querySelectorAll('[data-css-marquee-list]')).map(function (l) { return l.getAnimations ? l.getAnimations()[0] : null; });
     };
+    // Measured once (and again on resize), so a frame never reads the layout: each list's width and its
+    // animation, each closed twin's ✕ centre and each open chip's right edge, all in the component's own
+    // coordinates without the moving transform. The rows run on their own; a frame only does sums.
+    var openA = [], shutA = [], widths = [], gateX = 0, spots = [], hand = [];
     var parts = function (chip) {
       if (!chip._x) { chip._x = chip.querySelector('.rhythms-chip_x'); chip._path = chip._x && chip._x.querySelector('path'); }
       return chip;
@@ -7071,7 +7075,6 @@
       locked.setAttribute('aria-hidden', 'true');
       twins = [].slice.call(locked.querySelectorAll('.rhythms-chip'));
       twins.forEach(function (chip) { chip.classList.add('is-closed'); });
-      anims(locked).forEach(function (a) { if (a) a.pause(); });
       component.appendChild(locked);
       // The dashed line can be a Webflow element (so the Designer shows it); otherwise it's made here
       gate = component.querySelector('.rhythms-marquee_gate');
@@ -7083,6 +7086,7 @@
       component.classList.add('is-gate');
       place();
       if ('ResizeObserver' in window) new ResizeObserver(place).observe(component);
+      sync();
       tick();
       if (!gs) return;
       if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
@@ -7100,33 +7104,66 @@
       gate.style.left = Math.round(marquee.offsetLeft + marquee.offsetWidth / 2) + 'px';
       gate.style.top = top + 'px';
       gate.style.height = (marquee.offsetTop + marquee.offsetHeight + 10 - top) + 'px';
+      measure();
+    }
+    function measure() {
+      var lists = [].slice.call(marquee.querySelectorAll('[data-css-marquee-list]'));
+      openA = anims(marquee); shutA = anims(locked);
+      widths = lists.map(function (l) { return l.offsetWidth; });
+      gateX = gate.offsetLeft;
+      spots = [];
+      lists.forEach(function (list, i) {
+        [].slice.call(list.querySelectorAll('.rhythms-chip')).forEach(function (chip) { spots.push({ chip: chip, list: i }); });
+      });
+      spots.forEach(function (s, k) {
+        var twin = twins[k], x = twin && parts(twin)._x;
+        s.twin = twin;
+        s.centre = x ? x.offsetLeft + x.offsetWidth / 2 : null;
+        s.right = s.chip.offsetLeft + s.chip.offsetWidth;
+      });
+    }
+    // How far a list has moved: its animation runs translateX(0 → -100%) over its own width
+    function shift(i) {
+      var a = openA[i];
+      if (!a || !widths[i]) return 0;
+      var d = a.effect && a.effect.getTiming ? parseFloat(a.effect.getTiming().duration) || 0 : 0;
+      if (!d) return 0;
+      return -((a.currentTime || 0) % d) / d * widths[i];
+    }
+    // The closed copy runs on the compositor like the open row; it's only put back in step when it drifts
+    // (the page pauses the open row out of sight, and hover slows it down)
+    function sync() {
+      openA.forEach(function (a, i) {
+        var b = shutA[i];
+        if (!a || !b) return;
+        if (b.playbackRate !== a.playbackRate) b.playbackRate = a.playbackRate;
+        if (a.playState === 'running' && b.playState !== 'running') b.play();
+        if (a.playState === 'paused' && b.playState !== 'paused') b.pause();
+        if (Math.abs((b.currentTime || 0) - (a.currentTime || 0)) > 20) b.currentTime = a.currentTime;
+      });
     }
     // Every frame: the closed copy takes the open row's place in the loop, and a ✕ that just crossed
     // the line turns into a lock. When the loop jumps a list back, its chips simply take their side's state.
     function tick() {
-      var open = anims(marquee), shut = anims(locked);
-      shut.forEach(function (a, i) {
-        if (!a || !open[i]) return;
-        if (a.playState !== 'paused') a.pause();
-        a.currentTime = open[i].currentTime;
-      });
-      var g = gate.getBoundingClientRect().left;
-      twins.forEach(function (chip) {
-        parts(chip);
-        if (!chip._x) return;
-        var r = chip._x.getBoundingClientRect(), c = r.left + r.width / 2;
+      sync();
+      var moved = openA.map(function (a, i) { return shift(i); });
+      spots.forEach(function (s) {
+        var chip = s.twin;
+        if (!chip || s.centre == null) return;
+        var c = s.centre + moved[s.list];
         var jumped = chip._c === undefined || Math.abs(c - chip._c) > 300;
         chip._c = c;
-        var past = c < g;
+        var past = c < gateX;
         if (past === chip._past && !jumped) return;
         chip._past = past;
         if (!past) unlock(chip);
         else { lockUp(chip, !jumped); if (!jumped) pulse(); }
       });
       // A chip closed by hand opens again once it's well past the line (out of sight on the open side)
-      [].slice.call(marquee.querySelectorAll('.rhythms-chip.is-closed')).forEach(function (chip) {
-        if (chip.getBoundingClientRect().right < g - 200) { chip.classList.remove('is-closed'); unlock(chip); }
-      });
+      for (var h = hand.length - 1; h >= 0; h--) {
+        var s = hand[h];
+        if (s.right + moved[s.list] < gateX - 200) { s.chip.classList.remove('is-closed'); unlock(s.chip); hand.splice(h, 1); }
+      }
     }
 
     // MorphSVG comes from Webflow's GSAP folder, same version as the site's GSAP; without it the ✕ just swaps
@@ -7148,11 +7185,13 @@
     marquee.addEventListener('click', function (e) {
       var chip = e.target.closest('.rhythms-chip');
       if (!chip || !locked) return;
-      var twin = twins[[].slice.call(marquee.querySelectorAll('.rhythms-chip')).indexOf(chip)];
-      var r = chip.getBoundingClientRect(), g = gate.getBoundingClientRect().left;
-      if (r.left + r.width / 2 < g) { if (twin) shake(twin); return; }
+      var spot = spots.filter(function (s) { return s.chip === chip; })[0];
+      if (!spot) return;
+      var mid = (spot.chip.offsetLeft + spot.chip.offsetWidth / 2) + shift(spot.list);
+      if (mid < gateX) { if (spot.twin) shake(spot.twin); return; }
       if (chip.classList.contains('is-closed')) { shake(chip); return; }
       chip.classList.add('is-closed');
+      hand.push(spot);
       lockUp(chip, true);
     });
 
@@ -7161,7 +7200,7 @@
     function ease(to) {
       if (!gs) return;
       gs.to(rate, { v: to, duration: 0.9, ease: 'power2.out', overwrite: true, onUpdate: function () {
-        anims(marquee).forEach(function (a) { if (a) a.playbackRate = rate.v; });
+        openA.concat(shutA).forEach(function (a) { if (a) a.playbackRate = rate.v; });
       } });
     }
     if (window.matchMedia('(hover: hover)').matches) {

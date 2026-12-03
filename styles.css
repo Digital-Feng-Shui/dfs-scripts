@@ -911,7 +911,10 @@ html.dfs-night .rhythms-app_peaks::after{content:"";position:absolute;inset:0;ba
 .rhythms-chip_glyph{display:block;width:100%;height:100%;overflow:visible}
 .rhythms-chip:not(.is-closed):hover{border-color:rgba(181,80,63,.45)}
 .rhythms-chip:not(.is-closed):hover .rhythms-chip_x{color:#b5503f;transform:scale(1.2)}
-.rhythms-chip.is-closed{cursor:default;background-color:transparent}
+.rhythms-chip.is-closed{cursor:default}
+/* Closed chips keep their fill, so the grid doesn't show through them (Rim, 3 Dec); the names in small caps RM Mono */
+.rhythms-chip_name{font-family:var(--_typography---font-styles--mono);font-size:.75rem;line-height:1;letter-spacing:.06em;text-transform:uppercase}
+.rhythms-marquee_list{will-change:transform}
 .rhythms-chip.is-closed .rhythms-chip_icon,.rhythms-chip.is-closed .rhythms-chip_badge{filter:grayscale(1);opacity:.4}
 .rhythms-chip.is-closed .rhythms-chip_name{opacity:.5}
 .rhythms-chip.is-closed .rhythms-chip_x{color:var(--brand-colors--blue)}

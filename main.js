@@ -5252,18 +5252,25 @@
   }
 
   // =========================================================
-  // RHYTHMS AMBER — the Amber section on the Rhythms page (Rim, 30 Nov: "no more eye strain, fix your
-  // sleep"). While its middle stays put, scrolling runs one evening from 12:00 to 23:45: daylight, then
-  // sunset at 17:30 (3400 K, halogen), then bedtime at 22:00 (1900 K, candle), each change eased over an
-  // hour like the app's schedule. The whole screen warms with it: a fixed layer multiplies the page by
-  // Amber's own channel factors (Light.Temperature: Kim et al. 2002, relative to 6500 K, sRGB-encoded),
-  // which is what Amber's gamma table does to a Mac. Past the section the morning comes back.
+  // RHYTHMS AMBER — the Amber section on the Rhythms page: a working copy of Amber's menu bar panel as the
+  // app has it since 2 Dec (Light/LightPanel.swift), hanging under its icon in a piece of menu bar (Rim, 3 Dec:
+  // "a real preview of the newly styled Amber"). The part of the day big with the next part under it, today's
+  // light as a pixel curve (Light.Timeline) with sunrise and sunset worked out for where the visitor is
+  // (NOAA's equations, Light.Sun; the place guessed from the time zone, as the app does before you set one),
+  // the ruler for the light you're in (drag it and it's kept for that part of the day), and Full settings:
+  // wake up, bedtime, the place. While the section's middle stays put, scrolling runs the afternoon and
+  // evening, from noon to a while after bedtime, and the whole screen warms with it: a fixed layer multiplies
+  // the page by Amber's own channel factors (Light.Temperature: Kim et al. 2002, relative to 6500 K,
+  // sRGB-encoded), which is what Amber's gamma table does to a Mac. Past the section the morning comes back.
   // =========================================================
   function dfsRhythmsAmber() {
     var sec = document.querySelector('[data-rhythms-amber]');
     if (!sec) return;
     var demo = sec.querySelector('[data-amber-demo]');
+    if (!demo) return;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---------- the light: kelvin to what it does to red, green and blue ----------
     function linear(t) {
       var t2 = t * t, t3 = t2 * t, x, y;
       x = t <= 4000 ? -0.2661239e9 / t3 - 0.2343589e6 / t2 + 0.8776956e3 / t + 0.179910
@@ -5278,64 +5285,262 @@
     }
     var REF = linear(6500);
     var enc = function (c) { return c >= 1 ? 1 : c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
-    function mult(k) {
-      if (k >= 6500) return [1, 1, 1];
-      k = Math.max(1667, k);
+    function encoded(k) {
       var raw = linear(k), rgb = [raw[0] / REF[0], raw[1] / REF[1], raw[2] / REF[2]], peak = Math.max.apply(null, rgb);
       return rgb.map(function (c) { return enc(c / peak); });
     }
-    var LAMPS = [[1900, 'Candle'], [2300, 'Dim bulb'], [2700, 'Warm bulb'], [3400, 'Halogen'], [4200, 'Fluorescent'], [5000, 'Morning sun'], [5500, 'Sunlight'], [6500, 'Daylight']];
-    var lamp = function (k) { var n = null; LAMPS.forEach(function (l) { if (Math.abs(l[0] - k) <= 150) n = l[1]; }); return n; };
-    var START = 12 * 60, END = 23 * 60 + 45, SUNSET = 17 * 60 + 30, BEDTIME = 22 * 60;
-    var smooth = function (t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    // Below 1667 K the locus formula stops; the curve carries on in a straight line (Temperature.multipliers)
+    function mult(k) {
+      if (k >= 6500) return [1, 1, 1];
+      k = Math.max(1000, k);
+      if (k >= 1667) return encoded(k);
+      var a = encoded(1667), b = encoded(1900);
+      return [1, Math.max(0, a[1] + (b[1] - a[1]) / (1900 - 1667) * (k - 1667)), 0];
+    }
+    var KMIN = 1200, KMAX = 6500;
+    var LAMPS = [[1200, 'Ember'], [1900, 'Candle'], [2300, 'Dim bulb'], [2700, 'Warm bulb'], [3400, 'Halogen'], [4200, 'Fluorescent'],
+      [5000, 'Morning sun'], [5500, 'Sunlight'], [6500, 'Daylight']];
+    var lampName = function (k) { var best = LAMPS[0]; LAMPS.forEach(function (l) { if (Math.abs(l[0] - k) < Math.abs(best[0] - k)) best = l; }); return best[1]; };
+    // The ruler's own colours, for paper and for the dark (BrandSlider.stops)
+    var STOPS = [[1200, 0xC2551F, 0xE36A2E], [1900, 0xCF7A2A, 0xEF8F3E], [2700, 0xD49A3D, 0xF3B259], [3400, 0xCDAD5E, 0xF3CD85], [4200, 0xD3B566, 0xF1E2BB],
+      [4600, 0xD9CBA4, 0xF3EDDD], [5000, 0xA3C9E6, 0xD6E8F6], [5500, 0x76B3DF, 0xADD6F3], [6500, 0x3F98D6, 0x5DB4F0]];
+    function tint(k, dark) {
+      var i = 1;
+      while (i < STOPS.length - 1 && STOPS[i][0] < k) i++;
+      var a = STOPS[i - 1], b = STOPS[i], t = Math.min(1, Math.max(0, (k - a[0]) / Math.max(1, b[0] - a[0]))), ca = a[dark ? 2 : 1], cb = b[dark ? 2 : 1];
+      var ch = function (s) { var x = (ca >> s) & 255, y = (cb >> s) & 255; return Math.round(x + (y - x) * t); };
+      return 'rgb(' + ch(16) + ',' + ch(8) + ',' + ch(0) + ')';
+    }
+
+    // ---------- where you are: guessed from the time zone, like the app before a place is set ----------
+    var PLACES = { 'Europe/Amsterdam': ['Amsterdam', 52.37, 4.90], 'Europe/London': ['London', 51.51, -0.13], 'Europe/Berlin': ['Berlin', 52.52, 13.40],
+      'Europe/Paris': ['Paris', 48.86, 2.35], 'Europe/Madrid': ['Madrid', 40.42, -3.70], 'Europe/Rome': ['Rome', 41.90, 12.50], 'Europe/Brussels': ['Brussels', 50.85, 4.35],
+      'Europe/Stockholm': ['Stockholm', 59.33, 18.07], 'Europe/Oslo': ['Oslo', 59.91, 10.75], 'Europe/Copenhagen': ['Copenhagen', 55.68, 12.57],
+      'Europe/Dublin': ['Dublin', 53.35, -6.26], 'Europe/Lisbon': ['Lisbon', 38.72, -9.14], 'Europe/Zurich': ['Zurich', 47.37, 8.54], 'Europe/Vienna': ['Vienna', 48.21, 16.37],
+      'Europe/Warsaw': ['Warsaw', 52.23, 21.01], 'Europe/Helsinki': ['Helsinki', 60.17, 24.94], 'Europe/Athens': ['Athens', 37.98, 23.73], 'Europe/Istanbul': ['Istanbul', 41.01, 28.98],
+      'America/New_York': ['New York', 40.71, -74.01], 'America/Chicago': ['Chicago', 41.88, -87.63], 'America/Denver': ['Denver', 39.74, -104.99],
+      'America/Los_Angeles': ['Los Angeles', 34.05, -118.24], 'America/Toronto': ['Toronto', 43.65, -79.38], 'America/Vancouver': ['Vancouver', 49.28, -123.12],
+      'America/Mexico_City': ['Mexico City', 19.43, -99.13], 'America/Sao_Paulo': ['São Paulo', -23.55, -46.63], 'Asia/Dubai': ['Dubai', 25.20, 55.27],
+      'Asia/Kolkata': ['Mumbai', 19.08, 72.88], 'Asia/Calcutta': ['Mumbai', 19.08, 72.88], 'Asia/Singapore': ['Singapore', 1.35, 103.82], 'Asia/Tokyo': ['Tokyo', 35.68, 139.69],
+      'Asia/Hong_Kong': ['Hong Kong', 22.32, 114.17], 'Asia/Shanghai': ['Shanghai', 31.23, 121.47], 'Asia/Seoul': ['Seoul', 37.57, 126.98],
+      'Australia/Sydney': ['Sydney', -33.87, 151.21], 'Australia/Melbourne': ['Melbourne', -37.81, 144.96], 'Pacific/Auckland': ['Auckland', -36.85, 174.76],
+      'Africa/Johannesburg': ['Johannesburg', -26.20, 28.05] };
+    var TOUR = ['Europe/Amsterdam', 'America/New_York', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/Stockholm', 'America/Los_Angeles'];
+    var homeZone = 'Europe/Amsterdam';
+    try { var z = Intl.DateTimeFormat().resolvedOptions().timeZone; if (PLACES[z]) homeZone = z; } catch (e) {}
+    var today = new Date();
+    // Minutes east of UTC in a zone, today
+    function offsetOf(zone) {
+      try {
+        var o = {};
+        new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })
+          .formatToParts(today).forEach(function (x) { o[x.type] = +x.value; });
+        var whole = Math.floor(today.getTime() / 60000) * 60000;
+        return Math.round((Date.UTC(o.year, o.month - 1, o.day, o.hour % 24, o.minute) - whole) / 60000);
+      } catch (e) { return -today.getTimezoneOffset(); }
+    }
+    // Sunrise and sunset in minutes after the place's own midnight (Light.Sun: NOAA, good to about a minute)
+    function sunTimes(lat, lon, offset) {
+      var rad = function (d) { return d * Math.PI / 180; }, deg = function (r) { return r * 180 / Math.PI; };
+      var local = new Date(today.getTime() + offset * 60000);
+      var midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+      var jc = (2440587.5 + midnight / 86400000 + 0.5 - 2451545) / 36525;
+      var meanLong = (280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360;
+      var meanAnom = 357.52911 + jc * (35999.05029 - 0.0001537 * jc);
+      var eccent = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc);
+      var trueLong = meanLong + Math.sin(rad(meanAnom)) * (1.914602 - jc * (0.004817 + 0.000014 * jc)) +
+        Math.sin(rad(2 * meanAnom)) * (0.019993 - 0.000101 * jc) + Math.sin(rad(3 * meanAnom)) * 0.000289;
+      var omega = 125.04 - 1934.136 * jc;
+      var appLong = trueLong - 0.00569 - 0.00478 * Math.sin(rad(omega));
+      var obliq = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(rad(omega));
+      var decl = deg(Math.asin(Math.sin(rad(obliq)) * Math.sin(rad(appLong))));
+      var varY = Math.pow(Math.tan(rad(obliq / 2)), 2);
+      var eqTime = 4 * deg(varY * Math.sin(2 * rad(meanLong)) - 2 * eccent * Math.sin(rad(meanAnom)) +
+        4 * eccent * varY * Math.sin(rad(meanAnom)) * Math.cos(2 * rad(meanLong)) - 0.5 * varY * varY * Math.sin(4 * rad(meanLong)) -
+        1.25 * eccent * eccent * Math.sin(2 * rad(meanAnom)));
+      var noon = 720 - 4 * lon - eqTime + offset;
+      var cosHA = Math.cos(rad(90.833)) / (Math.cos(rad(lat)) * Math.cos(rad(decl))) - Math.tan(rad(lat)) * Math.tan(rad(decl));
+      if (cosHA <= -1 || cosHA >= 1) return { rise: null, set: null, polarDay: cosHA <= -1 };
+      var half = deg(Math.acos(cosHA)) * 4;
+      return { rise: noon - half, set: noon + half };
+    }
+
+    // ---------- the day (Light.Schedule) ----------
+    // Daytime starts at sunrise or when you wake, whichever comes first; sunset light at sunset; bedtime light
+    // a number of hours before you wake. Each change is spread over an hour, centred on its moment.
+    var S = { day: 6500, sunset: 3400, bedtime: 1900, wake: 7 * 60, hours: 9, on: true, zone: homeZone, guess: true };
+    var sun = null, moments = [];
+    var smooth = function (t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
+    function plan() {
+      var p = PLACES[S.zone];
+      sun = sunTimes(p[1], p[2], offsetOf(S.zone));
+      var rise = sun.rise == null ? 7 * 60 : sun.rise, set = sun.set == null ? 19 * 60 : sun.set;
+      var dayStart = Math.min(rise, S.wake), bed = 1440 + S.wake - S.hours * 60;
+      moments = [];
+      [-1, 0, 1].forEach(function (d) {
+        moments.push([d * 1440 + dayStart, 'day']);
+        if (set > dayStart && set < bed) moments.push([d * 1440 + set, 'sunset']);
+        moments.push([d * 1440 + bed, 'bedtime']);
+      });
+      moments.sort(function (a, b) { return a[0] - b[0]; });
+    }
     function kelvinAt(min) {
-      var v = 6500;
-      [[SUNSET, 3400], [BEDTIME, 1900]].forEach(function (m) { v += (m[1] - v) * smooth((min - (m[0] - 30)) / 60); });
+      var v = S.bedtime;
+      moments.forEach(function (m) { v += (S[m[1]] - v) * smooth((min - m[0] + 30) / 60); });
       return v;
     }
+    function phaseAt(min) { var p = 'day'; moments.forEach(function (m) { if (m[0] <= min) p = m[1]; }); return p; }
+    var nextAfter = function (min) { return moments.filter(function (m) { return m[0] > min; })[0]; };
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    var clock = function (min) { min = Math.round(min); return pad(Math.floor(min / 60) % 24) + ':' + pad(min % 60); };
-    var at = function (min) { return (min - START) / (END - START) * 100; };
-    // The day strip: the page's paper, warmed by each moment's factors
-    var stops = [];
-    for (var m = START; m <= END; m += 15) {
-      var f = mult(kelvinAt(m));
-      stops.push('rgb(' + Math.round(246 * f[0]) + ',' + Math.round(241 * f[1]) + ',' + Math.round(230 * f[2]) + ') ' + at(m).toFixed(1) + '%');
+    var clock = function (min) { min = Math.round(min); min = ((min % 1440) + 1440) % 1440; return pad(Math.floor(min / 60)) + ':' + pad(min % 60); };
+    // One short line about the next part of the day (Schedule.status)
+    function status(min) {
+      var p = phaseAt(min), n = nextAfter(min);
+      if (p === 'day') return sun.set != null && sun.set > min ? 'Sunset at ' + clock(sun.set) : sun.rise != null && sun.rise > min ? 'Sunrise at ' + clock(sun.rise) : 'Daytime';
+      if (p === 'sunset') return n ? 'Bedtime at ' + clock(n[0]) : 'Sunset';
+      return n ? 'Daytime at ' + clock(n[0]) : 'Bedtime';
     }
-    demo.innerHTML = '<div class="rhythms-amber_time" data-amber-time>12:00</div>' +
-      '<div class="rhythms-amber_lamp"><b data-amber-k>6500 K</b> · <span data-amber-name>Daylight</span></div>' +
-      '<div class="rhythms-amber_track"><div class="rhythms-amber_bar" style="background:linear-gradient(90deg,' + stops.join(',') + ')"></div>' +
-      '<div class="rhythms-amber_marker" data-amber-marker style="left:0%"></div>' +
-      '<div class="rhythms-amber_marks"><span style="left:0%">Daytime<b>6500 K</b></span>' +
-      '<span style="left:' + at(SUNSET) + '%">Sunset ' + clock(SUNSET) + '<b>3400 K</b></span>' +
-      '<span style="left:' + at(BEDTIME) + '%">Bedtime ' + clock(BEDTIME) + '<b>1900 K</b></span>' +
-      '<span style="left:100%">' + clock(END) + '</span></div></div>' +
-      '<div class="rhythms-amber_hint" data-amber-hint>Scroll into the evening</div>';
-    var timeEl = demo.querySelector('[data-amber-time]'), kEl = demo.querySelector('[data-amber-k]'), nameEl = demo.querySelector('[data-amber-name]');
-    var marker = demo.querySelector('[data-amber-marker]'), hint = demo.querySelector('[data-amber-hint]');
-    function paint(min, k) {
-      timeEl.textContent = clock(min);
-      var shown = Math.round(k / 50) * 50;
-      kEl.textContent = shown + ' K';
-      nameEl.textContent = lamp(shown) || (min < SUNSET ? 'Daylight' : min < BEDTIME ? 'Sunset light' : 'Bedtime light');
-      marker.style.left = Math.min(100, Math.max(0, at(min))) + '%';
+    // The evening the scrolling runs through: noon until a while after the bedtime light is in
+    var START = 12 * 60;
+    var endOf = function () { return 1440 + S.wake - S.hours * 60 + 105; };
+
+    // ---------- the pieces ----------
+    var cells = function (list) { return list.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join(''); };
+    var RAYS = [[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [1, 7, 1, 1], [7, 7, 1, 1], [4, 8, 1, 1]];
+    var GLYPH = {
+      sun: RAYS.concat([[3, 2, 3, 1], [2, 3, 5, 3], [3, 6, 3, 1]]),
+      sunset: [[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [3, 2, 3, 1], [2, 3, 5, 2], [0, 6, 9, 1]],
+      moon: [[3, 0, 4, 1], [1, 1, 4, 1], [1, 2, 3, 1], [0, 3, 3, 3], [1, 6, 3, 1], [1, 7, 4, 1], [3, 8, 4, 1]],
+      hollow: RAYS.concat([[3, 2, 3, 1], [2, 3, 1, 3], [6, 3, 1, 3], [3, 6, 3, 1]]),
+      pin: [[3, 0, 3, 1], [2, 1, 5, 1], [1, 2, 3, 1], [5, 2, 3, 1], [1, 3, 2, 1], [6, 3, 2, 1], [1, 4, 3, 1], [5, 4, 3, 1], [2, 5, 5, 1], [3, 6, 3, 1], [4, 7, 1, 2]]
+    };
+    var glyphSvg = function (name) { return '<svg viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + cells(GLYPH[name]) + '</svg>'; };
+    var P = {
+      wifi: 'M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z',
+      batt: 'M152,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h96A8,8,0,0,1,152,96Zm72-16v96a24,24,0,0,1-24,24H32A24,24,0,0,1,8,176V80A24,24,0,0,1,32,56H200A24,24,0,0,1,224,80Zm-16,0a8,8,0,0,0-8-8H32a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8H200a8,8,0,0,0,8-8Zm40,8a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,248,88Z',
+      cc: 'M176,56H80a72,72,0,0,0,0,144h96a72,72,0,0,0,0-144Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,176,168Z'
+    };
+    var sys = function (n) { return '<span class="rhythms-amber_item"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + P[n] + '"/></svg></span>'; };
+    var rollWord = function (text) {
+      return '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
+        return '<b style="transition-delay:' + (i / 100).toFixed(2) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
+      }).join('') + '</span>';
+    };
+    var STEPS = (KMAX - KMIN) / 100, ticks = '';
+    for (var i = 0; i <= STEPS; i++) {
+      ticks += '<i style="--at:' + (i / STEPS).toFixed(4) + ';--c:' + tint(KMIN + i * 100, false) + ';--cn:' + tint(KMIN + i * 100, true) + '"></i>';
     }
-    if (reduce) { paint(BEDTIME + 30, kelvinAt(BEDTIME + 30)); hint.style.display = 'none'; return; }
-    var veil = document.createElement('div');
-    veil.className = 'rhythms-amber_veil';
-    document.body.appendChild(veil);
-    var ticking = false, lastK = null;
-    function update() {
-      ticking = false;
-      var r = sec.getBoundingClientRect(), vh = window.innerHeight;
-      var span = Math.max(1, r.height - vh);
-      var p = Math.min(1, Math.max(0, -r.top / span));
-      var min = START + p * (END - START), k = kelvinAt(min);
-      if (r.bottom < vh) k = k + (6500 - k) * smooth((vh - r.bottom) / (vh * 0.8));   // morning, as you move on
-      if (r.top > vh || r.bottom < 0) k = 6500;
-      paint(min, kelvinAt(min));
-      hint.style.opacity = p > 0.04 ? 0 : 1;
-      k = Math.round(k);
+    var step = function (key, label) {
+      return '<div class="rhythms-ap_step" data-step="' + key + '"><span class="rhythms-ap_label">' + label + '</span><b></b><em></em>' +
+        '<button type="button" data-by="-1" aria-label="Earlier"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>' +
+        '<button type="button" data-by="1" aria-label="Later"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6 2v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>';
+    };
+    demo.innerHTML = '<div class="rhythms-amber_desk"><div class="rhythms-amber_menubar">' + sys('wifi') + sys('batt') + sys('cc') +
+      '<span class="rhythms-amber_item is-amber" data-amber-icon></span><span class="rhythms-amber_clock" data-amber-clock></span></div>' +
+      '<div class="rhythms-ap">' +
+      '<div class="rhythms-ap_head"><div class="rhythms-ap_title" data-ap="title"></div>' +
+      '<button type="button" class="rhythms-ap_toggle" role="switch" aria-label="Amber on" data-ap="toggle"><i></i></button></div>' +
+      '<div class="rhythms-ap_label rhythms-ap_sub" data-ap="sub"></div>' +
+      '<canvas class="rhythms-ap_day" data-ap="day" aria-hidden="true"></canvas>' +
+      '<div class="rhythms-ap_light"><span class="rhythms-ap_label" data-ap="lamp"></span><span class="rhythms-ap_label" data-ap="kelvin"></span></div>' +
+      '<div class="rhythms-ap_ruler" role="slider" tabindex="0" aria-label="How warm the light is" aria-valuemin="' + KMIN + '" aria-valuemax="' + KMAX + '" data-ap="ruler">' +
+      ticks + '<b class="rhythms-ap_pin"></b></div>' +
+      '<div class="rhythms-ap_fold" data-ap="fold"><div><div class="rhythms-ap_section">' + step('wake', 'Wake up') + step('bed', 'Bedtime') + '</div>' +
+      '<div class="rhythms-ap_section"><div class="rhythms-ap_place"><span class="rhythms-ap_glyph">' + glyphSvg('pin') + '</span><span class="rhythms-ap_name" data-ap="place"></span>' +
+      '<span class="rhythms-ap_tag" data-ap="guess">Guess</span>' +
+      '<button type="button" class="rhythms-ap_square" data-ap="home" aria-label="Use my location" title="Use my location">' +
+      '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M10.5 1.5 1.5 5.4l3.7 1.4 1.4 3.7z" fill="currentColor"/></svg></button>' +
+      '<button type="button" class="rhythms-ap_small has-roll" data-ap="change">' + rollWord('Change') + '</button></div>' +
+      '<div class="rhythms-ap_label" data-ap="sun"></div></div></div></div>' +
+      '<button type="button" class="rhythms-ap_button has-roll" data-ap="full"></button>' +
+      '</div></div><div class="rhythms-amber_hint" data-amber-hint>Scroll into the evening</div>';
+    var q = function (name) { return demo.querySelector('[data-ap="' + name + '"]'); };
+    var panel = demo.querySelector('.rhythms-ap'), titleEl = q('title'), subEl = q('sub'), toggle = q('toggle'), canvas = q('day');
+    var lampEl = q('lamp'), kelvinEl = q('kelvin'), ruler = q('ruler'), pin = demo.querySelector('.rhythms-ap_pin'), fold = q('fold'), full = q('full');
+    var iconEl = demo.querySelector('[data-amber-icon]'), clockEl = demo.querySelector('[data-amber-clock]'), hint = demo.querySelector('[data-amber-hint]');
+    var TITLE = { day: 'Daytime', sunset: 'Sunset', bedtime: 'Bedtime' }, MARK = { day: 'sun', sunset: 'sunset', bedtime: 'moon' };
+    var now = START, held = null, open = false, shownIcon = null;
+
+    // Today's light as a pixel curve (Light.Timeline): cool at the top, warm at the bottom, two points a pixel.
+    // Dashed hairlines mark sunrise and sunset, a blue one marks now, and a pixel sun or moon rides the curve.
+    function draw(kNow) {
+      var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+      if (!w || !h) return;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      var c = canvas.getContext('2d'), cs = getComputedStyle(panel);
+      var ink = cs.getPropertyValue('--ap-ink').trim(), soft = cs.getPropertyValue('--ap-soft').trim(), line = cs.getPropertyValue('--ap-line').trim(), calm = cs.getPropertyValue('--ap-calm').trim();
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, h);
+      var cell = 2, inset = 8, top = 8, base = h - 22, span = w - inset * 2;
+      var X = function (min) { return inset + (((min % 1440) + 1440) % 1440) / 1440 * span; };
+      var Y = function (k) { return top + (1 - (k - KMIN) / (KMAX - KMIN)) * (base - top - cell); };
+      var hair = function (px, colour, alpha) {
+        c.save(); c.globalAlpha = alpha; c.strokeStyle = colour; c.lineWidth = 1; c.setLineDash([2, 3]);
+        c.beginPath(); c.moveTo(Math.round(px) + 0.5, top - 4); c.lineTo(Math.round(px) + 0.5, base); c.stroke(); c.restore();
+      };
+      [sun.rise, sun.set].forEach(function (m) { if (m != null) hair(X(m), soft, 0.7); });
+      c.fillStyle = line;
+      c.fillRect(inset, base, span, 1);
+      c.font = '9px ' + getComputedStyle(subEl).fontFamily;
+      c.textBaseline = 'middle';
+      for (var hour = 0; hour <= 24; hour += 6) {
+        var px = Math.round(inset + hour / 24 * span);
+        c.fillStyle = line;
+        c.fillRect(px - 0.5, base, 1, 4);
+        c.fillStyle = soft;
+        c.textAlign = hour === 0 ? 'left' : hour === 24 ? 'right' : 'center';
+        c.fillText(pad(hour), px, base + 13);
+      }
+      c.save(); c.globalAlpha = 0.85; c.fillStyle = ink;
+      var columns = Math.floor(span / cell), last = null;
+      for (var col = 0; col <= columns; col++) {
+        var row = Math.round(Y(kelvinAt(1440 * col / columns)) / cell), from = last == null ? row : Math.min(last, row), to = last == null ? row : Math.max(last, row);
+        c.fillRect(inset + col * cell, from * cell, cell, (to - from + 1) * cell);
+        last = row;
+      }
+      c.restore();
+      var nx = X(now), g = 13.5, gx = Math.round(nx - g / 2), gy = Math.round(Y(kNow) + cell / 2 - g / 2), unit = g / 9;
+      hair(nx, calm, 1);
+      c.clearRect(gx - 2, gy - 2, g + 4, g + 4);   // the curve and the now-line are cut away around it
+      c.fillStyle = calm;
+      GLYPH[S.on ? MARK[phaseAt(now)] : 'hollow'].forEach(function (r) { c.fillRect(gx + r[0] * unit, gy + r[1] * unit, r[2] * unit, r[3] * unit); });
+    }
+    var frac = function (k) { return (Math.min(KMAX, Math.max(KMIN, k)) - KMIN) / (KMAX - KMIN); };
+    // What the screen has right now: the day's curve, or while the ruler is held the light it's on
+    var applied = function () { return held != null ? S[phaseAt(now)] : kelvinAt(now); };
+    function paint() {
+      var phase = phaseAt(now), k = S[phase];
+      titleEl.textContent = S.on ? TITLE[phase] : 'Off';
+      subEl.textContent = status(now);
+      toggle.classList.toggle('is-off', !S.on);
+      toggle.setAttribute('aria-checked', S.on ? 'true' : 'false');
+      lampEl.textContent = lampName(k);
+      kelvinEl.textContent = Math.round(k) + ' K';
+      pin.style.setProperty('--at', (held != null ? held : frac(k)).toFixed(4));
+      ruler.setAttribute('aria-valuenow', Math.round(k));
+      ruler.setAttribute('aria-valuetext', lampName(k) + ', ' + Math.round(k) + ' K');
+      var icon = S.on ? MARK[phase] : 'hollow';
+      if (icon !== shownIcon) { shownIcon = icon; iconEl.innerHTML = glyphSvg(icon); }
+      clockEl.textContent = clock(now);
+      draw(applied());
+      var p = PLACES[S.zone];
+      q('place').textContent = p[0];
+      q('guess').style.display = S.guess ? '' : 'none';
+      q('sun').textContent = sun.rise == null ? (sun.polarDay ? 'The sun does not set today' : 'The sun does not rise today') : 'Sunrise ' + clock(sun.rise) + ' · Sunset ' + clock(sun.set);
+      var wake = demo.querySelector('[data-step="wake"]'), bed = demo.querySelector('[data-step="bed"]');
+      wake.querySelector('b').textContent = clock(S.wake);
+      bed.querySelector('b').textContent = clock(S.wake - S.hours * 60);
+      bed.querySelector('em').textContent = S.hours + ' h before';
+      full.innerHTML = rollWord(open ? 'Hide settings' : 'Full settings');
+      full.setAttribute('aria-label', open ? 'Hide settings' : 'Full settings');
+    }
+
+    // ---------- the screen: one fixed layer that multiplies the page ----------
+    var veil = null, lastK = null, inView = 0, away = 0;
+    function warm() {
+      if (!veil) return;
+      var k = S.on ? applied() : 6500;
+      k = Math.round(k + (6500 - k) * Math.max(away, 1 - inView));
       if (k === lastK) return;
       lastK = k;
       if (k >= 6490) { veil.style.display = 'none'; return; }
@@ -5343,10 +5548,71 @@
       veil.style.display = 'block';
       veil.style.backgroundColor = 'rgb(255,' + Math.round(255 * f[1]) + ',' + Math.round(255 * f[2]) + ')';
     }
-    var ask = function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+
+    // ---------- the ruler: drag it and the screen follows; it's kept for that part of the day ----------
+    function spot(e) {
+      var r = ruler.getBoundingClientRect(), inset = 14;
+      return Math.min(1, Math.max(0, (e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2)));
+    }
+    function setLight(k) { S[phaseAt(now)] = Math.min(KMAX, Math.max(KMIN, Math.round(k / 100) * 100)); paint(); warm(); }
+    ruler.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+      ruler.focus({ preventScroll: true });
+      held = spot(e);
+      setLight(KMIN + held * (KMAX - KMIN));
+      requestAnimationFrame(function () { if (held != null) ruler.classList.add('is-held'); });
+    });
+    ruler.addEventListener('pointermove', function (e) { if (held == null) return; held = spot(e); setLight(KMIN + held * (KMAX - KMIN)); });
+    var release = function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); paint(); warm(); };
+    ruler.addEventListener('pointerup', release);
+    ruler.addEventListener('pointercancel', release);
+    ruler.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      setLight(S[phaseAt(now)] + d * 100);
+    });
+    toggle.addEventListener('click', function () { S.on = !S.on; paint(); warm(); });
+    full.addEventListener('click', function () { open = !open; fold.classList.toggle('is-open', open); paint(); });
+    demo.addEventListener('click', function (e) {
+      var by = e.target.closest('[data-by]');
+      if (by) {
+        var d = +by.getAttribute('data-by');
+        if (by.parentNode.getAttribute('data-step') === 'wake') S.wake = (S.wake + 1440 + d * 15) % 1440;
+        else S.hours = Math.min(12, Math.max(5, S.hours - d));   // minus makes bedtime earlier, plus later
+        plan(); follow(); return;
+      }
+      // Change steps through a few places, to show the sun doing the work; the arrow goes back to yours
+      if (e.target.closest('[data-ap="change"]')) { S.zone = TOUR[(TOUR.indexOf(S.zone) + 1) % TOUR.length]; S.guess = false; plan(); follow(); }
+      else if (e.target.closest('[data-ap="home"]')) { S.zone = homeZone; S.guess = true; plan(); follow(); }
+    });
+
+    // ---------- scrolling runs the evening ----------
+    function follow() {
+      var r = sec.getBoundingClientRect(), vh = window.innerHeight, span = Math.max(1, r.height - vh);
+      var p = Math.min(1, Math.max(0, -r.top / span));
+      now = reduce ? 1440 + S.wake - S.hours * 60 + 30 : START + p * (endOf() - START);
+      away = r.bottom < vh ? smooth((vh - r.bottom) / (vh * 0.8)) : 0;   // morning, as you move on
+      inView = r.top > vh || r.bottom < 0 ? 0 : 1;
+      hint.style.opacity = p > 0.04 || reduce ? 0 : 1;
+      paint();
+      warm();
+    }
+    plan();
+    if (!reduce) {
+      veil = document.createElement('div');
+      veil.className = 'rhythms-amber_veil';
+      document.body.appendChild(veil);
+    }
+    var ticking = false;
+    var ask = function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; follow(); }); } };
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('resize', ask);
-    update();
+    new MutationObserver(ask).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });   // night and day: the curve's colours
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ask);
+    follow();
   }
 
   // =========================================================

@@ -1137,27 +1137,83 @@ html.dfs-night [data-rhythms-blockpage]{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-h
 [data-bp-actions]{margin-top:clamp(22px,3.6cqw,36px);display:flex;justify-content:center;font-size:clamp(13px,1.5cqw,15px)}
 @media (max-width:767px){[data-rhythms-blockpage]{aspect-ratio:auto;min-height:30rem}[data-bp-main]{padding:3rem 1rem}}
 @media (prefers-reduced-motion:reduce){[data-bp-mark]::before{animation:none}.rhythms-bp_outer,.rhythms-bp_inner{transition:none}}
-/* Rhythms page: Amber (Rim, 30 Nov). The section is three screens tall; its middle stays put while you
-   scroll, the clock runs from noon to midnight, and the whole screen warms like Amber warms a Mac. */
+/* Rhythms page: Amber (Rim, 30 Nov; the panel 3 Dec). The section is three screens tall; its middle stays put
+   while you scroll, the clock runs from noon into the night, and the whole screen warms like Amber warms a Mac.
+   Left the words, right a piece of menu bar with a working copy of Amber's panel (main.js dfsRhythmsAmber). */
 [data-rhythms-amber]{position:relative;height:320vh}
 [data-rhythms-amber]>div{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
 [data-rhythms-amber]>div>.padding-global{width:100%}
-[data-rhythms-amber]>div>.padding-global>div{display:flex;flex-direction:column;align-items:center;gap:clamp(2rem,5vh,3.5rem);max-width:62rem;margin:0 auto}
-[data-amber-demo]{width:100%;display:flex;flex-direction:column;align-items:center;gap:1.25rem}
-.rhythms-amber_time{font:400 clamp(4.5rem,13vw,9rem)/.9 var(--_typography---font-styles--heading);letter-spacing:-.01em}
-.rhythms-amber_lamp{font:.875rem/1.4 var(--_typography---font-styles--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brand-colors--light-gray)}
-.rhythms-amber_lamp b{font-weight:400;color:var(--brand-colors--dark_gray)}
-.rhythms-amber_track{position:relative;width:100%;max-width:44rem;margin-top:1rem}
-.rhythms-amber_bar{height:14px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--brand-colors--dark-bage)}
-.rhythms-amber_marker{position:absolute;top:-6px;width:2px;height:26px;margin-left:-1px;background:var(--brand-colors--blue)}
-.rhythms-amber_marks{position:relative;height:2.75rem;margin-top:.6rem;font:.6875rem/1.4 var(--_typography---font-styles--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--brand-colors--light-gray)}
-.rhythms-amber_marks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;text-align:center}
-.rhythms-amber_marks span:first-child{transform:none}
-.rhythms-amber_marks span:last-child{transform:translateX(-100%);text-align:right}
-.rhythms-amber_marks b{display:block;font-weight:400;color:var(--brand-colors--dark_gray)}
+[data-rhythms-amber]>div>.padding-global>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(2rem,6vw,5rem);max-width:68rem;margin:0 auto}
+[data-rhythms-amber] .rhythms-section_head{align-items:flex-start;text-align:left;max-width:30rem;margin:0}
+[data-rhythms-amber] .rhythms-section_sub{text-wrap:pretty}
+[data-amber-demo]{display:flex;flex-direction:column;align-items:center;gap:1.25rem}
+/* A piece of desktop: the right end of the menu bar, Amber's icon in it, and the panel hanging under that icon */
+.rhythms-amber_desk{position:relative;width:27rem;max-width:100%;padding:0 0 1.5rem;border-radius:12px;overflow:hidden;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 40%/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
+html.dfs-night .rhythms-amber_desk{background-color:#141e34;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
+.rhythms-amber_menubar{display:flex;align-items:center;justify-content:flex-end;height:38px;padding:0 14px 0 0;background:rgba(246,241,230,.74);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:#26231f;font:500 15px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+html.dfs-night .rhythms-amber_menubar{background:rgba(16,24,44,.72);color:#ecebe8}
+.rhythms-amber_item{display:flex;align-items:center;justify-content:center;width:34px;height:26px;flex:none;border-radius:5px}
+.rhythms-amber_item svg{width:18px;height:18px}
+.rhythms-amber_item.is-amber{background:rgba(38,35,31,.14)}
+html.dfs-night .rhythms-amber_item.is-amber{background:rgba(255,255,255,.18)}
+.rhythms-amber_item.is-amber svg{width:15px;height:15px}
+.rhythms-amber_clock{margin-left:10px;flex:none;font-variant-numeric:tabular-nums}
 .rhythms-amber_hint{font:.6875rem/1.4 var(--_typography---font-styles--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brand-colors--light-gray);transition:opacity .4s}
 .rhythms-amber_veil{position:fixed;inset:0;z-index:2147483000;pointer-events:none;mix-blend-mode:multiply;display:none}
-@media (max-width:767px){.rhythms-amber_marks span:not(:first-child) b{display:none}.rhythms-amber_marks span:last-child{display:none}.rhythms-amber_marks span:nth-child(3){transform:translateX(-62%)}}
+/* Amber's panel, as in the app (Light.Panel): 360 wide, 20 above, 16 around; paper with the grid */
+.rhythms-ap{--ap-ink:#3d3a36;--ap-soft:#7d776f;--ap-line:#dfd5ca;--ap-calm:#1a97d7;--ap-card:#fbf7ef;--ap-well:#f1ede3;--ap-grid:rgba(61,58,54,.045);
+  position:relative;box-sizing:border-box;width:360px;max-width:calc(100% - 24px);margin:5px 12px 0 auto;padding:20px 16px 16px;border-radius:10px;border:1px solid var(--ap-line);
+  background:var(--ap-card) linear-gradient(var(--ap-grid) 1px,transparent 1px) 0 -1px/32px 32px;background-image:linear-gradient(var(--ap-grid) 1px,transparent 1px),linear-gradient(90deg,var(--ap-grid) 1px,transparent 1px);background-size:32px 32px;
+  color:var(--ap-ink);font-family:var(--_typography---font-styles--mono);box-shadow:0 18px 40px -12px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.12);-webkit-user-select:none;user-select:none;text-align:left}
+html.dfs-night .rhythms-ap{--ap-ink:#fbf7ef;--ap-soft:#b3aca2;--ap-line:#3d3a36;--ap-calm:#1dabfa;--ap-card:#292724;--ap-well:#242220;--ap-grid:rgba(251,247,239,.04)}
+.rhythms-ap button{font:inherit;color:inherit;margin:0;padding:0;border:0;background:none;cursor:pointer}
+.rhythms-ap_head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rhythms-ap_title{font:400 34px/1 var(--_typography---font-styles--heading);white-space:nowrap}
+.rhythms-ap_label{font-size:11px;line-height:1.3;letter-spacing:.6px;text-transform:uppercase;color:var(--ap-soft)}
+.rhythms-ap_sub{margin-top:4px}
+.rhythms-ap .rhythms-ap_toggle{position:relative;flex:none;width:40px;height:22px;border-radius:4px;background:var(--ap-calm);transition:background-color .25s}
+.rhythms-ap_toggle i{position:absolute;top:3px;left:21px;width:16px;height:16px;border-radius:3px;background:#fff;transition:left .6s cubic-bezier(.625,.05,0,1)}
+.rhythms-ap .rhythms-ap_toggle.is-off{background:var(--ap-line)}
+.rhythms-ap_toggle.is-off i{left:3px}
+.rhythms-ap_day{display:block;width:calc(100% + 16px);height:100px;margin:16px -8px 0}
+.rhythms-ap_light{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+.rhythms-ap_ruler{position:relative;height:50px;margin-top:6px;border-radius:4px;background:var(--ap-well);box-shadow:inset 0 0 0 1px var(--ap-line);cursor:pointer;touch-action:pan-y;outline:0}
+.rhythms-ap_ruler i{position:absolute;top:50%;left:calc(14px + (100% - 28px)*var(--at));width:2px;height:16px;margin:-8px 0 0 -1px;border-radius:1px;background:var(--c)}
+html.dfs-night .rhythms-ap_ruler i{background:var(--cn)}
+.rhythms-ap_pin{position:absolute;top:50%;left:calc(14px + (100% - 28px)*var(--at));width:6px;height:30px;margin:-15px 0 0 -3px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(61,58,54,.35),0 1px 2px rgba(0,0,0,.18);transition:left .25s cubic-bezier(.22,1,.36,1),transform .2s cubic-bezier(.22,1,.36,1)}
+.rhythms-ap_ruler:hover .rhythms-ap_pin{transform:scale(1.07)}
+.rhythms-ap_ruler.is-held .rhythms-ap_pin{transition:transform .2s cubic-bezier(.22,1,.36,1);transform:scale(1.15)}
+/* Full settings unfold below the ruler, like a curtain */
+.rhythms-ap_fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .55s cubic-bezier(.33,1,.68,1),opacity .4s ease}
+.rhythms-ap_fold>div{min-height:0;overflow:hidden;margin:0 -16px;padding:0 16px}
+.rhythms-ap_fold.is-open{grid-template-rows:1fr;opacity:1}
+.rhythms-ap_section{margin:16px -16px 0;padding:16px 16px 0;border-top:1px dashed var(--ap-line);display:flex;flex-direction:column;gap:10px}
+.rhythms-ap_step{display:flex;align-items:center;gap:8px}
+.rhythms-ap_step .rhythms-ap_label{width:92px;flex:none}
+.rhythms-ap_step b{font:400 22px/1 var(--_typography---font-styles--heading);white-space:nowrap}
+.rhythms-ap_step em{font-style:normal;font-size:9px;letter-spacing:.6px;text-transform:uppercase;color:var(--ap-soft);margin-right:auto;white-space:nowrap}
+.rhythms-ap .rhythms-ap_step button,.rhythms-ap .rhythms-ap_square{display:flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;border-radius:4px;background:var(--ap-card);box-shadow:inset 0 0 0 1px var(--ap-line);transition:box-shadow .3s}
+.rhythms-ap .rhythms-ap_step button:hover,.rhythms-ap .rhythms-ap_square:hover,.rhythms-ap .rhythms-ap_small:hover{box-shadow:inset 0 0 0 2px var(--ap-line)}
+.rhythms-ap_step svg,.rhythms-ap_square svg{width:12px;height:12px}
+.rhythms-ap_step button+button{margin-left:-2px}
+.rhythms-ap_place{display:flex;align-items:center;gap:8px}
+.rhythms-ap_glyph{display:flex;flex:none}
+.rhythms-ap_glyph svg{width:13.5px;height:13.5px}
+.rhythms-ap_name{font-size:11px;letter-spacing:.6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhythms-ap_tag{margin-right:auto;padding:2px 6px;border-radius:2px;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--ap-soft);background:var(--ap-well)}
+.rhythms-ap_tag[style*="none"]+.rhythms-ap_square{margin-left:auto}
+.rhythms-ap .rhythms-ap_small{flex:none;height:28px;padding:0 10px;border-radius:4px;background:var(--ap-card);box-shadow:inset 0 0 0 1px var(--ap-line);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;transition:box-shadow .3s}
+.rhythms-ap .rhythms-ap_button{display:block;width:100%;height:38px;margin-top:16px;border-radius:4px;background:var(--ap-ink);color:var(--ap-card);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;transition:box-shadow .6s cubic-bezier(.625,.05,0,1)}
+@media (max-width:991px){
+  /* Stacked: the words scroll away, the desktop stays put while the evening runs */
+  [data-rhythms-amber]>div{position:static;height:100%;display:block}
+  [data-rhythms-amber]>div>.padding-global{height:100%}
+  [data-rhythms-amber]>div>.padding-global>div{display:block;height:100%;max-width:none}
+  [data-rhythms-amber] .rhythms-section_head{align-items:center;text-align:center;max-width:38rem;margin:0 auto;padding:4.5rem 0 2.5rem}
+  [data-amber-demo]{position:sticky;top:max(4.75rem,calc((100svh - 30rem)/2))}
+}
+@media (max-width:479px){.rhythms-amber_desk{padding-bottom:.75rem}.rhythms-ap{max-width:calc(100% - 12px);margin-right:6px;margin-left:6px}.rhythms-ap_title{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.rhythms-ap_fold,.rhythms-ap_pin,.rhythms-ap_toggle i{transition:none}}
 /* Rhythms page: Tidy menu bar, a working copy of the app's (Rim, 1 Dec). The bar close up, then the
    app's rows: drag icons between Visible, Hidden and Always hidden; the bar follows. */
 #tidy-menu-bar>.padding-global>div{display:flex;flex-direction:column;align-items:center;gap:3rem;padding-top:7rem;padding-bottom:7rem}

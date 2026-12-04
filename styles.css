@@ -1330,12 +1330,6 @@ html.dfs-night .rhythms-es_knob{box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 2px r
 .rhythms-to_strip.is-loading .rhythms-to_skel{opacity:1}
 .rhythms-to_skel i{display:block;height:.8em;margin:.525em 0;border-radius:2px;background:var(--rk-line);animation:rhythms-to-skel .6s ease-in-out infinite alternate}
 @keyframes rhythms-to-skel{from{opacity:.4}to{opacity:1}}
-/* Until the text has the keys: where to click */
-.rhythms-to_hint{flex:none;font-size:.6875em;letter-spacing:.1em;text-transform:uppercase;color:var(--rk-calm);opacity:0;transition:opacity .3s ease;white-space:nowrap}
-.rhythms-to_foot.is-idle .rhythms-to_hint{opacity:1}
-.rhythms-to_foot.is-idle .rhythms-to_error{display:none}
-.rhythms-to_foot:not(.is-idle) .rhythms-to_hint{position:absolute;pointer-events:none}
-.rhythms-app .rhythms-to_hint{display:none}
 /* The section's tag with the lock's keyboard icon */
 .hero_tag.has-icon{display:inline-flex;align-items:center;gap:.45em}
 .hero_tag.has-icon svg{flex:none;width:1.1em;height:1.1em}

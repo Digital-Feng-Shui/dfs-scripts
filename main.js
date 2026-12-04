@@ -4989,8 +4989,8 @@
         '<span class="rhythms-es_bars"><i></i><i></i><i></i><i></i></span><span class="rhythms-es_name"></span></div>' +
         '<div class="rhythms-es_ruler" role="slider" tabindex="0" aria-label="Minutes of typing" aria-valuemin="' + MIN + '" aria-valuemax="' + MAX + '">' +
         ticks + '<i class="rhythms-es_knob is-active"></i></div>' +
-        '<div class="rhythms-es_bottom"><span class="rhythms-es_count"></span><button type="button" class="rhythms-es_demo">' +
-        '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 .5l6.5 3.5L1 7.5z" fill="currentColor"/></svg>' + (opts.demoLabel || 'See demo') + '</button></div>';
+        '<div class="rhythms-es_bottom"><span class="rhythms-es_count"></span>' + (opts.onDemo ? '<button type="button" class="rhythms-es_demo">' +
+        '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 .5l6.5 3.5L1 7.5z" fill="currentColor"/></svg>' + (opts.demoLabel || 'See demo') + '</button>' : '') + '</div>';
       var q = function (s) { return host.querySelector(s); };
       var clock = q('.rhythms-es_clock'), name = q('.rhythms-es_name'), bars = host.querySelectorAll('.rhythms-es_bars i');
       var ruler = q('.rhythms-es_ruler'), needle = q('.rhythms-es_knob'), countEl = q('.rhythms-es_count');
@@ -5035,7 +5035,7 @@
         e.preventDefault(); e.stopPropagation();
         set(length + d * STEP, true);
       });
-      q('.rhythms-es_demo').addEventListener('click', function () { if (opts.onDemo) opts.onDemo(length); });
+      if (opts.onDemo) q('.rhythms-es_demo').addEventListener('click', function () { opts.onDemo(length); });
       paint(true);
       return { el: host, get: function () { return length; }, set: function (v) { length = Math.min(MAX, Math.max(MIN, v)); paint(true); } };
     }
@@ -5054,8 +5054,8 @@
       var footEl = document.createElement('div');
       footEl.className = 'rhythms-to_foot';
       footEl.innerHTML = '<span class="rhythms-to_meter"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><circle class="is-fill" cx="8" cy="8" r="6.5" pathLength="100"/></svg>' +
-        '<span class="rhythms-to_wpm">0 WPM</span></span><span class="rhythms-to_hint" aria-hidden="true">Click the text and type</span><span class="rhythms-to_error" role="status"></span>' +
-        '<span class="rhythms-to_buttons"><button type="button" class="rhythms-to_btn is-light" data-to="cancel">' + (opts.cancelLabel || 'Never mind') + '</button>' +
+        '<span class="rhythms-to_wpm">0 WPM</span></span><span class="rhythms-to_error" role="status"></span>' +
+        '<span class="rhythms-to_buttons">' + (opts.onCancel ? '<button type="button" class="rhythms-to_btn is-light" data-to="cancel">' + (opts.cancelLabel || 'Never mind') + '</button>' : '') +
         '<button type="button" class="rhythms-to_btn" data-to="unlock" title="Or press Enter">Unlock</button></span>';
       if (opts.foot) { opts.foot.classList.add('rhythms-rk'); opts.foot.appendChild(footEl); } else host.appendChild(footEl);
       var q = function (s) { return host.querySelector(s) || footEl.querySelector(s); };
@@ -5133,7 +5133,6 @@
         if (!allowed(v)) v = typed;
         input.value = typed = v;
         changed();
-        idle();
       });
       var toEnd = function () { try { input.setSelectionRange(input.value.length, input.value.length); } catch (x) {} };
       ['select', 'keyup', 'click', 'focus'].forEach(function (t) { input.addEventListener(t, toEnd); });
@@ -5144,9 +5143,8 @@
         else if (e.key === 'Escape' && opts.onEscape) opts.onEscape();
         else if (/^(Arrow|Home|End|Page)/.test(e.key) || e.key === 'Tab' && false) e.preventDefault();
       });
-      var idle = function () { footEl.classList.toggle('is-idle', !typed.length && document.activeElement !== input); };
-      input.addEventListener('focus', function () { strip.classList.add('is-typing'); idle(); });
-      input.addEventListener('blur', function () { strip.classList.remove('is-typing'); idle(); });
+      input.addEventListener('focus', function () { strip.classList.add('is-typing'); });
+      input.addEventListener('blur', function () { strip.classList.remove('is-typing'); });
       strip.addEventListener('pointerdown', function (e) { e.preventDefault(); input.focus({ preventScroll: true }); });
       strip.addEventListener('wheel', function (e) {   // a look further down by hand; the next key brings the line back
         var most = parseFloat(getComputedStyle(strip).maxHeight) || 320, full = textEl.offsetHeight;
@@ -5171,7 +5169,6 @@
           typed = input.value = ''; wrong = []; started = 0; wpm = 0; errorEl.textContent = '';
           strip.classList.remove('is-loading');
           paint(true);
-          idle();
           return target;
         },
         focus: function () { input.focus({ preventScroll: true }); },
@@ -5221,8 +5218,7 @@
       if (tipBox) tipBox.classList.toggle('is-warning', t.warns);
     }
     var typing = kit.typeOver(typeHost, {
-      onUnlock: function () { typing.blur(); showDone(true); },
-      onCancel: function () { typing.start(control.get()); }
+      onUnlock: function () { typing.blur(); showDone(true); }
     });
     // While the slider moves the text is "loading": soft bars for as many lines as it will have. A second after
     // it's let go, the new text is there (Rim, 3 Dec)
@@ -5235,14 +5231,6 @@
         clearTimeout(fresh);
         typing.loading(len);
         if (settled) fresh = setTimeout(function () { typing.start(len); }, reduce ? 0 : 1000);
-      },
-      onDemo: function (len) {
-        showDone(false);
-        clearTimeout(fresh);
-        typing.start(len);
-        var r = card.getBoundingClientRect();
-        if (r.top < 80 || r.bottom > window.innerHeight) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        typing.focus();
       }
     });
     tip(control.get());

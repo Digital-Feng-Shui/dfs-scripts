@@ -1365,3 +1365,5 @@ html.dfs-night .rhythms-tip{--rk-warning-soft:rgba(217,172,102,.14);--rk-warning
 .rhythms-tip.is-warning .rhythms-tip_label{color:var(--rk-warning)}
 .rhythms-tip.is-warning .rhythms-tip_body{border-left-color:var(--rk-warning)}
 .rhythms-rk .rhythms-es_ruler:focus,.rhythms-rk .rhythms-es_ruler:focus-visible{outline:none!important;box-shadow:none!important}
+/* Statement (Rim, 4 Dec): one line under the heading, centred */
+.rhythms-statement_component>.rhythms-statement_text{max-width:36rem;margin-top:3rem;text-align:center}

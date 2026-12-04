@@ -5497,13 +5497,13 @@
     // What the screen has right now: the day's curve, or while the ruler is held the light it's on
     var applied = function () { return held != null ? S[phaseAt(now)] : kelvinAt(now); };
     function paint() {
-      var phase = phaseAt(now), k = S[phase];
+      var phase = phaseAt(now), k = held != null || !S.on ? S[phase] : kelvinAt(now);
       titleEl.textContent = S.on ? TITLE[phase] : 'Off';
       subEl.textContent = status(now);
       toggle.classList.toggle('is-off', !S.on);
       toggle.setAttribute('aria-checked', S.on ? 'true' : 'false');
       lampEl.textContent = lampName(k);
-      kelvinEl.textContent = Math.round(k) + ' K';
+      kelvinEl.textContent = Math.round(k / 50) * 50 + ' K';
       pin.style.setProperty('--at', (held != null ? held : frac(k)).toFixed(4));
       ruler.setAttribute('aria-valuenow', Math.round(k));
       ruler.setAttribute('aria-valuetext', lampName(k) + ', ' + Math.round(k) + ' K');
@@ -5578,15 +5578,26 @@
     });
 
     // ---------- scrolling runs the evening ----------
-    function follow() {
+    // The scroll sets where the evening should be; the clock glides there, a little behind, frame by frame
+    var want = START, glide = 0, lastFrame = 0;
+    function glideStep(t) {
+      var dt = lastFrame ? Math.min(64, t - lastFrame) : 16;
+      lastFrame = t;
+      now += (want - now) * (1 - Math.pow(0.88, dt / 16.7));
+      if (Math.abs(want - now) < 0.4) { now = want; glide = 0; lastFrame = 0; }
+      else glide = requestAnimationFrame(glideStep);
+      paint();
+      warm();
+    }
+    function follow(jump) {
       var r = sec.getBoundingClientRect(), vh = window.innerHeight, span = Math.max(1, r.height - vh);
       var p = Math.min(1, Math.max(0, -r.top / span));
-      now = reduce ? 1440 + S.wake - S.hours * 60 + 30 : START + p * (endOf() - START);
+      want = reduce ? 1440 + S.wake - S.hours * 60 + 30 : START + p * (endOf() - START);
       away = r.bottom < vh ? smooth((vh - r.bottom) / (vh * 0.8)) : 0;   // morning, as you move on
       inView = r.top > vh || r.bottom < 0 ? 0 : 1;
       hint.style.opacity = p > 0.04 || reduce ? 0 : 1;
-      paint();
-      warm();
+      if (jump === true || reduce || !inView) { cancelAnimationFrame(glide); glide = 0; lastFrame = 0; now = want; paint(); warm(); return; }
+      if (!glide) glide = requestAnimationFrame(glideStep);
     }
     plan();
     if (!reduce) {
@@ -5600,7 +5611,7 @@
     window.addEventListener('resize', ask);
     new MutationObserver(ask).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });   // night and day: the curve's colours
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(ask);
-    follow();
+    follow(true);
   }
 
   // =========================================================
@@ -7286,6 +7297,110 @@
   // shakes. Hover slows the row down. The page script clones the lists and runs the CSS marquee; this
   // adds the gate. Without JS the label simply stays on the left.
   // =========================================================
+  // Rhythms page: pricing (Rim, 4 Dec; designed in DFS/ideas/rhythms-pricing-lab, round 4).
+  // One switch for how often you pay for Pro, then Free, Pro and Lifetime on one tray, Pro lifted.
+  // The three numbers below are placeholders; everything else follows them.
+  function dfsRhythmsPricing() {
+    var root = document.querySelector('[data-rhythms-pricing]');
+    if (!root || root.dataset.built) return;
+    root.dataset.built = '1';
+    var MONTH = 10, YEAR_OFF = 0.2, LIFE_MONTHS = 18;
+    var YEAR = Math.round(MONTH * 12 * (1 - YEAR_OFF)), LIFE = MONTH * LIFE_MONTHS;
+    var eur = function (n) { return '€' + (n % 1 === 0 ? n : n.toFixed(2)); };
+    var yearsOfYearly = Math.ceil(LIFE / YEAR);   // years of yearly that cost more than lifetime
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var line = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+    var pix = function (cells) { return '<svg viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + cells.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join('') + '</svg>'; };
+    var I = {
+      clock: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+      glass: line('<path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 9 6 9 9s-9 4-9 9M16.5 3c0 5-9 6-9 9s9 4 9 9"/>'),
+      sites: line('<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/>'),
+      adult: line('<circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/>'),
+      page: line('<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>'),
+      type: line('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/>'),
+      sealed: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+      shield: line('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>'),
+      amber: pix([[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [3, 2, 3, 1], [2, 3, 5, 2], [0, 6, 9, 1]]),
+      tidy: pix([[0, 3.5, 2, 2], [3.5, 3.5, 2, 2], [7, 3.5, 2, 2]]),
+      once: line('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h4"/>'),
+      update: line('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5"/>'),
+      forever: line('<path d="M7.5 15.5a3.5 3.5 0 1 1 0-7c3.5 0 5.5 7 9 7a3.5 3.5 0 1 0 0-7c-3.5 0-5.5 7-9 7z"/>'),
+      apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.2 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.16-3.68 1.09-4.61 1.09zM15.53 3.83c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.66.8-3.53 1.82-.78.9-1.46 2.34-1.27 3.71 1.34.1 2.71-.69 3.55-1.7"/></svg>'
+    };
+    var roll = function (text) {
+      return '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
+        return '<b style="transition-delay:' + (i / 90).toFixed(3) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
+      }).join('') + '</span>';
+    };
+    var PLANS = [
+      { key: 'free', name: 'Free', line: 'Every rhythm you need, no strings.', head: 'What you get', cta: 'Download for Mac', icon: 'apple',
+        list: [['clock', 'Set hours'], ['glass', 'Hourglass limits'], ['sites', 'Websites and apps'], ['adult', 'Adult sites, in one tick'], ['page', 'A calm block page']] },
+      { key: 'pro', name: 'Pro', chip: 'Save 20%', line: 'Locks that hold you to your rhythms.', head: 'Everything in Free, plus', cta: 'Get Pro', lifted: true, paid: true,
+        list: [['type', 'Type to unlock'], ['sealed', 'Sealed'], ['shield', 'Cheat protection'], ['amber', 'Amber'], ['tidy', 'Tidy menu bar']] },
+      { key: 'life', name: 'Lifetime', chip: 'Best value', line: 'Pro, paid once. Yours for good.', head: 'Everything in Pro, plus', cta: 'Get Lifetime', paid: true,
+        list: [['once', 'One payment'], ['forever', 'No renewals, ever'], ['update', 'Every update included']] }
+    ];
+    root.innerHTML = '<div class="rhythms-pr_switch"><div class="rhythms-pr_seg" role="radiogroup" aria-label="How often you pay for Pro"><span class="rhythms-pr_pill"></span>' +
+      '<button type="button" role="radio" data-bill="month">Monthly</button><button type="button" role="radio" data-bill="year">Yearly</button></div></div>' +
+      '<div class="rhythms-pr_tray">' + PLANS.map(function (p) {
+        return '<article class="rhythms-pr_plan' + (p.lifted ? ' is-lifted' : '') + (p.paid ? ' is-paid' : '') + '" data-plan="' + p.key + '">' +
+          '<div class="rhythms-pr_top"><div class="rhythms-pr_name">' + p.name + '</div>' +
+          (p.chip ? '<span class="rhythms-pr_chip' + (p.key === 'pro' ? ' is-save' : '') + '"' + (p.key === 'pro' ? ' aria-hidden="true"' : '') + '>' + p.chip + '</span>' : '') + '</div>' +
+          '<div class="rhythms-pr_line">' + p.line + '</div>' +
+          '<div class="rhythms-pr_price"' + (p.key === 'pro' ? ' aria-live="polite"' : '') + '><div class="rhythms-pr_amount"></div></div>' +
+          '<div class="rhythms-pr_bill"><span></span></div>' +
+          '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r) { return '<li><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
+          '<div class="rhythms-pr_foot"><a href="#download" class="rhythms-pr_cta has-roll"' + (p.key === 'free' ? ' data-rhythms-download=""' : '') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
+          '</article>';
+      }).join('') + '</div>' +
+      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
+    var q = function (s) { return root.querySelector(s); };
+    var amountOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_amount'); };
+    var billOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_bill span'); };
+    var price = function (big, units) { return '<b>' + big + '</b><span class="rhythms-pr_unit">' + units.map(function (u) { return '<span>' + u + '</span>'; }).join('') + '</span>'; };
+    amountOf('free').innerHTML = price('€0', ['Forever']);
+    billOf('free').innerHTML = 'No account, no card';
+    amountOf('life').innerHTML = price(eur(LIFE), ['Once']);
+    var BILL = {
+      month: { price: price(eur(MONTH), ['a month']), line: 'Billed monthly', life: '<em>The price of ' + LIFE_MONTHS + ' months</em>' },
+      year: { price: price(eur(YEAR / 12), ['<s>' + eur(MONTH) + '</s>', 'a month']), line: eur(YEAR) + ' billed yearly', life: '<em>Less than ' + yearsOfYearly + ' years of yearly</em>' }
+    };
+    var seg = q('.rhythms-pr_seg'), pill = q('.rhythms-pr_pill'), radios = [].slice.call(seg.querySelectorAll('[role="radio"]'));
+    var save = q('.rhythms-pr_chip.is-save'), bill = null, timers = [];
+    // the old text steps up and out, the new one comes up from below
+    var swap = function (el, html, first) {
+      if (first || reduce) { el.innerHTML = html; return; }
+      el.classList.add('is-out');
+      timers.push(setTimeout(function () {
+        el.innerHTML = html;
+        el.classList.remove('is-out'); el.classList.add('is-in');
+        void el.offsetHeight;
+        el.classList.remove('is-in');
+      }, 200));
+    };
+    var pick = function (key, first) {
+      if (key === bill) return;
+      var b = BILL[key];
+      bill = key;
+      timers.forEach(clearTimeout); timers = [];
+      radios.forEach(function (r) { var on = r.dataset.bill === key; r.setAttribute('aria-checked', on); r.tabIndex = on ? 0 : -1; });
+      pill.style.transform = 'translateX(' + (key === 'year' ? 100 : 0) + '%)';
+      save.classList.toggle('is-on', key === 'year');
+      save.setAttribute('aria-hidden', key !== 'year');
+      swap(amountOf('pro'), b.price, first);
+      swap(billOf('pro'), b.line, first);
+      swap(billOf('life'), b.life, first);
+    };
+    seg.addEventListener('click', function (e) { var b = e.target.closest('[data-bill]'); if (b) pick(b.dataset.bill); });
+    seg.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      var next = bill === 'month' ? 'year' : 'month';
+      pick(next); seg.querySelector('[data-bill="' + next + '"]').focus();
+    });
+    pick('year', true);
+  }
+
   function dfsRhythmsMarquee() {
     var marquee = document.querySelector('[data-rhythms-marquee]');
     var component = marquee.parentNode;
@@ -9688,6 +9803,7 @@
     if (document.querySelector('[data-rhythms-slider]')) dfsRhythmsUnlockSection();
     if (document.querySelector('[data-rhythms-amber]')) dfsRhythmsAmber();
     if (document.querySelector('[data-rhythms-tidy]')) dfsRhythmsTidy();
+    if (document.querySelector('[data-rhythms-pricing]')) dfsRhythmsPricing();
     if (document.querySelector('[data-rhythms-marquee]')) dfsRhythmsMarquee();
     if (document.querySelector('[data-tinko-gate], [data-lesson-stage], [data-tinko-show]')) dfsTinko();
     if (document.querySelector('[data-tinko-mascot]')) dfsTinkoMascot();

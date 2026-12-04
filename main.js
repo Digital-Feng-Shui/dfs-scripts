@@ -5662,7 +5662,7 @@
       '<div class="rhythms-tidy_desk"><div class="rhythms-tidy_bar"><div class="rhythms-tidy_items"></div>' +
       '<div class="rhythms-tidy_clock">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div></div>' +
       '<div class="rhythms-tidy_panel"><div class="rhythms-tidy_head"><span>Menu bar</span>' +
-      '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false"><span class="rhythms-tidy_toggle"></span>Activate</button></div>' +
+      '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false">Active<span class="rhythms-tidy_toggle"></span></button></div>' +
       '<div class="rhythms-tidy_rows">' + ROWS.map(function (r) {
         return '<div class="rhythms-tidy_row" data-row="' + r[0] + '"><div class="rhythms-tidy_label"><b>' + r[1] + '</b><span>' + r[2] + '</span></div><div class="rhythms-tidy_chips"></div></div>';
       }).join('') + '</div></div></div>';

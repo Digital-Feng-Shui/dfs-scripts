@@ -5744,15 +5744,17 @@
       paintBar(); paintRows();
     });
     window.addEventListener('pointercancel', function () { if (drag) { drag.ghost.remove(); drag = null; paintRows(); } });
-    // Off at first: the full, busy bar. In view: Activate turns on by itself, once
+    // Off at first: the full, busy bar. Each time it comes into view, Activate turns on by itself and the bar
+    // tidies up; out of view it's off again, so coming back plays it again (Rim, 4 Dec). The rows keep how
+    // they were arranged.
     setOn(false);
     if ('IntersectionObserver' in window && !reduce) {
-      var io = new IntersectionObserver(function (es) {
-        if (!es[0].isIntersecting) return;
-        io.disconnect();
-        setTimeout(function () { if (!on) setOn(true); }, 1400);
-      }, { threshold: 0.6 });
-      io.observe(demo);
+      var auto = 0;
+      new IntersectionObserver(function (es) {
+        clearTimeout(auto);
+        if (es[0].intersectionRatio >= 0.6) auto = setTimeout(function () { if (!on) setOn(true); }, 1100);
+        else if (!es[0].isIntersecting && on && !drag) setOn(false);
+      }, { threshold: [0, 0.6] }).observe(demo);
     } else setOn(true);
   }
 

@@ -5679,14 +5679,23 @@
     });
     var dots = nodes.dots;
     function paintBar() {
-      // Left to right like the real bar: Always hidden, Hidden, the ···, Visible
-      var order = on ? place.never.concat(place.hidden, ['dots'], place.visible) : ALL.filter(function (n) { return n !== 'star'; }).concat(['star']);
-      order.forEach(function (n) { itemsEl.appendChild(nodes[n]); });
-      ALL.forEach(function (n) {
-        var shown = !on || place.visible.indexOf(n) > -1 || (reveal >= 1 && place.hidden.indexOf(n) > -1) || (reveal >= 2 && place.never.indexOf(n) > -1);
+      // Left to right like the real bar: Always hidden, Hidden, the ···, Visible. The same order on and off: only
+      // a drag between the rows moves an icon
+      var order = place.never.concat(place.hidden, ['dots'], place.visible);
+      var same = order.every(function (n, i) { return itemsEl.children[i] === nodes[n]; });
+      if (!same) order.forEach(function (n) { itemsEl.appendChild(nodes[n]); });
+      var changing = [];
+      order.forEach(function (n) {
+        var shown = n === 'dots' ? on : !on || place.visible.indexOf(n) > -1 || (reveal >= 1 && place.hidden.indexOf(n) > -1) || (reveal >= 2 && place.never.indexOf(n) > -1);
+        if (nodes[n].classList.contains('is-gone') === shown) changing.push(n);
         nodes[n].classList.toggle('is-gone', !shown);
       });
-      dots.classList.toggle('is-gone', !on);
+      // One after another, starting next to the ··· (folding away) or at the far end (coming back)
+      var gap = reduce ? 0 : 0.045;
+      changing.slice().reverse().forEach(function (n, i) {
+        var el = nodes[n], k = el.classList.contains('is-gone') ? i : changing.length - 1 - i;
+        el.style.transitionDelay = (k * gap).toFixed(3) + 's';
+      });
       dots.classList.toggle('is-open', reveal > 0);
     }
     function paintRows() {

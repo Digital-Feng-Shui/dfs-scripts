@@ -1153,15 +1153,18 @@ html.dfs-night [data-rhythms-blockpage]{--bp-mid:#141e34;--bp-ink:#ddd8cc;--bp-h
 [data-rhythms-amber]{position:relative;height:320vh}
 [data-rhythms-amber]>div{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}
 [data-rhythms-amber]>div>.padding-global{width:100%}
-[data-rhythms-amber]>div>.padding-global>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(2rem,6vw,5rem);max-width:68rem;margin:0 auto}
+[data-rhythms-amber]>div>.padding-global>div{display:flex;justify-content:center;align-items:center;column-gap:5rem;padding:0 4rem}
+[data-rhythms-amber] .rhythms-section_head{flex:1;max-width:30rem}
+[data-amber-demo]{flex:1;max-width:36rem}
+.rhythms-amber_desk{width:100%}
 [data-rhythms-amber] .rhythms-section_head{align-items:flex-start;text-align:left;max-width:30rem;margin:0}
 [data-rhythms-amber] .rhythms-section_sub{text-wrap:pretty}
 [data-amber-demo]{display:flex;flex-direction:column;align-items:center;gap:1.25rem}
 /* A piece of desktop: the right end of the menu bar, Amber's icon in it, and the panel hanging under that icon */
-.rhythms-amber_desk{position:relative;width:27rem;max-width:100%;padding:0 0 1.5rem;border-radius:12px;overflow:hidden;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 40%/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
+.rhythms-amber_desk{position:relative;max-width:100%;padding:0 0 1.5rem;border-radius:12px;overflow:hidden;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 40%/cover no-repeat;box-shadow:0 0 0 1px rgba(61,58,53,.14),0 40px 80px -30px rgba(61,58,53,.42)}
 html.dfs-night .rhythms-amber_desk{background-color:#141e34;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
-.rhythms-amber_menubar{display:flex;align-items:center;justify-content:flex-end;height:38px;padding:0 14px 0 0;background:rgba(28,25,22,.46);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:#f7f4ee;font:500 15px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
-html.dfs-night .rhythms-amber_menubar{background:rgba(6,10,22,.55);color:#ecebe8}
+.rhythms-amber_menubar{display:flex;align-items:center;justify-content:flex-end;height:38px;padding:0 14px 0 0;background:rgba(32,30,28,.8);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:#f7f4ee;font:500 15px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+html.dfs-night .rhythms-amber_menubar{background:rgba(5,8,18,.78);color:#ecebe8}
 .rhythms-amber_item{display:flex;align-items:center;justify-content:center;width:34px;height:26px;flex:none;border-radius:5px}
 .rhythms-amber_item svg{width:18px;height:18px}
 .rhythms-amber_item.is-amber{background:rgba(255,255,255,.2)}
@@ -1218,9 +1221,9 @@ html.dfs-night .rhythms-ap_ruler i{background:var(--cn)}
   /* Stacked: the words scroll away, the desktop stays put while the evening runs */
   [data-rhythms-amber]>div{position:static;height:100%;display:block}
   [data-rhythms-amber]>div>.padding-global{height:100%}
-  [data-rhythms-amber]>div>.padding-global>div{display:block;height:100%;max-width:none}
+  [data-rhythms-amber]>div>.padding-global>div{display:block;height:100%;max-width:none;padding:0}
   [data-rhythms-amber] .rhythms-section_head{align-items:center;text-align:center;max-width:38rem;margin:0 auto;padding:4.5rem 0 2.5rem}
-  [data-amber-demo]{position:sticky;top:max(4.75rem,calc((100svh - 30rem)/2))}
+  [data-amber-demo]{position:sticky;top:max(4.75rem,calc((100svh - 30rem)/2));max-width:36rem;margin:0 auto}
 }
 @media (max-width:479px){.rhythms-amber_desk{padding-bottom:.75rem}.rhythms-ap{max-width:calc(100% - 12px);margin-right:6px;margin-left:6px}.rhythms-ap_title{font-size:30px}}
 @media (prefers-reduced-motion:reduce){.rhythms-ap_fold,.rhythms-ap_pin,.rhythms-ap_toggle i{transition:none}}
@@ -1232,16 +1235,16 @@ html.dfs-night .rhythms-ap_ruler i{background:var(--cn)}
 html.dfs-night .rhythms-tidy_card{background:#101a2f;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
 .rhythms-tidy_desk{height:9.5rem;background:#f1ede3 url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ac7e64e4bdd7583341f6ea4_rhythms-calm-mountains.webp) center 62%/cover no-repeat}
 html.dfs-night .rhythms-tidy_desk{background-color:#141e34;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6b0df7af1509922ecb0c4c31_rhythms-calm-mountains-night.webp)}
-.rhythms-tidy_bar{display:flex;align-items:center;justify-content:flex-end;height:42px;padding:0 16px 0 0;background:rgba(28,25,22,.46);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:#f7f4ee;font:500 15px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
-html.dfs-night .rhythms-tidy_bar{background:rgba(6,10,22,.55);color:#ecebe8}
+.rhythms-tidy_bar{display:flex;align-items:center;justify-content:flex-end;height:42px;padding:0 16px 0 0;background:rgba(32,30,28,.8);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);color:#f7f4ee;font:500 15px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+html.dfs-night .rhythms-tidy_bar{background:rgba(5,8,18,.78);color:#ecebe8}
 .rhythms-tidy_items{display:flex;align-items:center;justify-content:flex-end;min-width:0;overflow:hidden}
-.rhythms-tidy_item{display:flex;align-items:center;justify-content:center;width:38px;height:42px;flex:none;overflow:hidden;transition:width .5s cubic-bezier(.65,.05,.36,1),opacity .35s}
+.rhythms-tidy_item{display:flex;align-items:center;justify-content:center;width:38px;height:42px;flex:none;overflow:hidden;transition:width .6s cubic-bezier(.625,.05,0,1),opacity .4s ease,transform .6s cubic-bezier(.625,.05,0,1)}
 .rhythms-tidy_item svg{width:19px;height:19px;flex:none}
 .rhythms-tidy_item.is-star svg{width:17px;height:17px}
 .rhythms-tidy_item.is-dots{cursor:pointer}
 .rhythms-tidy_item.is-dots svg{width:15px;height:4px}
 .rhythms-tidy_item.is-dots.is-open{opacity:.5}
-.rhythms-tidy_item.is-gone{width:0;opacity:0}
+.rhythms-tidy_item.is-gone{width:0;opacity:0;transform:scale(.6)}
 .rhythms-tidy_clock{margin-left:10px;flex:none;font-variant-numeric:tabular-nums}
 .rhythms-tidy_panel{position:relative;padding:1.25rem 1.25rem 1.5rem}
 .rhythms-tidy_head{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;font:400 1.75rem/1 var(--_typography---font-styles--heading)}
@@ -1367,3 +1370,8 @@ html.dfs-night .rhythms-tip{--rk-warning-soft:rgba(217,172,102,.14);--rk-warning
 .rhythms-rk .rhythms-es_ruler:focus,.rhythms-rk .rhythms-es_ruler:focus-visible{outline:none!important;box-shadow:none!important}
 /* Statement (Rim, 4 Dec): one line under the heading, centred */
 .rhythms-statement_component>.rhythms-statement_text{max-width:36rem;margin-top:3rem;text-align:center}
+/* Rhythms page: the section intros read as text, not as labels (Rim, 4 Dec) */
+.rhythms-section_sub{text-transform:none;font-size:1rem;line-height:1.7;letter-spacing:0}
+/* A try (Rim, 4 Dec): the Amber section's text in IBM Plex Sans 400, the body font from the body text lab */
+[data-rhythms-amber] .rhythms-section_sub{font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;font-size:1.0625rem;line-height:1.65;max-width:28rem}
+[data-rhythms-amber] .rhythms-section_sub+.rhythms-section_sub{margin-top:1rem}

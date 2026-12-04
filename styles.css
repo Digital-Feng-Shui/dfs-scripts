@@ -1409,7 +1409,7 @@ html.dfs-night [data-rhythms-pricing]{--pr-tray:#111b31;--pr-card:#1a2640;--pr-i
 .rhythms-pr_list{margin-top:26px;padding-top:24px;border-top:1px dashed var(--pr-line)}
 .rhythms-pr_list h4{margin:0 0 16px;font:400 11px/1.4 var(--_typography---font-styles--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--pr-soft)}
 .rhythms-pr_list ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.rhythms-pr_list li{display:flex;align-items:center;gap:12px;margin:0;font-size:13px;line-height:1.35}
+.rhythms-pr_list li{display:flex;align-items:center;gap:12px;margin:0;padding:0;font-size:13px;line-height:1.35}
 .rhythms-pr_ic{flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:var(--pr-card);color:var(--pr-soft)}
 .rhythms-pr_plan.is-lifted .rhythms-pr_ic{background:var(--pr-tray)}
 .rhythms-pr_plan.is-paid .rhythms-pr_ic{background:var(--pr-hl);color:var(--pr-blue)}

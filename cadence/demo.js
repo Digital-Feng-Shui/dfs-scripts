@@ -33,6 +33,10 @@
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HERE = new URL('.', import.meta.url).href;
+// CSS in "u" units (1u = one point of the app's panel): u() turns 12u into calc(var(--u)*12)
+const u = css => css.replace(/(-?\d*\.?\d+)u\b/g, 'calc(var(--u)*$1)');
+// Each part of the page may bring its own CSS: EXTRA_CSS.push(u(`...`)) next to its own code; injectCSS adds them after the main sheet.
+const EXTRA_CSS = [];
 
 /* ---------- sample data ---------- */
 
@@ -315,7 +319,7 @@ function buckets(r) {
   }
   for (let d = r.start; d < r.end; d = addDays(d, 1)) {
     const parts = dayParts(d), i = out.length;
-    const label = r.kind === 'week' ? `${DAYS[d.getDay()]}<br>${d.getDate()}` : (d.getDay() === 1 || i === 0 ? String(d.getDate()) : '');
+    const label = r.kind === 'week' ? `${DAYS[d.getDay()]}<br>${d.getDate()}` : (d.getDay() === 1 || (i === 0 && (8 - d.getDay()) % 7 > 2) ? String(d.getDate()) : '');
     out.push({ parts, days: sum(parts) ? 1 : 0, label, name: +d === +TODAY0 ? 'Today' : +d === +addDays(TODAY0, -1) ? 'Yesterday' : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`, now: +d === +TODAY0 });
   }
   return out;
@@ -506,6 +510,45 @@ function watch(root, seen, opts = { threshold: 0.2 }) {
 }
 const growIn = el => { el.classList.remove('is-grown'); if (reduce) { el.classList.add('is-grown'); return; } requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-grown'))); };
 
+/* ---------- the page's sections: come in once when they are on screen ([data-cad-reveal]) ----------
+   Webflow markup only needs the attribute (round 6, shared by every section; rules in brief/design-language.md):
+     data-cad-reveal             the element fades up 10px, once, when its top is 12% up the screen
+     data-cad-reveal="children"  its direct children do that one after another, 80ms apart (at most 8 steps)
+     data-cad-reveal-delay="0.2" seconds to wait first (to follow the heading's own line reveal)
+   Each element also gets a "cad:in" event the moment it is in view (with reduced motion too), so a section's own
+   script can start a one-time scene there: el.addEventListener('cad:in', play, { once: true }).
+   Nothing is hidden without this script, with reduced motion or without IntersectionObserver: the page is then
+   simply all there. After its 0.7s the reveal lets go of the element (is-cad-done), so the element's own
+   transform and transition are its own again: put the attribute on a wrapper, not on something you move yourself.
+   Not for the hero (it would flash) or inside the FAQ's accordion (closed items are never "in view"). */
+EXTRA_CSS.push(`html.cad-reveal [data-cad-reveal]:not([data-cad-reveal="children"]):not(.is-cad-in),html.cad-reveal [data-cad-reveal="children"]:not(.is-cad-in)>*{opacity:0;transform:translateY(10px)}
+html.cad-reveal [data-cad-reveal]:not([data-cad-reveal="children"]).is-cad-in:not(.is-cad-done),html.cad-reveal [data-cad-reveal="children"].is-cad-in:not(.is-cad-done)>*{transition:opacity .7s cubic-bezier(.16,1,.3,1) var(--cad-in-delay,0s),transform .7s cubic-bezier(.16,1,.3,1) var(--cad-in-delay,0s)}`);
+function initReveal() {
+  const els = [...document.querySelectorAll('[data-cad-reveal]')];
+  if (!els.length || !('IntersectionObserver' in window)) return;
+  const tell = el => el.dispatchEvent(new CustomEvent('cad:in'));
+  if (reduce) {   // nothing hidden; the event still says when it is in view
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); tell(e.target); } }), { threshold: 0, rootMargin: '0px 0px -12% 0px' });
+    els.forEach(el => io.observe(el));
+    return;
+  }
+  document.documentElement.classList.add('cad-reveal');
+  const show = el => {
+    if (el.classList.contains('is-cad-in')) return;
+    const wait = parseFloat(el.dataset.cadRevealDelay) || 0;
+    let last = wait;
+    if (el.dataset.cadReveal === 'children') [...el.children].forEach((c, i) => { last = wait + Math.min(i, 8) * 0.08; c.style.setProperty('--cad-in-delay', last + 's'); });
+    else el.style.setProperty('--cad-in-delay', wait + 's');
+    el.classList.add('is-cad-in');
+    tell(el);
+    setTimeout(() => el.classList.add('is-cad-done'), (last + 0.75) * 1000);
+  };
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); show(e.target); } }), { threshold: 0, rootMargin: '0px 0px -12% 0px' });   // its top 12% up the screen (a ratio would never come for something taller than the screen)
+  els.forEach(el => io.observe(el));
+  addEventListener('beforeprint', () => els.forEach(show));
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initReveal); else initReveal();
+
 /* ---------- the showcase: Insights as a board (the payoff section) ---------- */
 
 // The All projects page as a table (ProjectsManager): every project with its all-time hours, when it was last
@@ -520,20 +563,57 @@ const lastSeen = back => back == null ? '–' : back === 0 ? 'today' : back === 
 function tableHTML(rows, sort) {
   const sorted = [...rows].sort(sort === 'name' ? (a, b) => a.p.name.localeCompare(b.p.name) : sort === 'last' ? (a, b) => (a.last ?? 1e9) - (b.last ?? 1e9) : (a, b) => b.min - a.min);
   const head = (k, label, cls) => `<button type="button" class="${cls}${sort === k ? ' is-on' : ''}" data-sort="${k}">${label}${sort === k ? (k === 'name' ? ICON.sortUp : ICON.sortDown) : ''}</button>`;
-  return `<div class="cd-card cd-table"><div class="cd-tr is-head">${head('name', 'Project', 'cd-td-n')}${head('total', 'All time', 'cd-td-t')}${head('last', 'Last', 'cd-td-l')}<span class="cd-td-s">Active</span></div>${sorted.map(x => `<div class="cd-tr p-${x.p.key}${x.on ? '' : ' is-off'}"><span class="cd-td-n">${dia(12)}<span>${x.p.name}</span></span><span class="cd-td-t">${x.min ? hm(x.min) : '–'}</span><span class="cd-td-l">${lastSeen(x.last)}</span><span class="cd-td-s"><button type="button" class="cd-toggle" data-switch-of="${x.p.key}" aria-pressed="${x.on}" aria-label="${x.p.name}: active"><i></i></button></span></div>`).join('')}</div><div class="cd-table-foot">${rows.length} projects · ${hm(rows.reduce((a, x) => a + x.min, 0))} all time</div>`;
+  return `<div class="cd-card cd-table"><div class="cd-tr is-head">${head('name', 'Project', 'cd-td-n')}${head('total', 'All time', 'cd-td-t')}${head('last', 'Last', 'cd-td-l')}<span class="cd-td-s">Active</span></div>${sorted.map(x => `<div class="cd-tr p-${x.p.key}${x.on ? '' : ' is-off'}"><span class="cd-td-n">${dia(12)}<span>${x.p.name}</span></span><span class="cd-td-t">${x.min ? hm(x.min) : '–'}</span><span class="cd-td-l">${lastSeen(x.last)}</span><span class="cd-td-s"><button type="button" class="cd-toggle" data-switch-of="${x.p.key}" aria-pressed="${x.on}" aria-label="${x.p.name} active"><i></i></button></span></div>`).join('')}<div class="cd-table-foot">${rows.length} projects · ${hm(rows.reduce((a, x) => a + x.min, 0))} all time</div></div>`;
+}
+
+// Round 6: the board's own helpers. The day a range shows lit before anyone points: its busiest (-1 when it holds nothing)
+const busiest = list => list.reduce((b, x, i) => x.total > (b < 0 ? 0 : list[b].total) ? i : b, -1);
+// The busiest two hours in the heat card, found as the app's Rhythm check finds them (InsightsSummary.advice, "peak"):
+// the busiest hour and its busier neighbour. Tuesdays 9:00 to 11:00 in the sample, as the advice says
+const PEAK = (() => {
+  let d = 0, h = 0;
+  HEAT.forEach((row, i) => row.forEach((v, j) => { if (v > HEAT[d][h]) { d = i; h = j; } }));
+  const n = h < HEAT[d].length - 1 && (h === 0 || HEAT[d][h + 1] >= HEAT[d][h - 1]) ? h + 1 : h - 1;
+  return { d, a: Math.min(h, n), b: Math.max(h, n) };
+})();
+// The line under the heat card names those same two hours (the card's own hover line for them), so the card and the
+// advice beside it give one answer before anyone points
+const peakCap = () => `${WEEKDAYS[PEAK.d]} ${HEAT_FROM + PEAK.a}:00 to ${HEAT_FROM + PEAK.b + 1}:00 · ${hm(HEAT[PEAK.d][PEAK.a] + HEAT[PEAK.d][PEAK.b])} on average`;
+// The advice names those hours: the pointer on it lights them in the heat card, with the card's own hover. Only with a
+// mouse: on a touch screen the card can be off screen, and nothing would take the lit hours back
+function bindPeak(root) {
+  const heat = root.querySelector('[data-heat-card]'), advice = root.querySelector('.cd-fig.is-rhythm .cd-advice');
+  if (!heat || !advice || !matchMedia('(hover: hover)').matches) return;
+  const cap = heat.querySelector('[data-heat-cap]'), rest = cap.textContent, { d, a, b } = PEAK;
+  const set = on => {
+    heat.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));   // clears the card's own hover state first, so a tap on a cell after this still lands
+    heat.querySelectorAll('.is-hov').forEach(el => el.classList.remove('is-hov'));
+    heat.classList.toggle('is-hov', on);
+    if (!on) { cap.textContent = rest; return; }
+    [a, b].forEach(h => heat.querySelectorAll(`[data-heat="${d},${h}"],[data-glow="${d},${h}"]`).forEach(el => el.classList.add('is-hov')));
+    heat.querySelectorAll('.cd-heat-l:not(.is-glow) .cd-heat-row')[d].classList.add('is-hov');
+    cap.textContent = peakCap();
+  };
+  advice.addEventListener('pointerenter', () => set(true));
+  advice.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(false); });
 }
 
 function buildShow(host) {
-  const fig = (cls, title, line, body) => `<figure class="cd-fig ${cls}"><figcaption><b>${title}</b><span>${line}</span></figcaption>${body}</figure>`;
+  const fig = (cls, line, body) => `<figure class="cd-fig ${cls}"><figcaption><span class="cd-fig-line">${line}</span></figcaption>${body}</figure>`;
   host.innerHTML = `<div class="cd-stage"><div class="cd cd-show${reduce ? ' is-still' : ''}" role="group" aria-label="Cadence's Insights, shown working">
   <div class="cd-board">
-    ${fig('is-chart', 'Hover a Day', 'It splits into your projects.', `<div class="cd-show-bar"><button type="button" class="cd-sq" data-step="-1" aria-label="Earlier">${ICON.left}</button><span class="cd-range-t" data-range></span><button type="button" class="cd-sq" data-step="1" aria-label="Later">${ICON.right}</button><button type="button" class="cd-link" data-act="today" hidden>Today</button><i class="cd-grow"></i><div class="cd-seg" data-seg><i class="cd-seg-pill"></i>${['Week', 'Month', 'Year'].map(t => `<button type="button" data-tab="${t.toLowerCase()}">${t}</button>`).join('')}</div></div>
+    <figure class="cd-fig is-chart"><div class="cd-show-bar"><button type="button" class="cd-sq" data-step="-1" aria-label="Earlier">${ICON.left}</button><span class="cd-range-t" data-range></span><button type="button" class="cd-sq" data-step="1" aria-label="Later">${ICON.right}</button><button type="button" class="cd-link" data-act="today" hidden>Today</button><i class="cd-grow"></i><div class="cd-seg" data-seg><i class="cd-seg-pill"></i>${['Week', 'Month', 'Year'].map(t => `<button type="button" data-tab="${t.toLowerCase()}">${t}</button>`).join('')}</div></div>
       <div class="cd-tiles"><div class="cd-card cd-tile"><small data-logged-l>Logged</small><span data-logged></span></div><div class="cd-card cd-tile"><small>Daily average</small><span data-average></span></div></div>
-      <div class="cd-card cd-chart"><div class="cd-cap" data-unit></div><div class="cd-plotrow"><div class="cd-axis" data-axis></div><div class="cd-plot" data-plot></div></div><div class="cd-xl" data-xl></div><div class="cd-detail" data-detail></div></div>`)}
-    ${fig('is-heat', 'When You Work', 'Each hour of your week. The busiest is the brightest.', heatHTML())}
-    ${fig('is-projects', 'Bars or a Donut', 'Untick a project and it leaves the chart and the totals.', `<div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><button type="button" data-chart="donut" aria-label="As a donut">${ICON.donut}</button><button type="button" data-chart="bars" aria-label="As bars">${ICON.bars}</button></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div><div class="cd-pdonut" data-pdonut hidden></div><div class="cd-prows" data-prows></div></div>`)}
-    ${fig('is-table', 'Every Project', 'All-time hours, when you last touched it, on or off.', `<div data-table></div>`)}
-    ${fig('is-rhythm', 'The Rhythm Check', 'After 5 tracked days it reads your hours and to-dos, and gives at most 5 pieces of advice.', `<div class="cd-card cd-rhythm">${adviceHTML([ADVICE.one("Send this month's invoices", 'urgent'), ADVICE.doing(5), ADVICE.lanes(Math.round(recent().switches)), ADVICE.peak])}</div>`)}
+      <div class="cd-card cd-chart"><div class="cd-cap" data-unit></div><div class="cd-plotrow"><div class="cd-axis" data-axis></div><div class="cd-plot" data-plot></div></div><div class="cd-xl" data-xl></div><div class="cd-detail" data-detail></div></div>
+      <figcaption><span class="cad_base-label" data-ink><span class="cad_base-dia"></span><span>${matchMedia('(hover: none)').matches ? 'Tap' : 'Hover'} any day</span></span></figcaption></figure>
+    <div class="cd-band">
+    ${fig('is-projects', 'Untick a project and it leaves the totals.', `<div class="cd-card cd-projects"><div class="cd-cap cd-phead"><span>Projects</span><span class="cd-pswitch"><button type="button" data-chart="donut" aria-label="As a donut">${ICON.donut}</button><button type="button" data-chart="bars" aria-label="As bars">${ICON.bars}</button></span><i class="cd-grow"></i><span data-ptotal></span></div><div class="cd-pbars" data-pbars></div><div class="cd-pdonut" data-pdonut hidden></div><div class="cd-prows" data-prows></div></div>`)}
+    ${fig('is-table', 'Off parks it: out of your project list until you switch it back.', `<div data-table></div>`)}
+    </div>
+    <div class="cd-band is-heatband">
+    ${fig('is-heat', 'Each hour of your week. The busier, the brighter.', heatHTML())}
+    ${fig('is-rhythm', 'After 5 tracked days the Rhythm check reads your hours and <i>to-dos</i> and gives up to 5 pieces of advice. Here is one.', `<div class="cd-card cd-rhythm">${adviceHTML([ADVICE.peak]).replace(/<a class="cd-ghost is-calm" href="[^"]*">([\s\S]*?)<\/a>/, '<span class="cd-ghost is-calm">$1</span>')}</div>`)}
+    </div>
   </div>
 </div></div>`;
   const root = host.querySelector('.cd'), q = s => root.querySelector(s), plot = q('[data-plot]'), detail = q('[data-detail]');
@@ -541,16 +621,16 @@ function buildShow(host) {
   const TABS = ['week', 'month', 'year'];
   function redraw(regrow) {
     keepFocus(root, () => { st.shown = drawRange(root, st.range, {}, st.hidden, st.chart); });
-    st.hovered = -1; paintHover(plot, detail, st.shown, -1);   // the columns are new: nothing is lit, so nothing stays dimmed
+    st.hovered = regrow === true || st.hovered < 0 ? busiest(st.shown) : st.hovered; paintHover(plot, detail, st.shown, st.hovered);   // a new range lights its busiest day; a tick or the donut keeps the day you were on
     q('[data-seg]').style.setProperty('--at', TABS.indexOf(st.tab));
     q('[data-seg]').querySelectorAll('button').forEach(b => { const on = b.dataset.tab === st.tab; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
     if (regrow) root.querySelectorAll(regrow === 'chart' ? '.cd-fig.is-projects.is-grown' : '.cd-fig.is-chart.is-grown,.cd-fig.is-projects.is-grown').forEach(f => growIn(f));   // only what changed, and only once it has been seen
   }
   const table = () => keepFocus(root, () => { q('[data-table]').innerHTML = tableHTML(st.rows, st.sort); });
   const hover = i => { if (i !== st.hovered) { st.hovered = i; paintHover(plot, detail, st.shown, i); } };
-  plot.addEventListener('pointermove', e => { const c = e.target.closest('.cd-col'); hover(c ? +c.dataset.i : -1); });
+  plot.addEventListener('pointermove', e => { const c = e.target.closest('.cd-col'); if (c) hover(+c.dataset.i); });
+  plot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hover(busiest(st.shown)); });   // the pointer leaves: back to the busiest day, the resting frame
   plot.addEventListener('pointerdown', e => { const c = e.target.closest('.cd-col'); if (c) hover(+c.dataset.i); });
-  plot.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hover(-1); });
   root.addEventListener('click', e => {
     const t = e.target.closest('[data-tab],[data-step],[data-act],[data-chart],[data-tick],[data-sort],[data-switch-of]');
     if (!t || t.disabled) return;
@@ -570,7 +650,8 @@ function buildShow(host) {
     else if (d.switchOf) { const row = st.rows.find(x => x.p.key === d.switchOf); row.on = !row.on; t.setAttribute('aria-pressed', row.on); t.closest('.cd-tr').classList.toggle('is-off', !row.on); }   // in place, so the switch can slide
     if (e.detail && root.contains(document.activeElement)) document.activeElement.blur();
   });
-  bindProjects(root); bindHeat(root);
+  q('[data-heat-cap]').textContent = peakCap();   // before bindHeat, which keeps it as the resting line
+  bindProjects(root); bindHeat(root); bindPeak(root);
   redraw(false); table();
   // each figure grows in when it is on screen itself (the board is taller than the screen, and never pauses: nothing in it loops)
   root.querySelectorAll('.cd-fig').forEach(f => { if (reduce) { f.classList.add('is-grown'); return; } const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); growIn(f); } }, { threshold: 0.4 }); io.observe(f); });
@@ -591,6 +672,222 @@ const VIGNETTE = {
   // the problem, part two: the to-do is the task. Return on it, and the clock is on it
   merge: () => `<div class="cd-scene is-merge"><div class="cd-card"><div class="cd-todo"><span class="cd-lead">${stageIcon('next')}</span><span class="cd-todo-t">Plan the beta</span><span class="cd-scene-key">${key('enter')}</span></div></div><div class="cd-merge-arrow" aria-hidden="true">${ICON.arrowDown}</div><div class="cd-merge-clock"><div class="cd-clock"><span>0:00:00</span><span>0:00:01</span></div><div class="cd-field p-dfs"><span class="cd-proj">${dia(12)}<span class="cd-proj-name">${P.dfs.name}</span></span><i class="cd-vr"></i><span class="cd-task"><span class="cd-task-chip">${stageIcon('doing')}<span>Plan the beta</span></span><span class="cd-task-none">task</span></span></div></div></div>`,
 };
+
+/* ---------- the problem section (round 6): two scenes on one tray that take turns ----------
+   Markup: a wrapper with data-cad-scenes holds both hosts (data-cadence-show="fn" / "merge") and, under each, the
+   site's keycap that causes its change: [data-cad-press="fn"] and [data-cad-press="return"].
+   Both scenes are the same small Mac screen (900 x 560 points: menu bar, a document from another app), so they read
+   as one screen at two moments. The panel is the app's own, at the top left under the menu bar (PanelWindow.placement),
+   about 64% of the screen's height as in the app. Its panes are drawn at the demo's size, so the screen is smaller
+   than a real one around them (a real timer is about a third of the screen wide): the type stays readable.
+   fn: fn presses, and the timer (with its handle) drops in, 12 points down and fading in as the app does, on the
+   site's curve instead of the app's small bounce. Its clock stands still: the merge clock is the one that moves.
+   merge: the same panel, now with To do open beside the timer (one surface: the panel grows wider, never taller).
+   A to-do is lit in Client work's Doing. Return presses (the keycap under it and the ⏎ in the hint row, as the demo
+   presses its hints), and as the app does (TodoPane.start): the field takes the to-do and its project, the button
+   turns to stop, the clock runs from 0:00:00, the hint says "stop the clock", the menu bar shows the running time.
+   The two take turns: fn first, then merge, one moving thing at a time. Each plays once when it is on screen, then
+   rests on its end frame; once the tray is off screen both are set back, out of sight, and play again next time.
+   The templates draw the end frames, so without this script, the tray or motion (reduced motion) the end frames show. */
+const PS_TODO = TODOS.find(t => t.title === 'Homepage wireframes');   // Client work, Doing (the demo's own data)
+const psStatic = h => h.replace(/<button\b/g, '<span').replace(/<\/button>/g, '</span>');   // a picture: nothing in it takes a click
+const psField = on => on
+  ? `<span class="cd-proj">${dia(12)}<span class="cd-proj-name">${P.cw.name}</span>${ICON.down}</span><i class="cd-vr"></i><span class="cd-task"><span class="cd-task-chip">${stageIcon('doing')}<span>${PS_TODO.title}</span></span></span>`
+  : `<span class="cd-proj">${key('fn')}<span class="cd-proj-name is-soft">project</span>${ICON.down}</span><i class="cd-vr"></i><span class="cd-task is-empty"><span>task</span></span>`;
+// the menu bar item (MenuDot): an outlined diamond while idle; running, the project's diamond and hours:minutes
+const psItem = time => `<span class="cd-ps-item${time ? ` p-${time === '1:02' ? 'dfs' : 'cw'}` : ' is-idle'}" data-ps-item><i></i><span>${time || ''}</span></span>`;
+// the screen: menu bar, a document window from another app, and the panel on top
+const psScreen = (item, panel) => `<div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span>${item}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div><div class="cd-ps-panel">${panel}</div></div>`;
+// the timer pane: head, then today's list (the demo's own rows; a running clock counts into today's total)
+const psTimer = (head, extra) => `<div class="cd-ps-pane cd-timer"><div class="cd-thead">${head}</div><div class="cd-hr"></div><div class="cd-list">${psStatic(listHTML(listDays().slice(0, 2))).replace(/<span data-today-total>[^<]*/, () => `<span>${hm(TODAY.dfs + TODAY.cw + TODAY.adm + extra)}`)}</div></div>`;
+const psHandle = open => `<span class="cd-ps-handle${open ? ' is-open' : ''}">${open ? ICON.left : ICON.right}</span>`;
+Object.assign(VIGNETTE, {
+  // the problem, part one: one key, and Cadence is over whatever you were in
+  fn: () => `<div class="cd-ps is-fn is-open">${psScreen(psItem('1:02'), psTimer(`<div class="cd-row1"><div class="cd-clock">1:02:41</div><span class="cd-sq cd-cog">${ICON.cog}</span></div><div class="cd-hints"><span class="cd-hint">${key('space')}stop</span><span class="cd-hint">${key('tab')}to do</span></div><div class="cd-row3"><div class="cd-field p-dfs"><span class="cd-proj">${dia(12)}<span class="cd-proj-name">${P.dfs.name}</span>${ICON.down}</span><i class="cd-vr"></i><span class="cd-task"><span class="cd-task-chip">${stageIcon('doing')}<span>${TASK}</span></span></span></div><span class="cd-go p-dfs">${ICON.stop}</span></div>`, 62) + psHandle(false))}</div>`,
+  // the problem, part two: the to-do is the task. Return on it, and the clock runs on it
+  merge: () => `<div class="cd-ps is-merge is-on">${psScreen(psItem('0:00'), psTimer(`<div class="cd-row1"><div class="cd-clock" data-ps-clock>0:00:01</div><span class="cd-sq cd-cog">${ICON.cog}</span></div><div class="cd-hints"><span class="cd-hint">${key('enter')}<span data-ps-hint>stop the clock</span></span><span class="cd-hint">${key('space')}done</span><span class="cd-hint">${key('esc')}let go</span></div><div class="cd-row3"><div class="cd-field p-cw" data-ps-field>${psField(true)}</div><span class="cd-go p-cw" data-ps-go>${ICON.stop}</span></div>`, 0)
+    + psHandle(true) + `<div class="cd-ps-pane cd-todos"><div class="cd-head"><span class="cd-title">To do</span><i class="cd-grow"></i><span class="cd-ghost">+ New ${key('c')}</span><span class="cd-sq">${ICON.x}</span></div><div class="cd-chips">${psStatic(chipsHTML('cw'))}</div><div class="cd-secs">${psStatic(todosHTML({ todos: TODOS, project: 'cw', lit: PS_TODO.id, clock: { todo: -1 }, editing: null, adding: false, nextUp: null })).replace('class="cd-todo is-lit"', 'class="cd-todo is-lit is-current" data-ps-row')}</div></div>` + psHandle(false))}</div>`,
+});
+EXTRA_CSS.push(u(`.cd-ps{--u:calc(100cqw/900);position:relative;width:900u;height:560u;margin:0;font-size:12u}
+.cd-ps-screen{position:absolute;inset:0;border-radius:10u;background:color-mix(in srgb,var(--line) 50%,var(--sand));overflow:hidden;overflow:clip}
+html.dfs-night .cd-ps-screen{background:var(--brand-colors--light-bage,#0b1630)}
+.cd-ps-mbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:13u;height:18u;padding:0 14u;background:color-mix(in srgb,var(--card) 62%,transparent)}
+.cd-ps-mbar>i{flex:none;width:28u;height:5u;border-radius:3u;background:color-mix(in srgb,var(--soft) 38%,transparent)}
+.cd-ps-mbar>i:first-child{width:9u;background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.cd-ps-mbar>i:nth-child(2){width:38u;background:color-mix(in srgb,var(--ink) 45%,transparent)}
+.cd-ps-mbar>i:nth-child(4){width:20u}
+.cd-ps-mbar>span:not(.cd-ps-item){flex:1 1 0}
+.cd-ps-item~i{width:10u}
+.cd-ps-mbar>i:last-child{width:44u}
+.cd-ps-item{display:flex;align-items:center;gap:4u;height:14u;font:500 9.5u/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.cd-ps-item i{flex:none;width:6.5u;height:6.5u;border-radius:1.4u;transform:rotate(45deg);background:var(--c)}
+.cd-ps-item.is-idle i{background:none;box-shadow:inset 0 0 0 1.1u var(--ink)}
+.cd-ps-doc{position:absolute;left:300u;right:30u;top:40u;bottom:-14u;border-radius:7u;background:var(--card);box-shadow:0 0 0 1px var(--line),0 18u 34u -24u var(--shade)}
+.cd-ps-doc-bar{display:flex;align-items:center;gap:6u;height:26u;padding:0 12u;border-bottom:1px solid var(--line)}
+.cd-ps-doc-bar i{width:8u;height:8u;border-radius:50%;background:var(--line)}
+.cd-ps-doc-text{display:flex;flex-direction:column;gap:12u;padding:34u 48u 0 168u}
+.cd-ps-doc-text b{display:block;width:62%;height:12u;margin-bottom:10u;border-radius:3u;background:color-mix(in srgb,var(--ink) 30%,transparent)}
+.cd-ps-doc-text i{height:6u;border-radius:3u;background:color-mix(in srgb,var(--soft) 24%,transparent)}
+.cd-ps-doc-text i:nth-child(3n){width:93%}.cd-ps-doc-text i:nth-child(4n){width:97%}.cd-ps-doc-text i:nth-child(6){width:58%;margin-bottom:12u}.cd-ps-doc-text i:nth-child(12){width:46%;margin-bottom:12u}
+.cd-ps-panel{position:absolute;left:8u;top:26u;height:360u;display:flex;border-radius:10u;background:var(--sand);overflow:hidden;overflow:clip;box-shadow:0 0 0 1px var(--line),0 24u 44u -22u var(--shade)}
+.cd-ps.is-fn .cd-ps-panel{opacity:0;transform:translateY(-12u);transition:transform .45s var(--cad-ease-move,cubic-bezier(.625,.05,0,1)),opacity .22s linear}
+.cd-ps.is-fn.is-open .cd-ps-panel{opacity:1;transform:none}
+.cd-ps-pane{flex:none;width:392u;height:100%;overflow:hidden;overflow:clip;visibility:visible}
+.cd-ps .cd-todos,.cd-ps .cd-timer{visibility:visible}
+.cd-ps-handle{flex:none;display:grid;place-items:center;width:32u;height:100%;background:color-mix(in srgb,var(--card) 50%,transparent);border-left:1px solid var(--line);color:var(--soft)}
+.cd-ps-handle.is-open{border-right:1px solid var(--line)}
+.cd-ps .cd-again{display:none}
+.cd-ps .cd-do>span{display:grid;place-items:center;width:22u;height:22u;border-radius:4u;background:color-mix(in srgb,var(--calm) 12%,transparent);color:var(--calm)}
+.cd-ps .cd-do>span.is-play{background:var(--calm);color:#fff}
+.cd-ps .cd-todo:not(.is-lit):not(.is-current) .cd-do{opacity:0}
+.cd-ps .cd-todo{cursor:default}
+.cd-ps .cd-todo.is-current .is-play{display:none}
+.cd-ps .cd-todo.is-current::after{animation:none}
+.cd-ps .cd-field,.cd-ps .cd-go{transition:none}
+.cd-ps.is-quiet *{transition:none!important}`));
+function initProblemScenes() {
+  document.querySelectorAll('[data-cad-scenes]').forEach(tray => {
+    const fn = tray.querySelector('.cd-ps.is-fn'), mg = tray.querySelector('.cd-ps.is-merge');
+    if (!fn || !mg || reduce || !('IntersectionObserver' in window)) return;   // the end frames stay
+    const q = s => mg.querySelector(s), root = mg.closest('.cd'), clock = q('[data-ps-clock]'), row = q('[data-ps-row]');
+    let item = q('[data-ps-item]');
+    const keyOf = name => tray.querySelector(`[data-cad-press="${name}"]`);
+    // a key goes down for 150ms; the change it causes comes when it is back up
+    const press = (keys, then) => { keys.forEach(k => k && (k.classList.contains('cd-key') ? k.classList.add('is-down') : k.setAttribute('data-down', ''))); setTimeout(() => { keys.forEach(k => k && (k.classList.remove('is-down'), k.removeAttribute('data-down'))); then(); }, 150); };
+    let since = 0, ticking = 0, aDone = 0, bDone = false, aT = 0, bT = 0, seeA = false, seeB = false;
+    const tick = () => { clearInterval(ticking); ticking = 0; if (since && seeB && !document.hidden) { const paint = () => { clock.textContent = clockText(Math.floor((Date.now() - since) / 1000)); }; paint(); ticking = setInterval(paint, 1000); } };
+    const merge = on => {
+      mg.classList.toggle('is-on', on); root.classList.toggle('is-idle', !on); row.classList.toggle('is-current', on);
+      q('[data-ps-field]').className = 'cd-field' + (on ? ' p-cw' : ' is-none'); q('[data-ps-field]').innerHTML = psField(on);
+      q('[data-ps-go]').className = 'cd-go' + (on ? ' p-cw' : ' is-calm'); q('[data-ps-go]').innerHTML = on ? ICON.stop : ICON.play;
+      q('[data-ps-hint]').textContent = on ? 'stop the clock' : 'start the clock';
+      item.outerHTML = psItem(on ? '0:00' : ''); item = q('[data-ps-item]');
+      since = on ? Date.now() : 0; clock.textContent = clockText(0); tick();
+    };
+    // back to the first frames, without a transition (only ever out of sight)
+    const reset = () => { clearTimeout(aT); clearTimeout(bT); aT = bT = 0; aDone = 0; bDone = false; [fn, mg].forEach(s => s.classList.add('is-quiet')); fn.classList.remove('is-open'); merge(false); requestAnimationFrame(() => requestAnimationFrame(() => [fn, mg].forEach(s => s.classList.remove('is-quiet')))); };
+    const playA = () => { aT = 0; press([keyOf('fn')], () => { fn.classList.add('is-open'); aDone = Date.now(); next(); }); };
+    const playB = () => { bT = 0; bDone = true; press([keyOf('return'), q('.cd-hint .cd-key')], () => merge(true)); };
+    // fn first; merge once fn has had its moment (or straight away when fn isn't on screen to go first)
+    function next() {
+      if (!seeA && aT) { clearTimeout(aT); aT = 0; }
+      if (!seeB && bT) { clearTimeout(bT); bT = 0; }
+      if (document.hidden) return;
+      if (seeA && !aDone && !aT) aT = setTimeout(playA, 600);   // after the tray has faded in
+      if (seeB && !bDone && !bT && (aDone || !seeA)) bT = setTimeout(playB, aDone ? Math.max(300, aDone + 1000 - Date.now()) : 400);   // close behind fn, so a normal scroll sees both
+    }
+    reset();
+    // a scene plays only once it is mostly on screen AND its key (the visible cause, under it) is too: on a laptop the
+    // keys sit under the fold while the scenes are already in view
+    let inA = false, inB = false, keyA = false, keyB = false;
+    const see = () => { seeA = inA && keyA; seeB = inB && keyB; next(); tick(); };
+    const io = new IntersectionObserver(es => { es.forEach(e => { const on = e.isIntersecting && e.intersectionRatio >= 0.55; if (e.target === fn) inA = on; else inB = on; }); see(); }, { threshold: [0, 0.6] });   // in at 60%, out only once it is gone
+    io.observe(fn); io.observe(mg);
+    const kio = new IntersectionObserver(es => { es.forEach(e => { if (e.target === keyOf('fn')) keyA = e.isIntersecting; else keyB = e.isIntersecting; }); see(); }, { rootMargin: '-64px 0px -10% 0px' });   // not under the page's fixed bar (4rem) either
+    [keyOf('fn'), keyOf('return')].forEach(k => { if (k) kio.observe(k); });
+    if (!keyOf('fn')) keyA = true;
+    if (!keyOf('return')) keyB = true;
+    new IntersectionObserver(([e]) => { if (!e.isIntersecting && (aDone || bDone)) reset(); }).observe(tray);
+    document.addEventListener('visibilitychange', () => { next(); tick(); });
+  });
+}
+// after start() has drawn the hosts (it runs as this module finishes, or on DOMContentLoaded)
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initProblemScenes)); else setTimeout(initProblemScenes);
+
+/* ---------- How It Works (round 6): one window, Cadence's panel one pane wide ----------
+   [data-cadence-show="how"]: the three panes as the app draws them (the demo's own pane code and sample, so the to-do
+   on the clock in the timer is the one framed in To do), side by side behind one pane-wide window. The section's steps
+   ([data-cad-step="0|1|2"], links) drive it, as on /rhythms: 5.5s a step while its blue line fills, then the tab key
+   under the window ([data-cad-key="tab"]) presses and the next pane slides in from the right (from Insights, tab
+   closes the panes as in the app: the timer comes back from the left). A click on a step slides there, no key.
+   Insights' columns grow in each time it opens, as in the app. Pauses off screen and in a hidden tab; reduced motion:
+   the timer, still, no autoplay, a click switches at once. */
+function howPanes() {
+  const el = document.createElement('div'), q = s => el.querySelector(s);
+  el.innerHTML = timerPane() + todoPane() + insightsPane();
+  [...el.children].forEach((p, i) => p.setAttribute('data-how', i));
+  q('[data-clock]').setAttribute('data-vclock', '');   // buildVignette keeps it ticking
+  q('[data-hints]').innerHTML = [['space', 'stop'], ['tab', 'to do']].map(([k, t]) => `<span class="cd-hint">${key(k)}${t}</span>`).join('');
+  q('[data-field]').classList.add('p-dfs');
+  q('[data-proj]').innerHTML = `${dia(12)}<span class="cd-proj-name">${P.dfs.name}</span>${ICON.down}`;
+  q('[data-task]').innerHTML = `<span class="cd-task-chip">${stageIcon('doing')}<span>${TASK}</span></span>`;
+  q('[data-go]').classList.add('p-dfs');
+  const days = listDays();
+  q('[data-list]').innerHTML = listHTML(days);
+  const total = q('[data-today-total]');
+  if (total) total.textContent = hm(days[0].rows.reduce((a, r) => a + r.min, 0) + 62);   // today counts the running hour, as the clock shows it
+  q('[data-chips]').innerHTML = chipsHTML('dfs');
+  q('[data-secs]').innerHTML = todosHTML({ todos: TODOS, project: 'dfs', clock: { todo: 0 }, lit: null, editing: null, adding: false, nextUp: null });
+  q('[data-seg]').style.setProperty('--at', 2);
+  q('[data-tab="month"]').classList.add('is-on');
+  drawRange(q('[data-ins]'), firstRange('month'), {}, new Set());
+  const body = q('[data-body]'), keep = body.querySelector('.cd-chart');
+  while (keep && keep.nextElementSibling) keep.nextElementSibling.remove();   // under the window's edge (the projects card would show as a sliver): not drawn
+  return el.innerHTML;
+}
+Object.assign(VIGNETTE, {
+  how: () => `<div class="cd-how">${howPanes()}</div>`,
+});
+EXTRA_CSS.push(u(`.cd-how{--u:min(1.1px,calc(100cqw/392));position:relative;width:392u;height:500u;margin:0 auto;font-size:12u;border-radius:12px;background:var(--sand);box-shadow:var(--cad-shadow-window,0 0 0 1px var(--line),0 44u 80u -44u var(--shade));overflow:hidden;overflow:clip}
+.cd-how>.cd-pane{position:absolute;top:0;left:0;width:392u;height:100%;visibility:visible;transform:translateX(calc(var(--p,1)*100%));transition:transform .6s var(--cad-ease-move,cubic-bezier(.625,.05,0,1))}
+.cd-how .cd-bar{transition:transform .7s cubic-bezier(.16,1,.3,1) calc(var(--i)*25ms)}
+/* the window's bottom edge cuts the list mid-row: it fades into the pane, so it reads as a list that scrolls on */
+.cd-how::after{content:"";position:absolute;left:0;right:0;bottom:0;z-index:2;height:28u;background:linear-gradient(color-mix(in srgb,var(--sand) 0%,transparent),var(--sand));pointer-events:none}
+.cd-how .cd-ins:not(.is-grown) .cd-bar{transform:scaleY(0)}
+.cd-how .cd-ins:not(.is-grown) .cd-val{opacity:0;transition:none}
+/* a picture of the panel at rest: what comes with the pointer stays away, also on a touch screen */
+.cd-how .cd-again,.cd-how .cd-todo:not(.is-current) .cd-do{opacity:0}`));
+function initHow() {
+  const host = document.querySelector('[data-cadence-show="how"]'), win = host && host.querySelector('.cd-how');
+  const steps = win ? [...(host.closest('[data-cad]') || document).querySelectorAll('[data-cad-step]')] : [];
+  if (!steps.length) return;
+  const panes = [...win.querySelectorAll('[data-how]')], ins = panes[2], tab = document.querySelector('[data-cad-key="tab"]'), TIME = 5500;
+  let at = -1, seen = false, timer = 0, shownAt = 0, queued = 0;
+  host.querySelector('.cd').inert = true;   // a picture: its buttons stay out of the tab order
+  steps[0].parentElement.setAttribute('data-cad-steps-live', '');   // the page CSS dims the steps not on show only once this runs
+  const fill = s => s.querySelector('.rhythms-step_fill');
+  function run() {   // the step on show fills its line, then tab
+    clearTimeout(timer);
+    steps.forEach(s => { const f = fill(s); if (f) { f.style.transition = 'none'; f.style.transform = 'scaleX(0)'; } });
+    if (!seen || document.hidden || reduce) return;
+    const f = fill(steps[at]);
+    if (f) { void f.offsetWidth; f.style.transition = `transform ${TIME}ms linear`; f.style.transform = 'scaleX(1)'; }
+    timer = setTimeout(() => {
+      if (tab) { tab.setAttribute('data-down', ''); setTimeout(() => tab.removeAttribute('data-down'), 150); }
+      timer = setTimeout(() => show((at + 1) % panes.length), 150);
+    }, TIME);
+  }
+  function show(i) {
+    const from = at;
+    at = i; shownAt = Date.now();
+    panes.forEach((p, k) => {
+      const was = Math.sign(k - from), now = Math.sign(k - i);
+      p.style.transition = from < 0 || (was && now && was !== now) ? 'none' : '';   // the first paint, or a pane going from one side to the other behind the window: no slide
+      p.style.setProperty('--p', now);
+    });
+    if (i === 2 && from !== 2) setTimeout(() => { if (at === 2) growIn(ins); }, from < 0 || reduce ? 0 : 600);   // once it has landed: one motion at a time
+    else if (from === 2 && i !== 2) setTimeout(() => { if (at !== 2) ins.classList.remove('is-grown'); }, 700);   // once it has slid away
+    steps.forEach((s, k) => { if (k === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current'); });
+    run();
+  }
+  function go(k) {   // a click mid-slide waits for the slide to land (a pane still in view never jumps to the other side)
+    clearTimeout(queued);
+    const wait = reduce ? 0 : shownAt + 600 - Date.now();
+    if (wait > 0) queued = setTimeout(() => go(k), wait); else show(k);
+  }
+  function bring() {   // stacked, the steps sit under the window: a tap that picks a pane brings the window into view
+    const nav = document.querySelector('.navbar_component'), top = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;   // the fixed bar covers the screen's top
+    const r = win.getBoundingClientRect(), vis = (Math.min(r.bottom, innerHeight) - Math.max(r.top, top)) / r.height;
+    if (vis >= 0.8) return;
+    const y = scrollY + r.top - top - 12, L = window.lenis;   // its top (the pane's head) just under the bar
+    if (L && typeof L.scrollTo === 'function') L.scrollTo(y, { immediate: reduce }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  steps.forEach((s, k) => s.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(k); bring(); }));   // not on to Webflow's anchor scroll
+  show(0);
+  new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; run(); } }, { threshold: 0.35 }).observe(win);
+  document.addEventListener('visibilitychange', run);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initHow)); else setTimeout(initHow);   // after start() has drawn the window
 function buildVignette(host) {
   const make = VIGNETTE[host.dataset.cadenceShow];
   if (!make) return;
@@ -611,8 +908,9 @@ function buildVignette(host) {
 
 function build(host) {
   host.innerHTML = `<div class="cd-stage"><div class="cd${reduce ? ' is-still' : ''}" data-level="0" role="group" aria-label="Cadence, shown working: the timer, To do and Insights">
-  <div class="cd-strip"><i></i><span class="cd-strip-keys"><span>${key('fn', 'fn')}open</span><span>${key('tab', 'tab')}next pane</span><span>${key('space', 'space')}stop and start</span><span>${key('c', 'new')}new to-do</span></span><span class="cd-strip-touch">Tap the keys, the to-dos and the tabs</span><i></i></div>
-  <button type="button" class="cd-closed" data-act="fn"><span>Closed. On your Mac, ${key('fn')} opens it over anything. Click to open it here.</span></button>
+  <div class="cd-strip"><i></i><span class="cd-strip-keys"><span>${key('fn', 'fn')}open</span><span>${key('tab', 'tab')}next pane</span><span>${key('space', 'space')}stop and start</span><span>${key('c', 'new')}new to-do</span></span><span class="cd-strip-touch">Tap any key or to-do to try it</span><i></i></div>
+  <button type="button" class="cd-closed" data-act="fn"><span>Closed. On your Mac, ${key('fn')} opens it over any app.<br>Here, <span class="cd-closed-click">click</span><span class="cd-closed-tap">tap</span> to open it.</span></button>
+  <div class="cd-switch" data-switch><i class="cd-seg-pill"></i><button type="button" data-level="0">Timer</button><button type="button" data-level="1">To do</button><button type="button" data-level="2">Insights</button></div>
   <div class="cd-pw"><div class="cd-panel"><div class="cd-track">
     ${timerPane()}
     <button type="button" class="cd-handle" data-act="handle-1" aria-label="Open To do">${ICON.right}${ICON.left}</button>
@@ -622,7 +920,6 @@ function build(host) {
       <div class="cd-inw">${insightsPane()}</div>
     </div></div>
   </div><div class="cd-pop" data-pop role="status"></div></div><button type="button" class="cd-nextpane" data-act="tab">${key('tab')}<span data-next-pane></span></button></div>
-  <div class="cd-switch" data-switch><i class="cd-seg-pill"></i><button type="button" data-level="0">Timer</button><button type="button" data-level="1">To do</button><button type="button" data-level="2">Insights</button></div>
 </div></div>`;
 
   const root = host.querySelector('.cd'), stage = host.querySelector('.cd-stage'), q = s => root.querySelector(s);
@@ -654,11 +951,15 @@ function build(host) {
   }
 
   /* the panes */
+  let jumpT = 0;
   function setLevel(n) {
     const was = state.level;
     state.level = n;
     root.dataset.level = n;
     root.style.setProperty('--lvl', n);
+    // one pane at a time, two panes in one move (Insights > Timer, or the switch's Timer > Insights): To do stays
+    // visible while the track slides past it, so the panel never slides through an empty pane
+    if (Math.abs(n - was) === 2 && !wide()) { root.classList.add('is-jump'); clearTimeout(jumpT); jumpT = setTimeout(() => root.classList.remove('is-jump'), 600); }
     q('[data-act="handle-1"]').setAttribute('aria-label', n ? 'Close To do' : 'Open To do');
     q('[data-act="handle-2"]').setAttribute('aria-label', n > 1 ? 'Close Insights' : 'Open Insights');
     root.querySelectorAll('[data-switch] button').forEach(b => { const on = +b.dataset.level === n; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
@@ -963,6 +1264,8 @@ function build(host) {
   }
   function openForm(id) {
     commitForm();
+    if (state.picker) setPicker(false);   // one popover at a time: the card replaces the project list or the task list
+    if (state.tasks) setTasks(false);
     if (state.level < 1) setLevel(1);
     if (state.drop) { state.drop = null; paintDrop(); }
     state.lit = null;
@@ -1163,6 +1466,7 @@ function build(host) {
       if (inDemo) return;   // from one of its own buttons Tab moves the focus, as everywhere
       if (state.picker && !e.shiftKey) { e.preventDefault(); stopAuto(); pick(PROJECTS[state.pickLit].key); return; }   // tab picks the lit project
       name = e.shiftKey ? 'tab-back' : 'tab';
+      if (name === 'tab-back' && !state.level && !state.closed) { e.preventDefault(); stopAuto(); return; }   // nothing to step back to, but the key stays the demo's (else the browser walks the focus back from the page's end)
     }
     else if (k === ' ' || k === 'Enter') {
       if (onButton && !(state.drop && onButton.matches('[data-stage-of],[data-prio-of]'))) return;   // a focused button gets its own click
@@ -1229,6 +1533,13 @@ function build(host) {
     state.visible = e.isIntersecting;
     state.keys = e.intersectionRatio >= 0.5;
     if (!state.keys) setLive(false);
+    // scrolled away while the opening tabs were still to come: they stop, and the panel takes their last pane at once,
+    // so it never slides on its own beside the next section's scene
+    if (e.intersectionRatio < 0.35 && state.played && state.auto.length) {
+      stopAuto();
+      const end = reduce || wide() ? 2 : 0;
+      if (state.level !== end) { root.classList.add('is-still'); setLevel(end); requestAnimationFrame(() => requestAnimationFrame(() => { if (!reduce) root.classList.remove('is-still'); })); }
+    }
     root.classList.toggle('is-off', !state.visible);
     tick(state.visible);
     if (e.intersectionRatio >= 0.35) play();
@@ -1238,7 +1549,6 @@ function build(host) {
 /* ---------- the look ---------- */
 
 // "12u" = 12 points of the app, scaled with the box
-const u = css => css.replace(/(-?\d*\.?\d+)u\b/g, 'calc(var(--u)*$1)');
 
 function injectCSS() {
   const s = document.createElement('style');
@@ -1260,20 +1570,18 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd-grow{flex:1 1 0}
 
 .cd-pw{position:relative;align-self:flex-start;margin-left:calc((100cqw - 1240u)/2)}
-.cd-nextpane{position:absolute;top:calc(100% + 14u);right:0;display:inline-flex!important;align-items:center;gap:8u;font-size:10.5u!important;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)!important;white-space:nowrap;opacity:0;transition:opacity .3s .35s,color .2s}
+.cd-nextpane{position:absolute;top:calc(100% + 16u);right:0;display:inline-flex!important;align-items:center;gap:8px;font-family:var(--_typography---font-styles--mono);font-size:12px!important;line-height:1.5;letter-spacing:.06em;text-transform:uppercase;color:var(--brand-colors--light-gray)!important;white-space:nowrap;opacity:0;transition:opacity .3s .35s,color .2s}
 .cd.is-in .cd-nextpane{opacity:1}
 .cd[data-level="2"] .cd-nextpane,.cd.is-closed .cd-nextpane{opacity:0;pointer-events:none;transition-delay:0s}
-.cd-nextpane .cd-key{min-width:20px;height:19px;margin:0 0 2px;padding:0 6px!important;border-radius:4px;font-size:11px!important;letter-spacing:0;text-transform:none;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
-.cd-nextpane::after{content:"";width:14u;height:1px;background:currentColor;opacity:.5}
-@media (hover:hover){.cd-nextpane:hover{color:var(--ink)!important}}
+@media (hover:hover){.cd-nextpane:hover{color:var(--brand-colors--dark_gray)!important}}
 .cd-panel{position:relative;height:600u;border-radius:10u;background:var(--sand);overflow:hidden;overflow:clip;box-shadow:0 0 0 1px var(--line),0 44u 80u -44u var(--shade);opacity:0;transform:translateY(-16u) scale(.985);transition:opacity .25s,transform .55s cubic-bezier(.34,1.56,.64,1)}
 .cd.is-in .cd-panel{opacity:1;transform:none}
 .cd-track{display:flex;height:100%}
 .cd.is-closed .cd-panel{pointer-events:none}
-.cd-closed{position:absolute;left:calc((100cqw - 1240u)/2 + 212u);top:50%;z-index:0;display:block!important;visibility:hidden;max-width:min(calc(100% - 32px),360u);padding:10px 16px;border-radius:6px;font-size:12px;line-height:1.5;color:var(--soft);white-space:normal;text-align:center;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+.cd-closed{position:absolute;left:50%;top:50%;z-index:0;display:block!important;visibility:hidden;max-width:min(calc(100% - 32px),440px);padding:10px 16px;border-radius:6px;font-family:var(--_typography---font-styles--mono);font-size:12px;line-height:1.9;color:var(--brand-colors--light-gray);white-space:normal;text-align:center;text-wrap:balance;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
 .cd.is-closed .cd-closed{opacity:1;pointer-events:auto;visibility:visible;transition-delay:.25s}
-.cd-closed .cd-key{vertical-align:middle;min-width:20px;height:19px;margin:0 0 2px;padding:0 6px!important;font-size:11px!important;gap:4px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
 .cd-closed .cd-key .cd-i{width:10px;height:10px}
+.cd-closed-tap{display:none}
 .cd-pane{flex:none;width:392u;height:100%;overflow:hidden;overflow:clip;background:var(--sand)}
 .cd-out,.cd-inw{display:flex;justify-content:flex-end;flex:none;overflow:hidden;overflow:clip;width:0;transition:width .5s cubic-bezier(.3,1.18,.45,1)}
 .cd-out-in{display:flex;flex:none}
@@ -1284,14 +1592,16 @@ html.dfs-night .cd{--calm:#1dabfa;--sand:#1e1c1a;--card:#292724;--ink:#fbf7ef;--
 .cd[data-level="1"] .cd-handle:not(.is-second) .cd-i,.cd[data-level="2"] .cd-handle .cd-i{display:none}
 .cd[data-level="1"] .cd-handle:not(.is-second) .cd-i:last-child,.cd[data-level="2"] .cd-handle .cd-i:last-child{display:block}
 .cd-switch{display:none}
-.cd-strip{align-self:stretch;display:flex;align-items:center;gap:20px;margin:0 0 25px;transform:translateY(-50%);font-size:12px;line-height:1.6;color:var(--soft)}
-.cd-strip>i{flex:1 1 0;height:1px;background:color-mix(in srgb,currentColor 26%,transparent)}
+.cd-strip{align-self:stretch;display:flex;align-items:center;gap:20px;margin:0 0 25px;transform:translateY(-50%);font-family:var(--_typography---font-styles--mono);font-size:12px;line-height:1.6;color:var(--brand-colors--light-gray)}
+.cd-strip>i{flex:1 1 0;height:1px;background:var(--brand-colors--dark-bage)}
 .cd-strip-keys{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px}
 .cd-strip-keys>span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
-.cd-strip .cd-key{min-width:20px;height:19px;margin:0 0 2px;padding:0 6px!important;border-radius:4px;font-size:11px!important;gap:4px;box-shadow:inset 0 0 0 1px var(--line),0 2px 0 var(--line)}
-.cd-strip .cd-key .cd-i{width:10px;height:10px}
-.cd-strip .cd-key.is-down{transform:translateY(2px);box-shadow:inset 0 0 0 1px var(--calm),0 0 0 var(--line)}
 .cd-strip-touch{display:none}
+/* the keys around the panel are the page's, not the app's: the same cap as .cad_base-key everywhere else on the page
+   (the site's mono, light sand, a 1px edge and a 2px base; pressed, the base folds in and the edge turns blue) */
+.cd-strip .cd-key,.cd-nextpane .cd-key,.cd-closed .cd-key{vertical-align:middle;gap:4px;min-width:24px;height:22px;margin:0 0 2px;padding:0 7px!important;border-radius:4px;background:var(--brand-colors--light-bage)!important;box-shadow:inset 0 0 0 1px var(--brand-colors--dark-bage),0 2px 0 var(--brand-colors--dark-bage);font-family:var(--_typography---font-styles--mono);font-size:11px!important;letter-spacing:.02em;text-transform:none;color:var(--brand-colors--dark_gray)!important}
+.cd-strip .cd-key .cd-i,.cd-closed .cd-key .cd-i{width:10px;height:10px}
+.cd-strip .cd-key.is-down{transform:translateY(2px);box-shadow:inset 0 0 0 1px var(--brand-colors--blue),0 0 0 var(--brand-colors--dark-bage)}
 
 .cd-card{background:var(--card);border-radius:4u;box-shadow:inset 0 0 0 1px var(--line)}
 .cd-sq{flex:none;display:grid!important;place-items:center;width:30u;height:30u;border-radius:4u;background:var(--card)!important;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft)!important}
@@ -1565,6 +1875,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 @media (hover:none),(pointer:coarse){
   .cd{touch-action:manipulation}
   .cd-strip-keys{display:none}.cd-strip-touch{display:inline}
+  .cd-closed-click{display:none}.cd-closed-tap{display:inline}
   .cd-again{opacity:1;transform:none}.cd-do{opacity:1}.cd-pfoot{display:none}
   .cd-form input,.cd-form input.cd-form-notes{font-size:16px}
   .cd-todo .cd-lead,.cd-do button,.cd-prio-b,.cd-next-h button{position:relative}
@@ -1585,16 +1896,24 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   .cd-pw{align-self:center;margin-left:0}
   .cd-panel{width:392u}
   .cd-nextpane{display:none!important}
-  .cd-closed{left:50%}
   .cd-track{width:max-content;transform:translateX(calc(var(--lvl,0)*-392u));transition:transform .6s cubic-bezier(.33,1,.68,1)}
   .cd-pane{visibility:hidden;transition:visibility 0s .6s}
   .cd[data-level="0"] .cd-timer,.cd[data-level="1"] .cd-todos,.cd[data-level="2"] .cd-ins{visibility:visible;transition-delay:0s}
   .cd-handle{display:none!important}
   .cd .cd-out,.cd .cd-inw{width:auto!important;overflow:visible;transition:none}
-  .cd-switch{display:flex;margin-top:16u}
+  .cd-switch{display:flex;margin-bottom:16u}
   .cd-strip{gap:12px;margin-bottom:14px}
   .cd-switch button{width:92u;height:30u}
-  .cd-switch .cd-seg-pill{width:92u;height:30u;transform:translateX(calc(var(--lvl,0)*94u))}
+  .cd-switch .cd-seg-pill{width:92u;height:30u;transform:translateX(calc(var(--lvl,0)*94u));transition:transform .6s cubic-bezier(.33,1,.68,1),opacity .3s}
+  .cd.is-jump .cd-todos{visibility:visible;transition-delay:0s}
+  /* the switch is page chrome, not the app: the site's own segmented switch (the /rhythms pricing one), in the
+     night-flipping brand colours. While Cadence is closed no pane reads as open; a tap still opens it */
+  .cd-switch{border-radius:6px;background:var(--brand-colors--bage);box-shadow:inset 0 0 0 1px var(--brand-colors--dark-bage)}
+  .cd-switch .cd-seg-pill{border-radius:4px;background:var(--brand-colors--light-bage);box-shadow:0 0 0 1px var(--brand-colors--dark-bage)}
+  .cd-switch button{font-family:var(--_typography---font-styles--mono);font-size:11px!important;letter-spacing:.12em;text-transform:uppercase;color:var(--brand-colors--light-gray)!important}
+  .cd-switch button.is-on{color:var(--brand-colors--dark_gray)!important}
+  .cd.is-closed .cd-switch .cd-seg-pill{opacity:0}
+  .cd.is-closed .cd-switch button.is-on{color:var(--brand-colors--light-gray)!important}
 }
 
 /* the column under the pointer glows in its biggest project's colour; the lines under the chart rise in */
@@ -1647,21 +1966,55 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-heat-cap{font-size:10u;line-height:1.4;white-space:nowrap}
 
 /* the showcase board */
-.cd-show{--u:min(1.12px,calc(100cqw/1000));align-items:stretch}
-.cd-board{display:grid;grid-template-columns:repeat(2,minmax(0,488u));justify-content:center;gap:40u 24u}
-.cd-fig{display:flex;flex-direction:column;gap:12u;min-width:0;margin:0}
-.cd-fig.is-rhythm{grid-column:1/-1}
-.cd-fig figcaption{display:flex;flex-direction:column;gap:4u;margin:0 0 4u;text-align:left}
-.cd-fig figcaption b{font-family:var(--_typography---font-styles--heading,inherit);font-weight:400;font-size:26u;line-height:1.1;letter-spacing:-.01em}
-.cd-fig figcaption span{font-size:11u;line-height:1.5;color:var(--soft)}
+.cd-show{--u:min(1.12px,calc(100cqw/920));align-items:stretch}
+/* the board (round 6): one surface in the app's pane colour (the site's tray colour by day), three bands split by dashed lines */
+.cd-board{display:flex;flex-direction:column;padding:32u 32u 36u;border-radius:18px;background:var(--sand)}
+.cd-board>*+*{margin-top:32u;padding-top:32u;border-top:1px dashed var(--line)}
+/* the two halves of a band share their rows (subgrid): captions on one line, card tops on one line, bottoms on one line */
+.cd-band{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:14u 32u}
+.cd-band>.cd-fig{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+.cd-fig{display:flex;flex-direction:column;gap:14u;min-width:0;margin:0}
+.cd-fig figcaption{display:flex;flex-direction:column;align-items:flex-start;gap:6u;margin:0;text-align:left}
+/* night: the board stays the app's own pane colour (its night sand), as it is by day, so the app's cards sit on their
+   own pane and not as brown boxes on the site's navy (the demo panel and the How window do the same) */
+.cd-fig-line i{font-style:normal;white-space:nowrap}
+.cd-fig-line{font-family:var(--_typography---font-styles--mono,inherit);font-size:13px;line-height:1.55;color:color-mix(in srgb,var(--brand-colors--light-gray,var(--soft)) 80%,var(--brand-colors--dark_gray,var(--ink)));text-wrap:pretty}
+/* the lead: the bar on top, the two numbers on the left with the invitation under them, the chart on the right */
+.cd-fig.is-chart{display:grid;grid-template-columns:192u minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:16u 20u}
+.cd-fig.is-chart .cd-show-bar{grid-column:1/-1}
+.cd-fig.is-chart .cd-tiles{grid-column:1;grid-row:2;flex-direction:column;gap:10u}
+.cd-fig.is-chart .cd-chart{grid-column:2;grid-row:2/4}
+.cd-fig.is-chart figcaption{grid-column:1;grid-row:3;align-self:end;padding-bottom:30u}
+.cd-fig.is-chart .cd-plotrow{height:190u}
+/* both halves end on one line: the table card is as tall as the projects card, its count line on its bottom edge.
+   The advice card is only as tall as its words, tag row right under the text (no empty card beside the heat card) */
+.cd-fig.is-table [data-table]{display:flex;flex-direction:column}
+.cd-fig.is-table .cd-table{flex:1 1 auto}
+.cd-table .cd-table-foot{margin-top:auto;padding:12u 14u;box-shadow:0 -1px 0 var(--line)}
+.cd-fig.is-rhythm .cd-advice>div{padding-top:6u;flex-wrap:wrap;row-gap:6u}   /* on a narrow phone the Rhythms line takes the next line instead of pushing the card past the page */
+.cd-fig.is-rhythm .cd-rhythm{align-self:start}
+.cd-show .cd-heat,.cd-show .cd-heat-legend{min-width:0}
+.cd-show .cd-heat-legend{flex-wrap:nowrap;overflow:hidden}
+/* the Rhythms button, as a picture: its words and arrow only, no fill (the page's buttons are the hero's and the form's) */
+.cd-show .cd-advice .cd-ghost{height:auto;padding:0;background:none;color:var(--soft);white-space:nowrap}
+.cd-show .cd-advice .cd-ghost .cd-i{width:8u;height:8u}
+/* the last band: the heat card takes the narrower half, so the lit day in the lead chart stays the loudest colour */
+.cd-band.is-heatband{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.cd-show .cd-heat-c{height:15u}
+.cd-show .cd-donut{width:128u;height:128u}
+/* the app's smallest type, scaled with the board, never under 9px (phones, small laptops) */
+.cd-show :is(.cd-heat-hours,.cd-heat-hours .cd-heat-a,.cd-heat-legend){font-size:max(8u,9px)}
+.cd-show :is(.cd-heat-h small,.cd-heat-d,.cd-heat-a,.cd-rhythm-h small,.cd-donut-c small,.cd-ritual,.cd-axis span,.cd-val,.cd-x span,.cd-detail>span+span){font-size:max(9u,9px)}
+.cd-show :is(.cd-heat-h,.cd-heat-cap,.cd-table-foot,.cd-tr.is-head,.cd-tr.is-head .cd-td-t,.cd-tr.is-head .cd-td-l,.cd-tile small,.cd-cap,.cd-prow small,.cd-detail,.cd-link,.cd-share){font-size:max(10u,9.5px)}
+.cd-show :is(.cd-advice p,.cd-advice .cd-ghost,.cd-td-t,.cd-td-l){font-size:max(11u,10px)}
+.cd-show .cd-seg button{font-size:max(11u,9.5px)!important}
+.cd-show{font-size:max(12u,9.5px)}
 .cd-show-bar{display:flex;align-items:center;gap:8u}
 .cd-show-bar .cd-range-t{min-width:0;padding:0 6u}
-.cd-show .cd-seg-pill{transform:translateX(calc(var(--at,1)*56u))}
+.cd-show .cd-seg-pill{transform:translateX(calc(var(--at,1)*56u));transition-timing-function:cubic-bezier(.625,.05,0,1)}
+.cd-show .cd-bar,.cd-show .cd-pbar{transition-timing-function:cubic-bezier(.16,1,.3,1)}
 .cd-show .cd-prow{padding:7u 0}
-.cd-fig.is-rhythm .cd-rhythm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28u}
-.cd-fig.is-rhythm .cd-rhythm-h{grid-column:1/-1;margin-bottom:14u}
-.cd-fig.is-rhythm .cd-advice+.cd-advice{padding-top:0;border-top:0;padding-left:28u;border-left:1px solid var(--line)}
-.cd-fig.is-rhythm .cd-advice>div{margin-top:auto;padding-top:8u;flex-wrap:wrap}
+.cd-show .cd-td-t{width:80u}
 .cd-table{display:flex;flex-direction:column}
 .cd-tr{display:flex;align-items:center;gap:10u;height:40u;padding:0 12u 0 14u;transition:background-color .15s}
 .cd-tr+.cd-tr{box-shadow:0 -1px 0 var(--line)}
@@ -1732,16 +2085,26 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
   .cd-tr.is-head button:hover{color:var(--ink)}
   .cd-prow[data-pkey]:hover{background:color-mix(in srgb,var(--c) 8%,transparent);border-radius:4u}
 }
-@container (max-width:899px){
+@container (max-width:859px){
   .cd-show{--u:min(1px,calc(100cqw/392))}
-  .cd-board{grid-template-columns:minmax(0,1fr);gap:36u}
-  .cd-fig.is-rhythm .cd-rhythm{display:flex;gap:14u}
-  .cd-fig.is-rhythm .cd-rhythm-h{margin-bottom:0}
-  .cd-fig.is-rhythm .cd-advice+.cd-advice{padding:14u 0 0;border-left:0;border-top:1px solid var(--line)}
+  .cd-board{padding:20u 16u 24u;border-radius:14px}
+  .cd-board>*+*{margin-top:28u;padding-top:28u}
+  .cd-band,.cd-band.is-heatband{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:32u}
+  .cd-band>.cd-fig{display:flex;grid-row:auto}
+  .cd-fig.is-chart{display:flex;gap:12u}
+  .cd-fig.is-chart figcaption{align-self:stretch;padding:0}
+  .cd-fig.is-chart .cd-chart{order:1}
+  .cd-fig.is-chart .cd-tiles{flex-direction:row}
+  .cd-fig.is-chart .cd-plotrow{height:170u}
+}
+@container (max-width:479px){
   .cd-td-l,.cd-tr.is-head button.cd-td-l{display:none}
   .cd-show-bar .cd-range-t{font-size:11u;padding:0}
   .cd-show .cd-seg button{width:46u}
   .cd-show .cd-seg-pill{width:46u;transform:translateX(calc(var(--at,1)*48u))}
+  .cd-show .cd-detail{height:auto}
+  .cd-show .cd-detail>span+span{flex-wrap:wrap;row-gap:4u}
+  .cd-show .cd-detail em{overflow:visible}
 }
 
 .cd.is-off *,.cd.is-off *::before,.cd.is-off *::after{animation-play-state:paused!important}
@@ -1771,6 +2134,7 @@ button.cd-dock-link:focus-visible{outline:2px solid #1a97d7;outline-offset:-2px;
 .cd-dock-item:hover .cd-dock-tip{opacity:1;transform:translate(0,-140%)}
 @media (prefers-reduced-motion:reduce){.cd-dock-item,.cd-dock-tip{transition:none}}
 `);
+  s.textContent += EXTRA_CSS.join('\n');
   document.head.append(s);
 }
 
@@ -1797,6 +2161,44 @@ function buildDock(host) {
   });
   host.addEventListener('click', e => { if (e.target.closest('[data-dock="cadence"]')) document.dispatchEvent(new CustomEvent('cadence:dock')); });
 }
+
+/* ---------- the reference card in "Smaller on Purpose" (why): keys that press ([data-cad-why]) ----------
+   Page markup only: the card's wrapper carries data-cad-why (and data-cad-reveal), its first row data-cad-why-first.
+   Once the card has faded in AND its first row is in the upper 60% of the screen (not at the bottom edge), the first
+   row's keys press once, in order (fn, fn, 1, space), the way you'd type them: 180ms apart, each down 150ms (base
+   data-down). If the row has left the screen when the press is due, it waits for the row to come back. A row with a
+   "+" (fn + space) is a chord: fn goes down, space 120ms later, both come up together. Pointing at a row presses that
+   row's keys (mouse or trackpad only, after a 120ms rest so a passing pointer presses nothing): the pointer is the
+   cause. One row presses at a time on the whole card. Reduced motion: nothing presses. */
+function initWhyKeys() {
+  if (reduce) return;
+  const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  document.querySelectorAll('[data-cad-why]').forEach(card => {
+    let busy = false;
+    const press = row => {
+      const keys = row ? [...row.querySelectorAll('.cad_base-key')] : [];
+      if (!keys.length || busy) return;
+      busy = true;
+      const down = (k, at, hold) => setTimeout(() => { k.toggleAttribute('data-down', true); setTimeout(() => k.removeAttribute('data-down'), hold); }, at);
+      let end;
+      if (row.querySelector('.cad_why-plus')) { const last = (keys.length - 1) * 120; keys.forEach((k, i) => down(k, i * 120, last - i * 120 + 150)); end = last + 150; }
+      else { keys.forEach((k, i) => down(k, i * 180, 150)); end = (keys.length - 1) * 180 + 150; }
+      setTimeout(() => { busy = false; }, end + 100);
+    };
+    const first = card.querySelector('[data-cad-why-first]');
+    let ready = false, seen = false, done = false, due;
+    const go = () => { if (done || !ready || !seen) return; clearTimeout(due); due = setTimeout(() => { if (done || !seen) return; done = true; io.disconnect(); press(first); }, 200); };
+    const io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; go(); }, { rootMargin: '0px 0px -40% 0px' });
+    if (first) io.observe(first);
+    card.addEventListener('cad:in', () => setTimeout(() => { ready = true; go(); }, 950), { once: true });   // after the 0.15s wait and the 0.7s fade
+    if (hover) card.querySelectorAll('.cad_base-row').forEach(row => {
+      let rest;
+      row.addEventListener('pointerenter', () => { clearTimeout(rest); rest = setTimeout(() => press(row), 120); });
+      row.addEventListener('pointerleave', () => clearTimeout(rest));
+    });
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initWhyKeys); else initWhyKeys();
 
 /* ---------- the page's bar: the burger and its menu ----------
    .cad_nav-end holds button.cad_nav-burger, nav.cad_nav-menu and the blue button (page markup, styled in the page head).

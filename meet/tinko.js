@@ -328,6 +328,16 @@ const px = rows => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hid
 const MOON = px(['...XXXX..', '.XXXX....', '.XXX.....', 'XXX......', 'XXX......', 'XXX......', '.XXX.....', '.XXXX....', '...XXXX..']);
 const SUN = px(['....X....', '.X.....X.', '...XXX...', '..XXXXX..', 'X.XXXXX.X', '..XXXXX..', '...XXX...', '.X.....X.', '....X....']);
 const isNight = () => document.documentElement.classList.contains('dfs-night');
+/* His Stages menu (Lessons.swift, SidePanel.swift): the drawer the app slides out from under his right edge, the stages
+   with the app's own lines. Only on a page that asks for it: data-tinko-stages on the [data-tinko-stage] element (the
+   V2 sales page; Rim, 7 Dec: "the side panel with the Stages is nice to have"). Its value may list, per stage and
+   comma-separated, what a click on that stage goes to ("#mod-clear, #mod-clear, #mod-setup"): a folder tab opens first. */
+const STAGES = [
+  { name: 'Mac cleanup', what: 'Dock, desktop, Documents, Downloads, apps, Finder, notifications' },
+  { name: 'Inbox deep clean', what: 'Old mail, newsletters, unread' },
+  { name: 'Instant setup', what: 'Zen and Raycast in one go, the DFS mods in Zen' },
+];
+const ARROW = '<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 4h7v1H1zM5 2h1v1H5zM6 3h1v1H6zM6 5h1v1H6zM5 6h1v1H5z"/></svg>';
 const roll = t => `<span class="tkh-roll">${[...t.toUpperCase()].map(c => `<b>${c === ' ' ? '&nbsp;' : c}</b>`).join('')}</span>`;
 
 function initStage(host) {
@@ -339,7 +349,11 @@ function initStage(host) {
     <div class="tkh-cell"><b>Appearance</b><div class="tkh-chips" role="group" aria-label="Appearance">
       <button type="button" data-look="day"><span>${SUN}</span>Light</button><button type="button" data-look="night"><span>${MOON}</span>Dark</button><button type="button" data-look="system">System</button></div></div>
     <div class="tkh-dfoot">Light, dark, or as your Mac has it</div>
-  </div>
+  </div>${host.hasAttribute('data-tinko-stages') ? `
+  <div class="tkh-drawer tkh-stages" aria-hidden="true">
+    <div class="tkh-dbar tkh-sbar"><span>Stages</span><span class="tkh-snote">0 of ${STAGES.length} done</span><button type="button" class="tkh-dclose" aria-label="Close">${CROSS}</button></div>
+    ${STAGES.map((st, i) => `<button type="button" class="tkh-scell" data-stage="${i}"><span class="tkh-snum">0${i + 1}</span><span class="tkh-sbody"><b>${st.name}</b><span class="tkh-swhat">${st.what}</span><span class="tkh-sgo">Go${ARROW}</span></span></button>`).join('')}
+  </div>` : ''}
   <div class="tkh-win is-home">
     <div class="tkh-grain" aria-hidden="true"></div>
     <div class="tkh-lights" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -471,18 +485,21 @@ function initStage(host) {
   const inView = () => { const r = win.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 
   // "Take a look": the press, a cheer, and on to what he does
-  let looking = false;
+  let looking = false, stages = null;
+  const glideTo = y => { if (window.lenis?.scrollTo) window.lenis.scrollTo(y, { duration: 1.6 }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); };
+  const onwards = () => {
+    const hero = host.closest('[data-tinko-hero]');
+    let next = hero?.nextElementSibling; while (next && !next.id) next = next.nextElementSibling;   // the next section (dividers have no id)
+    glideTo(next ? next.getBoundingClientRect().top + scrollY : (hero ? hero.getBoundingClientRect().bottom + scrollY : innerHeight));
+  };
   async function look() {
     if (looking || tinko.mood === 'asleep') return;
     looking = true;
     btn.classList.add('is-press'); setTimeout(() => btn.classList.remove('is-press'), 160);
     const hop = tinko.cheer(1);
-    setTimeout(() => {
-      const hero = host.closest('[data-tinko-hero]');
-      let next = hero?.nextElementSibling; while (next && !next.id) next = next.nextElementSibling;   // the next section (dividers have no id)
-      const y = next ? next.getBoundingClientRect().top + scrollY : (hero ? hero.getBoundingClientRect().bottom + scrollY : innerHeight);
-      if (window.lenis?.scrollTo) window.lenis.scrollTo(y, { duration: 1.6 }); else scrollTo({ top: y, behavior: 'smooth' });
-    }, reduce ? 0 : 520);
+    // with a Stages drawer: the first press looks inside (the stages come out beside him); with them out, on we go
+    if (stages && !stages.out()) setTimeout(() => stages.put(true), reduce ? 0 : 420);
+    else setTimeout(onwards, reduce ? 0 : 520);
     await hop; looking = false;
   }
   btn.addEventListener('click', look);
@@ -494,9 +511,9 @@ function initStage(host) {
   const openDrawer = on => { pair.classList.toggle('is-drawer', on); cog.setAttribute('aria-expanded', on); cog.title = on ? 'Close' : 'Settings'; cog.setAttribute('aria-label', cog.title); drawer.setAttribute('aria-hidden', !on); drawer.inert = !on; };
   drawer.inert = true; mark();
   new MutationObserver(mark).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  cog.addEventListener('click', () => openDrawer(!pair.classList.contains('is-drawer')));
+  cog.addEventListener('click', () => { if (stages?.out()) stages.put(false); openDrawer(!pair.classList.contains('is-drawer')); });   // the settings take over from the stages
   drawer.querySelector('.tkh-dclose').addEventListener('click', () => openDrawer(false));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && pair.classList.contains('is-drawer')) openDrawer(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && pair.classList.contains('is-drawer')) { if (stages?.out()) stages.put(false); else openDrawer(false); } });
   drawer.addEventListener('click', e => {
     const b = e.target.closest('[data-look]'); if (!b) return;
     const want = b.dataset.look === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : b.dataset.look === 'night';
@@ -505,10 +522,39 @@ function initStage(host) {
     mark();
   });
   // (the strips are part of his window's look; they don't link anywhere: Rim, 30 Nov, a click jumped him down the page)
+  // ...except on a page with his Stages drawer: there the ☰ on his right edge is its handle, as in the app
+  const sdrawer = host.querySelector('.tkh-stages');
+  if (sdrawer) {
+    const strip = host.querySelector('.tkh-strip.is-right');
+    const goals = (host.getAttribute('data-tinko-stages') || '').split(',').map(g => g.trim());
+    stages = {
+      out: () => pair.classList.contains('is-stages'),
+      put(on) {
+        if (on && pair.classList.contains('is-drawer')) openDrawer(false);   // the stages take over from the settings
+        pair.classList.toggle('is-stages', on); pair.classList.toggle('is-drawer', on);
+        sdrawer.inert = !on; sdrawer.setAttribute('aria-hidden', !on);
+        strip.setAttribute('aria-expanded', on); strip.title = on ? 'Put the stages back' : 'Stages'; strip.setAttribute('aria-label', strip.title);
+      },
+    };
+    strip.removeAttribute('aria-hidden'); strip.setAttribute('role', 'button'); strip.tabIndex = 0; strip.classList.add('tkh-handle');
+    stages.put(false);
+    strip.addEventListener('click', () => stages.put(!stages.out()));
+    strip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); stages.put(!stages.out()); } });
+    sdrawer.querySelector('.tkh-dclose').addEventListener('click', () => stages.put(false));
+    // a stage goes to its part of the page (a folder tab opens first); with nothing named, on to the next section
+    sdrawer.addEventListener('click', e => {
+      const c = e.target.closest('.tkh-scell'); if (!c) return;
+      let goal = null; try { goal = goals[+c.dataset.stage] ? document.querySelector(goals[+c.dataset.stage]) : null; } catch (x) {}
+      if (!goal) return onwards();
+      goal.closest('[data-folder-tabs-item]')?.querySelector('[data-folder-tabs-trigger]')?.click();
+      const to = goal.closest('section') || goal;
+      glideTo(to.getBoundingClientRect().top + scrollY - 24);
+    });
+  }
   // his keys, while his window is the thing you're looking at: Space = Take a look, ⌫ = a squint
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    const t = e.target; if (t.closest && t.closest('input, textarea, select, [contenteditable], button, a')) { if (!(t === btn && e.key === ' ')) return; }
+    const t = e.target; if (t.closest && t.closest('input, textarea, select, [contenteditable], button, a, [role="button"]')) { if (!(t === btn && e.key === ' ')) return; }
     const r = win.getBoundingClientRect(); if (r.top > innerHeight * .6 || r.bottom < innerHeight * .4) return;
     if (e.key === ' ') { e.preventDefault(); look(); }
     else if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); tinko.squint(); }
@@ -2592,6 +2638,21 @@ function injectCSS() {
 .tkh-chips button[aria-pressed="true"]{background:var(--c-calm);border-color:var(--c-calm);color:#fff}
 .tkh-dfoot{margin-top:auto;min-height:44px;display:flex;align-items:center;padding:0 1.25rem;border-top:1px solid var(--c-line);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-soft)}
 @container (max-width:760px){.tkh-pair{--dw:min(15rem,78cqw)}.tkh-pair.is-drawer{transform:none}.tkh-drawer{left:auto;right:0;margin:0;padding:0;z-index:3;border-radius:0 clamp(10px,1.3cqw,14px) clamp(10px,1.3cqw,14px) 0;transform:none;opacity:0;transition:opacity .35s,visibility 0s linear .35s}.tkh-pair.is-drawer .tkh-drawer{opacity:1;transition:opacity .35s}.tkh-dclose{display:grid}}
+/* the Stages drawer (Lessons.swift): a low bar, then one cell per stage between hairlines: its number in a rail, its name in the title face, what it covers, and what a click does at the bottom right */
+.tkh-handle{cursor:pointer}.tkh-handle:hover svg,.tkh-handle[aria-expanded="true"] svg{opacity:1}.tkh-handle:focus-visible{outline:2px solid var(--c-calm,#1a97d7);outline-offset:-4px}
+.tkh-pair.is-stages .tkh-drawer:not(.tkh-stages),.tkh-pair.is-drawer:not(.is-stages) .tkh-drawer.tkh-stages{visibility:hidden}
+.tkh-sbar{gap:.75rem;font-size:10px}.tkh-snote{margin-left:auto;color:var(--c-soft)}.tkh-sbar .tkh-dclose{margin-left:.25rem}
+.tkh-scell{all:unset;box-sizing:border-box;flex:1 1 0;min-height:0;display:flex;padding:0 1.25rem;border-bottom:1px solid var(--c-line);cursor:pointer;transition:background-color .3s}.tkh-scell:last-child{border-bottom:0}
+.tkh-scell:hover{background:color-mix(in srgb,var(--c-ink) 3.5%,transparent)}.tkh-scell:active{background:color-mix(in srgb,var(--c-ink) 7%,transparent)}.tkh-scell:focus-visible{outline:2px solid var(--c-calm);outline-offset:-2px}
+.tkh-snum{flex:none;width:2.25rem;padding-top:1.5rem;border-right:1px solid var(--c-line);font-size:11px;line-height:20px}
+.tkh-sbody{flex:1;min-width:0;display:flex;flex-direction:column;padding:1.5rem 0 1.25rem 1.25rem}
+.tkh-sbody b{font-family:var(--_typography---font-styles--heading,"PP Mondwest",serif);font-weight:400;font-size:20px;line-height:1}
+.tkh-swhat{margin-top:10px;font-size:11px;line-height:1.55;color:var(--c-soft)}
+.tkh-sgo{margin-top:auto;padding-top:12px;align-self:flex-end;display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--c-soft);transition:color .3s}
+.tkh-sgo svg{width:13.5px;height:13.5px;display:block;transition:transform .3s cubic-bezier(.33,1,.68,1)}.tkh-scell:hover .tkh-sgo{color:var(--c-calm)}.tkh-scell:hover .tkh-sgo svg{transform:translateX(3px)}
+.tkh-stages>*{opacity:0;transition:opacity .2s}.tkh-pair.is-stages .tkh-stages>*{opacity:1;transition:opacity .5s cubic-bezier(.33,1,.68,1),background-color .3s}
+.tkh-pair.is-stages .tkh-stages>:nth-child(1){transition-delay:.12s,0s}.tkh-pair.is-stages .tkh-stages>:nth-child(2){transition-delay:.22s,0s}.tkh-pair.is-stages .tkh-stages>:nth-child(3){transition-delay:.32s,0s}.tkh-pair.is-stages .tkh-stages>:nth-child(4){transition-delay:.42s,0s}
+@media (prefers-reduced-motion:reduce){.tkh-stages>*{transition:none}}
 .tkh-intro{--c-card:#fbf7ef;--c-ink:#3d3a36;position:absolute;left:0;width:100%;z-index:60;display:grid;place-items:center;pointer-events:none}
 .dfs-night .tkh-intro{--c-card:#292724;--c-ink:#fbf7ef}
 .tkh-intro .tkh-tinko{transform-origin:50% 50%}
@@ -2641,7 +2702,9 @@ function init() {
   clearTimeout(window.tinkoReadyTimer);   // the page head's safety net (shows the title if this script never runs): it does run
   // a refresh starts at the top (no scroll kept from before), so the intro plays; a link to a section still goes there
   // (ScrollTrigger, on every page, keeps its own scroll memory and sets the browser's back to auto: its own switch)
-  if (!location.hash && 'scrollRestoration' in history) {
+  // (only where his window is the page's first screen: a page with him further down, like the V2 sales page, keeps its place)
+  const first = document.querySelector('[data-tinko-stage]');
+  if ((!first || first.getBoundingClientRect().top + scrollY < innerHeight) && !location.hash && 'scrollRestoration' in history) {
     if (window.ScrollTrigger?.clearScrollMemory) ScrollTrigger.clearScrollMemory('manual'); else history.scrollRestoration = 'manual';
     if (scrollY) { scrollTo(0, 0); window.lenis?.scrollTo?.(0, { immediate: true }); }
   }

@@ -116,22 +116,6 @@ html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0
 /* Testimonials: all three columns stop while someone reads (the pointer anywhere on them, or a finger held on a card) */
 @media (hover:hover){.rhythms-reviews_columns:hover .rhythms-reviews_track{animation-play-state:paused}}
 .rhythms-reviews_columns.is-held .rhythms-reviews_track{animation-play-state:paused}
-/* Statement ticket: a rhythm, printed. Solid paper, a tear line, an ink stamp. */
-.rhythms-ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;width:100%;max-width:29rem;margin-top:3rem;text-align:left;color:var(--brand-colors--dark_gray);filter:drop-shadow(0 1px 0 rgba(61,58,53,.06)) drop-shadow(0 12px 18px rgba(61,58,53,.08))}
-.rhythms-ticket_main,.rhythms-ticket_stub{background:var(--brand-colors--bage);--notch:.5rem}
-.rhythms-ticket_main{padding:1.25rem 1.5rem 1.375rem;border-radius:6px 0 0 6px;
-  -webkit-mask:radial-gradient(circle at 100% 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
-  mask:radial-gradient(circle at 100% 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
-.rhythms-ticket_stub{position:relative;display:flex;align-items:center;justify-content:center;border-radius:0 6px 6px 0;
-  -webkit-mask:radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
-  mask:radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
-.rhythms-ticket_stub::before{content:"";position:absolute;left:0;top:.875rem;bottom:.875rem;border-left:1px dashed var(--brand-colors--dark-bage)}
-.rhythms-ticket_label{font-size:.6875rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-colors--80-dark_gray)}
-.rhythms-ticket_name{margin-top:.375rem;font-family:var(--_typography---font-styles--heading);font-size:2rem;line-height:1.05;letter-spacing:-.005em}
-.rhythms-ticket_rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3125rem 1rem;margin-top:.875rem;font-size:.75rem;line-height:1.4;letter-spacing:.04em;text-transform:uppercase}
-.rhythms-ticket_key{color:var(--brand-colors--80-dark_gray)}
-.rhythms-ticket_stamp{display:flex;align-items:center;justify-content:center;width:4.25rem;height:4.25rem;border-radius:50%;background:var(--brand-colors--dark_gray);color:var(--brand-colors--bage);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-9deg)}
-@media (max-width:479px){.rhythms-ticket{grid-template-columns:minmax(0,1fr) 4.75rem;margin-top:2.25rem}.rhythms-ticket_rows{column-gap:.75rem;font-size:.6875rem;letter-spacing:.02em}.rhythms-ticket_main{padding:1rem 1.125rem 1.125rem}.rhythms-ticket_name{font-size:1.75rem}.rhythms-ticket_stamp{width:3.5rem;height:3.5rem;font-size:.625rem}}
 
 /* ---- 7 Dec, second pass (the reviewers' list) ---- */
 /* Firefox doesn't fetch a later font of the stack while the first one is still loading, so the title's stand-in
@@ -181,3 +165,5 @@ section[id]{scroll-margin-top:4rem}
 @media (min-width:768px) and (max-width:991px){.rhythms-hero_visual .rhythms-toast_layer{transform:scale(.72);transform-origin:0 100%}}   /* the window is small here; the full-size toast covered its last row */
 /* Firefox froze these two headings on other words than Chrome and Safari (SplitText's first split); a width in em pins the break */
 @media (min-width:992px){[data-rhythms-amber] .rhythms-heading{max-width:7.2em;text-wrap:wrap}.section_rhythms-pricing .rhythms-heading{max-width:11em;text-wrap:wrap}}
+/* The other apps' PRO chips (Rim, 7 Dec: "do the same for Opal"): ink, like their ticks; blue stays ours */
+.rhythms-table_cell:not(.is-rhythms) .rhythms-table_pro{color:var(--brand-colors--80-dark_gray)}

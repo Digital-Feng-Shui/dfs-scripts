@@ -1338,6 +1338,7 @@
       const right = marquee.getBoundingClientRect().right;
       const inView = [...qa('[data-css-marquee-list] > *', marquee)]
         .filter(el => el.getBoundingClientRect().left < right);
+      if (!inView.length) return;   // nothing in view (the V2 sales page's rows start further down): no empty tween
       gsap.from(inView, {
         opacity: 0, yPercent: 40, xPercent: 30, rotate: 30,
         duration: 0.9, ease: 'expo.out', stagger: 0.1, delay: 0.5
@@ -10417,7 +10418,8 @@
     if (document.querySelector('[data-blog-more]')) dfsBlogMore();           // blog article: Recommended
     if (document.querySelector('[data-foot]')) dfsFooter();                  // the new footer (component)
     if (document.querySelector('[data-art]')) dfsBlogArt(); // blog covers: drawn dither scenes
-    if (path === '/'|| path === '/course' || path === '/test-zone') dfsHome();
+    // /fundamentals-v2-sales (Rim, 7 Dec): the V2 sales page carries V1's dinosaur section, reviews and checkout
+    if (path === '/'|| path === '/course' || path === '/test-zone' || path === '/fundamentals-v2-sales') dfsHome();
   });
 
 })();

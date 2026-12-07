@@ -1604,6 +1604,7 @@ html.dfs-night{--rhythms-blue-text:var(--brand-colors--blue)}
   .foot_link::after{content:"";position:absolute;inset:-6px -8px}
   .foot_base-link{position:relative}
   .foot_base-link::after{content:"";position:absolute;inset:-10px -6px}
+  @media (max-width:767px){.foot_base-link::after{inset:-4px -6px}}   /* stacked there, 8.8px apart: half the gap each */
   [data-bp-close]{position:relative}
   [data-bp-close]::after{content:"";position:absolute;inset:-8px}
 }
@@ -1727,3 +1728,9 @@ html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
   .rhythms-pr_amount b{font-size:58px}
 }
 @media (prefers-reduced-motion:reduce){.rhythms-pr_pill,.rhythms-pr_amount,.rhythms-pr_bill span,.rhythms-pr_chip.is-save{transition:none}}
+
+/* 7 Dec, third pass (the testers' list for v1.7.151) */
+.foot_section a{scroll-margin-block:24px}   /* a link reached by Tab just under the fold: its ring isn't cut by the screen edge */
+@media (min-width:768px) and (max-width:1199px){.rhythms-calm_facts{padding-inline:1.5rem}}   /* the three facts sat on the frame lines */
+@media (max-width:339px){.rhythms-ap_step{gap:4px}.rhythms-ap_step .rhythms-ap_label{width:66px}}   /* Amber, Full settings: the Bedtime + button was cut off */
+@media (max-width:479px){.rhythms-send .rhythms-download_note span{display:block}}   /* two lines in any font, so the window below doesn't move when RM Mono arrives */

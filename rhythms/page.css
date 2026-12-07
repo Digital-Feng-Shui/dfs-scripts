@@ -150,7 +150,7 @@ html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0
   html:not(.rhythms-send) .rhythms-download_note::before{content:"Rhythms is a free Mac app."}
   html:not(.rhythms-send) .rhythms-download_note::after{content:"Send yourself the link.";margin-left:.3em}
 }
-@media (hover:none) and (pointer:coarse) and (min-width:375px){
+@media (hover:none) and (pointer:coarse) and (min-width:360px){
   html:not(.rhythms-send) .rhythms-nav_download-text{display:block;white-space:nowrap;font-size:0;letter-spacing:0}
   html:not(.rhythms-send) .rhythms-nav_download-text::after{content:"Send to Mac";font-size:.8125rem;letter-spacing:.05em}
 }
@@ -174,3 +174,10 @@ section[id]{scroll-margin-top:4rem}
   .section_rhythms-pricing~.section_faq h2{font-size:3.5rem;line-height:1.05}}
 /* Amber's small steppers, Tidy's ⓘ: a finger-sized area */
 @media (pointer:coarse){.rhythms-ap_step button::after{top:-8px;bottom:-8px}}
+
+/* 7 Dec, third pass (the testers' list for v1.7.151) */
+@media (min-width:480px) and (max-width:699px){.rhythms-table_pro{left:50%;top:calc(50% + 1.3125rem);transform:translate(-50%,-50%);padding:.125rem .25rem;font-size:.5625rem;letter-spacing:.06em}}   /* the chip was cut by the narrow Rhythms column: under the check, as at 320 */
+@media (hover:none) and (pointer:coarse) and (max-width:479px){html:not(.rhythms-send) .rhythms-download_note::before,html:not(.rhythms-send) .rhythms-download_note::after{display:block;margin-left:0}}
+@media (min-width:768px) and (max-width:991px){.rhythms-hero_visual .rhythms-toast_layer{transform:scale(.72);transform-origin:0 100%}}   /* the window is small here; the full-size toast covered its last row */
+/* Firefox froze these two headings on other words than Chrome and Safari (SplitText's first split); a width in em pins the break */
+@media (min-width:992px){[data-rhythms-amber] .rhythms-heading{max-width:7.2em;text-wrap:wrap}.section_rhythms-pricing .rhythms-heading{max-width:11em;text-wrap:wrap}}

@@ -6232,10 +6232,11 @@
     if (!app) return;
     // A screen reader hears one picture with a description. The window is a mouse demo: none of its
     // controls can be reached by keyboard, and read out one by one they were a run of loose words.
-    var win = app.closest('.rhythms-window');
-    if (win && !win.querySelector('a[href], button, input, textarea, [tabindex]:not([tabindex="-1"])')) {
-      win.setAttribute('role', 'img');
-      win.setAttribute('aria-label', 'The Rhythms app, as a live demo: a list of rhythms, such as Deep work on weekdays from 09:00 to 12:30 and Evenings every day from 21:30 to 07:00, each with the sites and apps it closes.');
+    var shell = app.closest('.rhythms-window');
+    if (shell && !shell.querySelector('a[href], button, input, textarea, [tabindex]:not([tabindex="-1"])')) {
+      shell.setAttribute('role', 'img');
+      app.addEventListener('pointerdown', function () { if (shell.getAttribute('role') === 'img') shell.setAttribute('role', 'group'); }, { once: true });   // opened by mouse, its editor has controls a keyboard reaches
+      shell.setAttribute('aria-label', 'The Rhythms app, as a live demo: a list of rhythms, such as Deep work on weekdays from 09:00 to 12:30 and Evenings every day from 21:30 to 07:00, each with the sites and apps it closes.');
     }
     var $ = function (s, el) { return (el || app).querySelector(s); };
     var $$ = function (s, el) { return [].slice.call((el || app).querySelectorAll(s)); };
@@ -7977,8 +7978,9 @@
       }
       if (!free) return;
       if (send) { e.preventDefault(); sendToMac(free, place(free)); return; }
-      track(free, onMac && !led ? 'Lead' : '', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
-      led = true;
+      var lead = onMac && !led && dfsConsent('marketing') && typeof window.fbq === 'function';   // a press before the cookie answer doesn't use it up
+      track(free, lead ? 'Lead' : '', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
+      if (lead) led = true;
       if (free.tagName === 'A') free.href = url; else location.href = url;
       if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) show('download');
     });

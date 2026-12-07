@@ -240,6 +240,7 @@ el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse'
 el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse') return; held = false; if (timer) timer.resume(); if (filling) filling.resume(); });
 });
 go(0);
+if (!img.complete) img.addEventListener('load', function () { go(current < 0 ? 0 : current); }, { once: true }); // on /rhythms#how the lazy picture is still 0 high here
 if (!('IntersectionObserver' in window)) return;
 new IntersectionObserver(function (entries) {
 var was = visible; visible = entries[0].isIntersecting;

@@ -5015,10 +5015,10 @@
       ruler.addEventListener('pointerup', release);
       ruler.addEventListener('pointercancel', release);
       ruler.addEventListener('keydown', function (e) {
-        var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+        var d = dfsSliderKey(e);   // arrows one step, Page Up and Down five, Home and End the ends
         if (!d) return;
         e.preventDefault(); e.stopPropagation();
-        set(minutes + d * GSTEP, true);
+        set(isFinite(d) ? minutes + d * GSTEP : d < 0 ? LOW : HIGH, true);
       });
       paint(true);
       return { el: host, side: q('.rhythms-es_side'), get: function () { return minutes; },
@@ -5078,10 +5078,10 @@
       ruler.addEventListener('pointerup', release);
       ruler.addEventListener('pointercancel', release);
       ruler.addEventListener('keydown', function (e) {
-        var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+        var d = dfsSliderKey(e);
         if (!d) return;
         e.preventDefault(); e.stopPropagation();
-        set(length + d * STEP, true);
+        set(isFinite(d) ? length + d * STEP : d < 0 ? MIN : MAX, true);
       });
       if (opts.onDemo) q('.rhythms-es_demo').addEventListener('click', function () { opts.onDemo(length); });
       paint(true);
@@ -5191,9 +5191,14 @@
         else if (e.key === 'Escape' && opts.onEscape) opts.onEscape();
         else if (/^(Arrow|Home|End|Page)/.test(e.key) || e.key === 'Tab' && false) e.preventDefault();
       });
-      input.addEventListener('focus', function () { strip.classList.add('is-typing'); });
-      input.addEventListener('blur', function () { strip.classList.remove('is-typing'); });
-      strip.addEventListener('pointerdown', function (e) { e.preventDefault(); input.focus({ preventScroll: true }); });
+      // Reached with Tab, the text shows a ring (is-keyed); after a click or a tap the caret is sign enough.
+      var pointed = -1e4;
+      document.addEventListener('pointerdown', function () { pointed = performance.now(); }, true);
+      input.addEventListener('focus', function () { strip.classList.add('is-typing'); host.classList.toggle('is-keyed', performance.now() - pointed > 600); });
+      input.addEventListener('blur', function () { strip.classList.remove('is-typing'); host.classList.remove('is-keyed'); });
+      // A finger that lands on the text may be starting a scroll: there the focus waits for a finished tap.
+      strip.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') return; e.preventDefault(); input.focus({ preventScroll: true }); });
+      strip.addEventListener('click', function () { input.focus({ preventScroll: true }); });
       strip.addEventListener('wheel', function (e) {   // a look further down by hand; the next key brings the line back
         // Only while you're typing in it does the wheel belong to the text. Otherwise, and once the text is at its
         // end, the page scrolls on over it (it used to hold the page for anyone just scrolling past)
@@ -5234,6 +5239,15 @@
     dfsRhythmsKitMade = { text: text, slider: slider, hours: hours, glass: glass, typeOver: typeOver, tipFor: tipFor, band: band, span: spanOf,
       MIN: MIN, MAX: MAX, STARTS: STARTS, NAMES: NAMES };
     return dfsRhythmsKitMade;
+  }
+
+  // What a key does to a slider that has the focus: arrows one step (-1 / 1), Page Down and Page Up five,
+  // Home and End the two ends (-Infinity / Infinity), anything else 0. Without this, Home and End
+  // scrolled the whole page from under the slider.
+  function dfsSliderKey(e) {
+    var k = e.key;
+    return k === 'ArrowLeft' || k === 'ArrowDown' ? -1 : k === 'ArrowRight' || k === 'ArrowUp' ? 1 :
+      k === 'PageDown' ? -5 : k === 'PageUp' ? 5 : k === 'Home' ? -Infinity : k === 'End' ? Infinity : 0;
   }
 
   // =========================================================
@@ -5632,11 +5646,11 @@
     ruler.addEventListener('pointerup', release);
     ruler.addEventListener('pointercancel', release);
     ruler.addEventListener('keydown', function (e) {
-      var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
+      var d = dfsSliderKey(e);
       if (!d) return;
       e.preventDefault(); e.stopPropagation();
       ruler.classList.remove('is-pointed');
-      setLight(S[phaseAt(now)] + d * 100);
+      setLight(isFinite(d) ? S[phaseAt(now)] + d * 100 : d < 0 ? KMIN : KMAX);
     });
     ruler.addEventListener('blur', function () { ruler.classList.remove('is-pointed'); });
     toggle.addEventListener('click', function () { S.on = !S.on; paint(); warm(); });
@@ -5739,6 +5753,11 @@
     var ROWS = [['visible', 'Visible', 'Always in your menu bar.'],
       ['hidden', 'Hidden', 'Out of sight. Point at ··· in the menu bar and they’re back, until you move away.'],
       ['never', 'Always hidden', 'Tucked away deeper. Hold ⌥ (Option) while pointing at ··· to see them.']];
+    // Nothing points or holds Option on a phone or tablet: there the two lines say what a finger can do here
+    if (window.matchMedia('(hover: none)').matches) {
+      ROWS[1][2] = 'Out of sight. Tap the menu bar and they’re back.';
+      ROWS[2][2] = 'Tucked away deeper. On a Mac, hold ⌥ (Option) while pointing at ··· to see them.';
+    }
     var LABEL = { visible: 'Visible', hidden: 'Hidden', never: 'Always hidden' };
     // Control Centre and the clock close Visible and stay put, as on a Mac: they're not in these lists
     var place = { visible: ['star', 'wifi', 'batt'], hidden: ['cloud', 'music', 'shield', 'chat', 'bt', 'head'], never: ['clip', 'timer', 'mic', 'drop', 'search'] };
@@ -6211,6 +6230,13 @@
   function dfsRhythmsApp() {
     var app = document.querySelector('[data-rhythms-app]');
     if (!app) return;
+    // A screen reader hears one picture with a description. The window is a mouse demo: none of its
+    // controls can be reached by keyboard, and read out one by one they were a run of loose words.
+    var win = app.closest('.rhythms-window');
+    if (win && !win.querySelector('a[href], button, input, textarea, [tabindex]:not([tabindex="-1"])')) {
+      win.setAttribute('role', 'img');
+      win.setAttribute('aria-label', 'The Rhythms app, as a live demo: a list of rhythms, such as Deep work on weekdays from 09:00 to 12:30 and Evenings every day from 21:30 to 07:00, each with the sites and apps it closes.');
+    }
     var $ = function (s, el) { return (el || app).querySelector(s); };
     var $$ = function (s, el) { return [].slice.call((el || app).querySelectorAll(s)); };
     var gs = window.gsap;
@@ -7737,11 +7763,15 @@
           '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_ZIP) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="' + (p.key === 'life' ? 'lifetime' : 'pro') + '" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
           '</article>';
       }).join('') + '</div>' +
-      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Pro switches on with a code in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
+      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Activate Pro in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
     var q = function (s) { return root.querySelector(s); };
     var amountOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_amount'); };
     var billOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_bill span'); };
     var price = function (big, units) { return '<b>' + big + '</b><span class="rhythms-pr_unit">' + units.map(function (u) { return '<span>' + u + '</span>'; }).join('') + '</span>'; };
+    // The compare table higher up names the same prices: its Rhythms cell is filled from these numbers, so
+    // there is one place to change them.
+    var cell = document.querySelector('[data-rhythms-table] .rhythms-table_cell.is-rhythms .rhythms-table_sub');
+    if (cell) cell.textContent = 'Pro ' + eur(YEAR) + ' a year or ' + eur(LIFE) + ' once';
     amountOf('free').innerHTML = price('€0', ['Forever']);
     billOf('free').innerHTML = 'No account, no card';
     amountOf('life').innerHTML = price(eur(LIFE), ['Once']);
@@ -7830,6 +7860,8 @@
     var logo = document.querySelector('.rhythms-download svg, .rhythms-nav_download svg');
     var APPLE = logo ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + logo.innerHTML + '</svg>' : '';
     var SEND = 'Send this to my Mac';
+    // The link a phone sends. Its tag (nothing personal) lets the numbers tell a visit that came from a phone's share.
+    var sendLink = location.origin + location.pathname + '?utm_source=send-to-mac&utm_medium=share';
 
     // Where a button sits, for the numbers: nav, hero, pricing-free, closing, or the name it carries.
     var place = function (el) {
@@ -7837,21 +7869,24 @@
       return el.getAttribute('data-rhythms-download') || (el.classList.contains('rhythms-nav_download') ? 'nav' :
         plan ? 'pricing-' + plan.getAttribute('data-plan') : el.closest('.section_rhythms-hero') ? 'hero' : 'closing');
     };
-    // Neither is there until the visitor says yes to cookies, so a missing one is normal. A button that
+    // A click only goes to the Pixel or to GA when the visitor allows it (dfsConsent). A button that
     // carries data-fb-event itself is counted by that attribute (the footer's META TRIGGER, or
     // dfsPixelEvents below), so the Pixel doesn't get it twice.
     var track = function (el, pixel, ga, data, custom) {
-      try { if (typeof window.fbq === 'function' && el.getAttribute('data-fb-event') !== pixel) window.fbq(custom ? 'trackCustom' : 'track', pixel, data); } catch (e) {}
-      try { if (typeof window.gtag === 'function') window.gtag('event', ga, data); } catch (e) {}
+      try { if (pixel && dfsConsent('marketing') && typeof window.fbq === 'function' && el.getAttribute('data-fb-event') !== pixel) window.fbq(custom ? 'trackCustom' : 'track', pixel, data); } catch (e) {}
+      try { if (dfsConsent('analytics') && typeof window.gtag === 'function') window.gtag('event', ga, data); } catch (e) {}
     };
+    // A Lead is a person, not a click: the Pixel gets one per page view, and only from a Mac (the zip is
+    // no use anywhere else). GA still hears every click.
+    var onMac = /Mac/.test(navigator.platform || navigator.userAgent || ''), led = false;
     var version = function () { return (url.match(/Rhythms-([\d.]+)\.zip$/) || [])[1] || ''; };
 
     // The card: built at the first click.
     var dialog, body;
     var STEPS = [
       ['Drag Rhythms to Applications.', 'Open the zip in your Downloads folder first. Safari may have done that for you.'],
-      ['Open it and pick Continue as free.', 'No account, no card. A Pro code goes in that same screen.'],
-      ['Turn on website blocking.', 'macOS asks for your password once. Later it asks if Rhythms may control your browser. Say yes, and a blocked tab turns into the calm page.']
+      ['Open it and pick Continue as free.', 'It’s signed and checked by Apple, so it opens like any other app. No account, no card.'],
+      ['Turn on website blocking.', 'macOS asks for your password once. Later it asks for one more permission for your browser. Say yes, and a blocked tab turns into the calm page.']
     ];
     var title = function (text) { return '<h2 class="rhythms-get_title" id="rhythms-get-title" tabindex="-1">' + text + '</h2>'; };
     var VIEW = {
@@ -7865,8 +7900,8 @@
       pro: function () {
         return title('Pro checkout isn’t open yet.') +
           '<p class="rhythms-get_text">Start with the free version. It blocks sites and apps at the hours you choose. Pro switches on inside the app with a code, under Settings › Activate Pro, so there’s nothing to install twice.</p>' +
-          '<a class="rhythms-get_btn" href="' + url + '" data-rhythms-download="pro-panel">' + APPLE + '<span>' + (send ? SEND : 'Download for Mac') + '</span></a>' +
-          '<p class="rhythms-get_foot">Want a code now? <a href="' + RHYTHMS_CODE_MAIL + '">Mail info@digital-fengshui.com</a></p>';
+          '<a class="rhythms-get_btn" href="' + (send ? sendLink : url) + '" data-rhythms-download="pro-panel">' + APPLE + '<span>' + (send ? SEND : 'Download for Mac') + '</span></a>' +
+          '<p class="rhythms-get_foot">Want a code now? <a href="' + RHYTHMS_CODE_MAIL + '">Mail <span>info@digital-fengshui.com</span></a></p>';
       },
       copied: function () {
         return title('The link is copied.') +
@@ -7915,7 +7950,7 @@
 
     // On a phone or tablet: the share sheet (AirDrop, Mail, Notes), else the link on the clipboard, else a mail to yourself.
     var sendToMac = function (el, at) {
-      var link = location.origin + location.pathname, data = { content_name: 'Rhythms for Mac', position: at };
+      var link = sendLink, data = { content_name: 'Rhythms for Mac', position: at };
       var done = function (method) { data.method = method; track(el, 'SendToMac', 'rhythms_send_to_mac', data, true); };
       var mail = function () { done('mail'); location.href = 'mailto:?subject=' + encodeURIComponent('Rhythms for Mac') + '&body=' + encodeURIComponent(link); };
       var copy = function () {
@@ -7934,14 +7969,16 @@
         e.preventDefault();
         var life = pro.getAttribute('data-rhythms-pro') === 'lifetime';
         var bill = document.querySelector('[data-rhythms-pricing] [data-bill][aria-checked="true"]');
-        track(pro, 'InitiateCheckout', 'rhythms_pro_click', { content_name: life ? 'Rhythms Lifetime' : 'Rhythms Pro', position: life ? 'pricing-lifetime' : 'pricing-pro',
-          plan: life ? 'lifetime' : bill && bill.getAttribute('data-bill') === 'month' ? 'monthly' : 'yearly' });
+        // Not InitiateCheckout: there is no checkout to start yet, and the Pixel shouldn't learn from ones that never were.
+        track(pro, 'ProInterest', 'rhythms_pro_click', { content_name: life ? 'Rhythms Lifetime' : 'Rhythms Pro', position: life ? 'pricing-lifetime' : 'pricing-pro',
+          plan: life ? 'lifetime' : bill && bill.getAttribute('data-bill') === 'month' ? 'monthly' : 'yearly' }, true);
         show('pro');
         return;
       }
       if (!free) return;
       if (send) { e.preventDefault(); sendToMac(free, place(free)); return; }
-      track(free, 'Lead', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
+      track(free, onMac && !led ? 'Lead' : '', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
+      led = true;
       if (free.tagName === 'A') free.href = url; else location.href = url;
       if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) show('download');
     });
@@ -7950,14 +7987,14 @@
       // The buttons say what they do here, and one line under the hero button says why.
       html.classList.add('rhythms-send');
       all(FREE).forEach(function (a) {
-        if (a.tagName === 'A') a.href = location.origin + location.pathname;   // the link that gets sent; a "#pricing" would still scroll (Webflow's own handler)
-        var text = a.classList.contains('rhythms-nav_download') ? 'Send to Mac' : SEND;
+        if (a.tagName === 'A') a.href = sendLink;   // the link that gets sent; a "#pricing" would still scroll (Webflow's own handler)
+        var text = a.classList.contains('rhythms-nav_download') || a.closest('[data-plan]') ? 'Send to Mac' : SEND;   // the nav and the Free card are narrow
         var holder = a.querySelector('.rhythms-roll, .rhythms-download_text, .rhythms-nav_download-text');
         if (holder) holder.innerHTML = holder.classList.contains('rhythms-roll') ? '<b>' + text + '</b>' : text;
         else if (!a.children.length) a.textContent = text;
         a.setAttribute('aria-label', text);
       });
-      all('.rhythms-download_note').forEach(function (note) { note.innerHTML = '<span>Rhythms is a Mac app.</span> <span>Send yourself the link.</span>'; });
+      all('.rhythms-download_note').forEach(function (note) { note.innerHTML = '<span>Rhythms is a free Mac app.</span> <span>Send yourself the link.</span>'; });
       return;
     }
     // On a computer: the link works from the first moment, and the feed's newest build takes over when it's read.
@@ -7991,8 +8028,21 @@
     document.addEventListener('click', function (e) {
       var el = e.target.closest && e.target.closest('[data-fb-event]');
       var name = el && !bound.has(el) && el.getAttribute('data-fb-event');
-      try { if (name && typeof window.fbq === 'function') window.fbq('track', name); } catch (err) {}
+      try { if (name && dfsConsent('marketing') && typeof window.fbq === 'function') window.fbq('track', name); } catch (err) {}
     });
+  }
+
+  // May this visitor's clicks be counted? kind is "marketing" (the Meta Pixel) or "analytics" (GA).
+  // The cookie banner (Consent Pro) keeps the answer in its fs-consent cookie. With no answer yet it is
+  // a no wherever the banner asks first (opt-in: the EU and UK), and a yes where no banner is shown.
+  function dfsConsent(kind) {
+    try {
+      var m = document.cookie.match(/(?:^|;\s*)fs-consent=([^;]+)/);
+      if (m) { var c = JSON.parse(decodeURIComponent(m[1])); return !!(c && c.choices && c.choices[kind]); }
+      var cp = window.FinsweetConsentPro, inst = cp && cp.instanceConfig;
+      if (inst) return inst.mode !== 'opt-in';
+      return window.fs_consent_pro_detected_region_is_eu !== true;
+    } catch (e) { return false; }
   }
 
   function dfsRhythmsMarquee() {
@@ -8064,7 +8114,11 @@
       tick();
       if (!gs) return;
       if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) gs.ticker.add(tick); else gs.ticker.remove(tick);
+        if (entries[0].isIntersecting) { gs.ticker.add(tick); return; }
+        gs.ticker.remove(tick);
+        // Out of sight the closed copy rests too. The page pauses the open row at this same moment, and with the
+        // frame loop gone nothing would pass that on: the copy kept running (and the page kept restyling) for good.
+        shutA.forEach(function (b) { if (b && b.playState === 'running') b.pause(); });
       }).observe(component);
       else gs.ticker.add(tick);
     }
@@ -10317,11 +10371,18 @@
       size(); addEventListener('resize', size);
       if (reduce) { draw(1); return; }
 
-      var on = false, raf = 0, last = -1;
+      var on = false, raf = 0, last = -1, held = false;
+      // Keyboard focus inside the footer: everything is drawn in full, wherever the scroll stopped. The
+      // browser's own scroll to a focused link stops short of the end, which left a focus ring around nothing.
+      host.addEventListener('focusin', function (e) {
+        var keyed = true; try { keyed = e.target.matches(':focus-visible'); } catch (x) {}
+        if (keyed) { held = true; last = 1; draw(1); }
+      });
+      host.addEventListener('focusout', function () { held = false; last = -1; });
       var frame = function () {
         raf = 0; if (!on) return;
         var vh = innerHeight, top = host.getBoundingClientRect().top;
-        var p = Math.max(0, Math.min(vh, vh - top)) / vh;
+        var p = held ? 1 : Math.max(0, Math.min(vh, vh - top)) / vh;
         if (Math.abs(p - last) > .0005) { last = p; draw(p); }
         raf = requestAnimationFrame(frame);
       };

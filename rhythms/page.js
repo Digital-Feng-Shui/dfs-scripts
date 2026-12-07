@@ -17,14 +17,23 @@ if (box && img.getAttribute('srcset')) img.setAttribute('sizes', Math.ceil(box) 
 img.dataset.rhythmsDay = img.getAttribute('src');
 img.dataset.rhythmsDaySet = img.getAttribute('srcset') || '';
 img.dataset.rhythmsDaySizes = img.getAttribute('sizes') || '';
+img.addEventListener('error', function () { if (img.getAttribute('srcset')) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); } }); // a smaller size that isn't there: the full picture
 });
 // The other theme's picture is only fetched when it's needed: on the switch itself, or a moment earlier
 // when the pointer reaches the moon. A picture that's already on screen stays until the new one has loaded.
 var otherSrc = function (img, night) { return night ? img.dataset.rhythmsNightSrc : img.dataset.rhythmsDay; };
+// The night picture comes in the same smaller sizes as the day one (Webflow makes them under the same
+// names), so a plain screen at night takes a 75 KB file like it does by day, not the full 370 KB.
+var otherSet = function (img, night) {
+var set = img.dataset.rhythmsDaySet || '';
+if (!night || !set) return set;
+var day = (img.dataset.rhythmsDay || '').replace(/\.\w+$/, ''), dark = (img.dataset.rhythmsNightSrc || '').replace(/\.\w+$/, '');
+return day && dark && set.indexOf(day) >= 0 ? set.split(day).join(dark) : '';
+};
 function fetchShot(img, night, done) {
-var pre = new Image();
+var pre = new Image(), set = otherSet(img, night);
 if (done) pre.onload = pre.onerror = done;
-if (!night && img.dataset.rhythmsDaySet) { pre.sizes = img.dataset.rhythmsDaySizes; pre.srcset = img.dataset.rhythmsDaySet; }
+if (set) { pre.sizes = img.dataset.rhythmsDaySizes; pre.srcset = set; }
 pre.src = otherSrc(img, night);
 }
 function applyNight() {
@@ -34,12 +43,12 @@ var want = otherSrc(img, night);
 if (img.getAttribute('src') === want) return;
 var swap = function () {
 if (root.classList.contains('dfs-night') !== night) return;
-if (night) { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
-else {
+var set = otherSet(img, night);
+if (set) {
 if (img.dataset.rhythmsDaySizes) img.setAttribute('sizes', img.dataset.rhythmsDaySizes); // sizes first, or Safari picks the largest file for a moment
-if (img.dataset.rhythmsDaySet) img.setAttribute('srcset', img.dataset.rhythmsDaySet);
-}
+img.setAttribute('srcset', set); // and the new set before the new src: with the set gone first, Safari fetched the old full-size picture once more
 img.setAttribute('src', want);
+} else { img.setAttribute('src', want); img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
 };
 if (img.complete && img.naturalWidth) fetchShot(img, night, swap);
 else swap();
@@ -71,10 +80,13 @@ scrollTrigger: { trigger: tilt, start: 'top bottom', end: 'top 22%', scrub: 0.6 
 }
 if (title && gs && window.SplitText && !reduce && parseFloat(getComputedStyle(title).opacity) === 0) {
 title.style.animation = 'none'; // ours from here: it stays hidden until its lines rise
+// What a screen reader hears: the two lines with a space between them (the split's own label ran them together, "Rhythm.Your")
+var spoken = (function () { var c = title.cloneNode(true); $$('br', c).forEach(function (b) { b.parentNode.replaceChild(document.createTextNode(' '), b); }); return c.textContent.replace(/\s+/g, ' ').trim(); })();
 fontsIn.then(function () {
 title.style.visibility = 'visible';
 SplitText.create(title, { type: 'lines', mask: 'lines', linesClass: 'rhythms-line', autoSplit: true,
-onSplit: function (self) { return gs.from(self.lines, { yPercent: 110, duration: 1.3, stagger: 0.12, ease: 'expo.out', delay: 0.05 }); } });
+onSplit: function (self) { title.setAttribute('aria-label', spoken); return gs.from(self.lines, { yPercent: 110, duration: 1.3, stagger: 0.12, ease: 'expo.out', delay: 0.05 }); } });
+title.setAttribute('aria-label', spoken);
 });
 }
 if (tilt) {
@@ -248,10 +260,17 @@ if (band) band.disconnect();
 band = null;
 lastStep();
 if (!stacked.matches) return;
-var under = Math.round(shotFrame.parentNode.getBoundingClientRect().height) + 64 + 24; // the nav, the picture's block, a little air
-band = new IntersectionObserver(function (entries) {
-entries.forEach(function (en) { if (en.isIntersecting && stacked.matches) { var i = steps.indexOf(en.target); if (i !== current) go(i); } });
-}, { rootMargin: '-' + under + 'px 0px -' + Math.max(0, window.innerHeight - under - 2) + 'px 0px' });
+// The step on show is the first one whose title is still in sight under the stuck picture (it used to be
+// the one sliding under it, so the picture showed a step whose title you could no longer read). The
+// observer only says "something moved"; a step's own position decides.
+var line = Math.round(shotFrame.parentNode.getBoundingClientRect().height) + 64; // the nav and the picture's block: the picture's lower edge
+var marks = []; for (var m = 0; m <= 20; m++) marks.push(m / 20);
+band = new IntersectionObserver(function () {
+if (!stacked.matches) return;
+var i = steps.length - 1;
+for (var j = 0; j < steps.length; j++) if (steps[j].getBoundingClientRect().top >= line - 28) { i = j; break; } // 28px: the step's own air above its title
+if (i !== current) go(i);
+}, { rootMargin: '-' + line + 'px 0px 0px 0px', threshold: marks });
 steps.forEach(function (s) { band.observe(s); });
 }
 watchSteps();
@@ -306,6 +325,13 @@ span.textContent = words[words.length - 1].trim();
 return;
 }
 if (gs && window.ScrollTrigger) gs.from(heading, { y: 24, autoAlpha: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: heading, start: 'top 85%', once: true } });
+});
+// Testimonials on touch: the columns hold still while a finger rests on a card (a pointer does the same through CSS)
+$$('.rhythms-reviews_columns').forEach(function (cols) {
+var hold = function (on) { return function () { cols.classList.toggle('is-held', on); }; };
+cols.addEventListener('touchstart', hold(true), { passive: true });
+cols.addEventListener('touchend', hold(false), { passive: true });
+cols.addEventListener('touchcancel', hold(false), { passive: true });
 });
 $$('[data-rhythms-reviews]').forEach(function (column) {
 var track = $('.rhythms-reviews_track', column);

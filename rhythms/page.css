@@ -76,9 +76,6 @@ html.rhythms-jump .rhythms-amber_veil{display:none!important}
 .rhythms-unlock_field textarea::placeholder{color:rgba(111,110,107,.7)}
 .rhythms-unlock_field.is-error textarea{border-color:var(--ux--red)}
 .rhythms-unlock_status.is-error{color:var(--ux--red)}
-/* Download / early access */
-.rhythms-cta_glow{background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(251,247,238,.85),rgba(251,247,238,0) 70%)}
-.rhythms-cta_star{transition:transform .6s ease}
 /* Night: the page follows the site's night switch */
 html.dfs-night .rhythms-window,html.dfs-night .rhythms-shot,html.dfs-night .rhythms-browser{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
 html.dfs-night .rhythms-menu{color:#ecebe8}
@@ -90,34 +87,35 @@ html.dfs-night .rhythms-menu_divider{background-color:rgba(255,255,255,.1)}
 html.dfs-night .rhythms-toast,html.dfs-night .rhythms-unlock_card{box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
 html.dfs-night .rhythms-chip,html.dfs-night .rhythms-review,html.dfs-night .rhythms-unlock_field textarea{background-color:#172138}
 html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 34px -14px rgba(0,0,0,.7)}
-html.dfs-night .rhythms-cta_card{background-color:rgba(14,22,40,.82)}
-html.dfs-night .rhythms-cta_glow{background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(14,22,40,.8),rgba(14,22,40,0) 70%)}
-html.dfs-night .rhythms-cta_bg{filter:brightness(.42) saturate(.7) hue-rotate(185deg)}
-html.dfs-night .rhythms-cta_error{background-color:#2a1d24}
 @media (prefers-reduced-motion:reduce){.rhythms-toast_bar,.rhythms-calmpage_breath,[data-rhythms-caret],.rhythms-download_shine,[data-rhythms-reviews] .rhythms-reviews_track{animation:none}.w-mod-js [data-rhythms-intro-title]{visibility:visible;animation:none}}
 /* ---- 7 Dec round: the pieces added in Webflow after the audit ---- */
 /* Closing band after the FAQ */
 .rhythms-close_component .rhythms-section_sub{margin-top:1.25rem}
 @media (max-width:767px){.rhythms-close_component{padding:4.5rem 1rem}}
 /* The other locks, under Type to unlock: three solid tiles */
-.rhythms-locks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;max-width:70rem;margin:-2.5rem auto 0;padding:0 4rem 7rem}
+.rhythms-locks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;max-width:79rem;margin:-2.5rem auto 0;padding:0 4rem 7rem}
 .rhythms-lock{background:var(--brand-colors--bage);border-radius:8px;padding:1.5rem 1.5rem 1.625rem}
 .rhythms-lock_name{font-family:var(--_typography---font-styles--heading);font-size:1.75rem;line-height:1.1;font-weight:400;letter-spacing:-.005em}
 .rhythms-lock_text{margin-top:.625rem;font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;font-size:.9375rem;line-height:1.6;letter-spacing:0;text-transform:none;color:var(--brand-colors--80-dark_gray)}
+@media (min-width:992px) and (max-width:1199px){.rhythms-locks{padding-left:2.5rem;padding-right:2.5rem}}
 @media (max-width:991px){.rhythms-locks{grid-template-columns:1fr;margin-top:-1rem;padding:0 2rem 5rem}}
 @media (max-width:767px){.rhythms-locks{padding:0 1rem 4.5rem}}
-/* Quiet text links: the inline download under the calm page, the setup guide under the steps */
+/* Quiet text link: the inline download under the calm page */
 .rhythms-more{display:flex;justify-content:center;margin-top:2.25rem}
-.rhythms-more.is-left{justify-content:flex-start;margin-top:1.75rem}
 .rhythms-textlink{display:inline-flex;align-items:center;gap:.5em;font-size:.75rem;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--rhythms-blue-text,#0277b6)}
 .rhythms-textlink::after{content:"\2192";transition:transform .3s cubic-bezier(.625,.05,0,1)}
 .rhythms-textlink:hover::after{transform:translateX(3px)}
 .rhythms-textlink:focus-visible{outline:2px solid var(--brand-colors--blue);outline-offset:4px;border-radius:2px}
+@media (pointer:coarse){.rhythms-textlink{position:relative}.rhythms-textlink::before{content:"";position:absolute;inset:-13px -8px}}
 /* Compare table: what needs Pro, and where the prices come from */
-.rhythms-table_pro{margin-left:.5rem;padding:.1875rem .375rem;border-radius:2px;background:var(--brand-colors--light-bage);color:var(--rhythms-blue-text,#0277b6);font-size:.625rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
+.rhythms-table_cell.is-mark{position:relative}
+.rhythms-table_pro{position:absolute;left:calc(50% + 1.125rem);top:50%;transform:translateY(-50%);padding:.1875rem .375rem;border-radius:2px;background:var(--brand-colors--light-bage);color:var(--rhythms-blue-text,#0277b6);font-size:.625rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
 .rhythms-table_footnote{max-width:62rem;margin-left:auto;margin-right:auto;text-align:center;font-size:.75rem;line-height:1.5;color:var(--brand-colors--light-gray)}
-/* Testimonials: stop drifting while someone reads */
-@media (hover:hover){[data-rhythms-reviews]:hover .rhythms-reviews_track{animation-play-state:paused}}
+@media (max-width:479px){.rhythms-table_pro{left:calc(50% + .875rem);padding:.125rem .25rem;font-size:.5625rem;letter-spacing:.06em}}
+@media (max-width:359px){.rhythms-table_pro{left:50%;top:calc(50% + 1.375rem);transform:translate(-50%,-50%)}}
+/* Testimonials: all three columns stop while someone reads (the pointer anywhere on them, or a finger held on a card) */
+@media (hover:hover){.rhythms-reviews_columns:hover .rhythms-reviews_track{animation-play-state:paused}}
+.rhythms-reviews_columns.is-held .rhythms-reviews_track{animation-play-state:paused}
 /* Statement ticket: a rhythm, printed. Solid paper, a tear line, an ink stamp. */
 .rhythms-ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;width:100%;max-width:29rem;margin-top:3rem;text-align:left;color:var(--brand-colors--dark_gray);filter:drop-shadow(0 1px 0 rgba(61,58,53,.06)) drop-shadow(0 12px 18px rgba(61,58,53,.08))}
 .rhythms-ticket_main,.rhythms-ticket_stub{background:var(--brand-colors--bage);--notch:.5rem}
@@ -128,9 +126,51 @@ html.dfs-night .rhythms-cta_error{background-color:#2a1d24}
   -webkit-mask:radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
   mask:radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
 .rhythms-ticket_stub::before{content:"";position:absolute;left:0;top:.875rem;bottom:.875rem;border-left:1px dashed var(--brand-colors--dark-bage)}
-.rhythms-ticket_label{font-size:.6875rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-colors--light-gray)}
+.rhythms-ticket_label{font-size:.6875rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-colors--80-dark_gray)}
 .rhythms-ticket_name{margin-top:.375rem;font-family:var(--_typography---font-styles--heading);font-size:2rem;line-height:1.05;letter-spacing:-.005em}
 .rhythms-ticket_rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3125rem 1rem;margin-top:.875rem;font-size:.75rem;line-height:1.4;letter-spacing:.04em;text-transform:uppercase}
-.rhythms-ticket_key{color:var(--brand-colors--light-gray)}
+.rhythms-ticket_key{color:var(--brand-colors--80-dark_gray)}
 .rhythms-ticket_stamp{display:flex;align-items:center;justify-content:center;width:4.25rem;height:4.25rem;border-radius:50%;background:var(--brand-colors--dark_gray);color:var(--brand-colors--bage);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-9deg)}
-@media (max-width:479px){.rhythms-ticket{grid-template-columns:minmax(0,1fr) 5.5rem;margin-top:2.25rem}.rhythms-ticket_main{padding:1rem 1.125rem 1.125rem}.rhythms-ticket_name{font-size:1.75rem}.rhythms-ticket_stamp{width:3.5rem;height:3.5rem;font-size:.625rem}}
+@media (max-width:479px){.rhythms-ticket{grid-template-columns:minmax(0,1fr) 4.75rem;margin-top:2.25rem}.rhythms-ticket_rows{column-gap:.75rem;font-size:.6875rem;letter-spacing:.02em}.rhythms-ticket_main{padding:1rem 1.125rem 1.125rem}.rhythms-ticket_name{font-size:1.75rem}.rhythms-ticket_stamp{width:3.5rem;height:3.5rem;font-size:.625rem}}
+
+/* ---- 7 Dec, second pass (the reviewers' list) ---- */
+/* Firefox doesn't fetch a later font of the stack while the first one is still loading, so the title's stand-in
+   was never used there: it set in plain Georgia on 3 lines and everything under it jumped up 94px when
+   PP Mondwest came. These two unseen dots ask for both stand-in faces at the first layout. */
+.rhythms-hero_sub::before,.rhythms-hero_sub::after{content:".";content:"." / "";position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;font-family:"PP Mondwest standin";font-size:1rem}
+.rhythms-hero_sub::after{font-style:italic}
+/* A phone or tablet can't run the app: main.js renames the download buttons there and rewrites the line under
+   them. Until it has run the same words come from here, so the first paint is already right and nothing moves
+   (it was "Download for Mac" for a moment, then the window dropped 21px). */
+@media (hover:none) and (pointer:coarse){
+  html:not(.rhythms-send) .rhythms-download_text{font-size:0!important;letter-spacing:0!important}
+  html:not(.rhythms-send) .rhythms-download_text::after{content:"Send this to my Mac";font-size:12px;letter-spacing:.14em}
+  html:not(.rhythms-send) .rhythms-download_note{font-size:0;letter-spacing:0;text-align:center;text-transform:none}
+  html:not(.rhythms-send) .rhythms-download_note::before,html:not(.rhythms-send) .rhythms-download_note::after{display:inline-block;font-size:.8125rem;line-height:1.5}
+  html:not(.rhythms-send) .rhythms-download_note::before{content:"Rhythms is a free Mac app."}
+  html:not(.rhythms-send) .rhythms-download_note::after{content:"Send yourself the link.";margin-left:.3em}
+}
+@media (hover:none) and (pointer:coarse) and (min-width:375px){
+  html:not(.rhythms-send) .rhythms-nav_download-text{display:block;white-space:nowrap;font-size:0;letter-spacing:0}
+  html:not(.rhythms-send) .rhythms-nav_download-text::after{content:"Send to Mac";font-size:.8125rem;letter-spacing:.05em}
+}
+/* Touch: after a tap the button stayed blue (hover sticks there), and since it now stays on screen you saw it */
+@media (hover:none){.rhythms-download:hover{background-color:var(--brand-colors--dark_gray);transform:none;box-shadow:inset 0 1px #ffffff2e,0 0 0 1px #00000038,0 16px 34px -14px #3d3a3599}
+  html.dfs-night .rhythms-download:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 34px -14px rgba(0,0,0,.7)}}
+/* Going back or forward to a #section lands under the nav like a click on the nav does */
+section[id]{scroll-margin-top:4rem}
+/* The hero's app window between a phone and a tablet (480 to 767): it shrank to 0.44 at 480, unreadable. Like on
+   a phone it now shows its left part at a size you can read (0.76 to 0.95) and is a picture there, so a tap
+   can't open a rhythm and squeeze the list. main.js fit() reads --rhythms-app-fit. */
+@media (min-width:480px) and (max-width:767px){
+  .section_rhythms-hero{overflow-x:hidden;overflow-x:clip}
+  .rhythms-hero_visual .rhythms-window{margin-right:-4.5rem}
+  .rhythms-hero_visual .rhythms-app{pointer-events:none}
+}
+@media (min-width:480px) and (max-width:599px){.rhythms-hero_visual .rhythms-app_frame{--rhythms-app-fit:640;aspect-ratio:640/596}}
+@media (min-width:600px) and (max-width:767px){.rhythms-hero_visual .rhythms-app_frame{--rhythms-app-fit:800;aspect-ratio:800/596}}
+/* FAQ: the same heading size and room as the other sections (it was 44px and 80px); the questions keep their column */
+@media (min-width:992px){.section_rhythms-pricing~.section_faq>.padding-section-medium{padding-top:7rem;padding-bottom:7rem}
+  .section_rhythms-pricing~.section_faq h2{font-size:3.5rem;line-height:1.05}}
+/* Amber's small steppers, Tidy's ⓘ: a finger-sized area */
+@media (pointer:coarse){.rhythms-ap_step button::after{top:-8px;bottom:-8px}}

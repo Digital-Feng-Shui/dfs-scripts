@@ -112,7 +112,10 @@ html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0
 .rhythms-table_pro{position:absolute;left:calc(50% + 1.125rem);top:50%;transform:translateY(-50%);padding:.1875rem .375rem;border-radius:2px;background:var(--brand-colors--light-bage);color:var(--rhythms-blue-text,#0277b6);font-size:.625rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
 .rhythms-table_footnote{max-width:62rem;margin-left:auto;margin-right:auto;text-align:center;font-size:.75rem;line-height:1.5;color:var(--brand-colors--light-gray)}
 @media (max-width:479px){.rhythms-table_pro{left:calc(50% + .875rem);padding:.125rem .25rem;font-size:.5625rem;letter-spacing:.06em}}
-@media (max-width:359px){.rhythms-table_pro{left:50%;top:calc(50% + 1.375rem);transform:translate(-50%,-50%)}}
+@media (max-width:479px){.rhythms-table_pro{left:50%;top:calc(50% + 1.375rem);transform:translate(-50%,-50%)}
+  /* the other apps' cells are short on phones: tick and chip sit as one centred pair, clear of the row line */
+  .rhythms-table_cell:not(.is-rhythms):has(.rhythms-table_pro) svg{transform:translateY(-.375rem)}
+  .rhythms-table_cell:not(.is-rhythms) .rhythms-table_pro{top:calc(50% + .65rem)}}   /* was 359px: beside the tick the chip ran out of the cell at 360 to 375 */
 /* Testimonials: all three columns stop while someone reads (the pointer anywhere on them, or a finger held on a card) */
 @media (hover:hover){.rhythms-reviews_columns:hover .rhythms-reviews_track{animation-play-state:paused}}
 .rhythms-reviews_columns.is-held .rhythms-reviews_track{animation-play-state:paused}

@@ -7844,6 +7844,9 @@
   //                                the spot is read from where the button sits.
   //   [data-rhythms-pro]           "pro" or "lifetime": a buy button. Until the checkout exists its own link is the
   //                                mail for a code, so it still leads somewhere if this script doesn't run.
+  // The link from the first moment is this zip, which every release has. Once the feed is read, the newest
+  // build's disk image takes over when the host has it (the window with "Drag Rhythms into Applications"): a zip
+  // lets people run the app straight from Downloads, where macOS runs a hidden copy and updates can't land (Rim, 7 Dec).
   var RHYTHMS_ZIP = 'https://updates.digital-fengshui.com/Rhythms-0.77.0.zip';
   var RHYTHMS_CODE_MAIL = 'mailto:info@digital-fengshui.com?subject=A%20code%20for%20Rhythms';   // the same mail the app's code screen writes
   function dfsRhythmsDownload() {
@@ -7877,24 +7880,28 @@
       try { if (pixel && dfsConsent('marketing') && typeof window.fbq === 'function' && el.getAttribute('data-fb-event') !== pixel) window.fbq(custom ? 'trackCustom' : 'track', pixel, data); } catch (e) {}
       try { if (dfsConsent('analytics') && typeof window.gtag === 'function') window.gtag('event', ga, data); } catch (e) {}
     };
-    // A Lead is a person, not a click: the Pixel gets one per page view, and only from a Mac (the zip is
+    // A Lead is a person, not a click: the Pixel gets one per page view, and only from a Mac (the app is
     // no use anywhere else). GA still hears every click.
     var onMac = /Mac/.test(navigator.platform || navigator.userAgent || ''), led = false;
-    var version = function () { return (url.match(/Rhythms-([\d.]+)\.zip$/) || [])[1] || ''; };
+    var version = function () { return (url.match(/Rhythms-([\d.]+)\.(?:dmg|zip)$/) || [])[1] || ''; };
 
     // The card: built at the first click.
     var dialog, body;
-    var STEPS = [
-      ['Drag Rhythms to Applications.', 'Open the zip in your Downloads folder first. Safari may have done that for you.'],
-      ['Open it and pick Continue as free.', 'It’s signed and checked by Apple, so it opens like any other app. No account, no card.'],
-      ['Turn on website blocking.', 'macOS asks for your password once. Later it asks for one more permission for your browser. Say yes, and a blocked tab turns into the calm page.']
-    ];
+    // Only the install: the app's own first screens take it from there. The file's name is the one being
+    // downloaded, so it's the one to look for.
+    var steps = function () {
+      return [
+        ['Open the download.', '<span>' + url.split('/').pop() + '</span>, in your Downloads folder.'],
+        ['Drag Rhythms into Applications.', ''],
+        ['Open Rhythms from Applications.', 'No account, no card.']
+      ];
+    };
     var title = function (text) { return '<h2 class="rhythms-get_title" id="rhythms-get-title" tabindex="-1">' + text + '</h2>'; };
     var VIEW = {
       download: function () {
         return title('Rhythms is on its way.') +
-          '<ol class="rhythms-get_steps" role="list">' + STEPS.map(function (s, i) {
-            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><div><strong>' + s[0] + '</strong><p>' + s[1] + '</p></div></li>';
+          '<ol class="rhythms-get_steps" role="list">' + steps().map(function (s, i) {
+            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><div><strong>' + s[0] + '</strong>' + (s[1] ? '<p>' + s[1] + '</p>' : '') + '</div></li>';
           }).join('') + '</ol>' +
           '<p class="rhythms-get_foot">Nothing downloading? <a href="' + url + '">Try again</a></p>';
       },
@@ -8014,7 +8021,13 @@
           });
           if (n > top && /^https:\/\/updates\.digital-fengshui\.com\/Rhythms-[\d.]+\.zip$/.test(zip)) { top = n; best = zip; }
         });
-        if (best) { url = best; point(); }
+        if (!best) return;
+        // That build's disk image, when it's there (the host answers a missing file with its front page, so the
+        // type is checked too); otherwise its zip, which every release has.
+        var dmg = best.replace(/\.zip$/, '.dmg');
+        return fetch(dmg, { method: 'HEAD' }).then(function (r) {
+          url = r.ok && !/html/.test(r.headers.get('content-type') || '') ? dmg : best; point();
+        });
       }).catch(function () {});
     };
     if (window.requestIdleCallback) window.requestIdleCallback(newest, { timeout: 4000 }); else setTimeout(newest, 1500);

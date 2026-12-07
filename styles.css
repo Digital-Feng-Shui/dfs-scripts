@@ -1690,6 +1690,7 @@ html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
 .rhythms-get_foot a{color:var(--get-ink);text-decoration:underline;text-underline-offset:3px;transition:color .3s}
 .rhythms-get_foot a:hover{color:var(--get-blue)}
 .rhythms-get_foot a span{white-space:nowrap}
+.rhythms-get_steps p span{white-space:nowrap}
 /* Touch: a tap left the button blue (hover sticks there until the next tap), and the small ✕ gets a finger-sized area */
 @media (hover:none){.rhythms-get_btn:hover{background:var(--get-ink);color:var(--get-on)}.rhythms-get_close:hover{background:var(--get-tile);color:var(--get-ink)}}
 @media (pointer:coarse){.rhythms-get_close::after{content:"";position:absolute;inset:-6px}}

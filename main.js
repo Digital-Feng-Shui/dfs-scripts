@@ -132,6 +132,8 @@
   // switching, things that only show after login), tell Lenis, at most once a frame. Without this its
   // cached height goes stale and the bottom of the page can't be reached.
   function dfsScrollHeightWatch() {
+    // Reduced motion: the wheel scrolls the page the plain way (Lenis stays for the code that asks it to jump)
+    if (window.lenis && window.lenis.options && window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.lenis.options.smoothWheel = false;
     if (!('ResizeObserver' in window)) return;
     var queued = false, last = 0;
     var watch = new ResizeObserver(function () {
@@ -504,6 +506,8 @@
     }
 
     async function initMaskTextScrollReveal() {
+      // Reduced motion: the headings simply stand there
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
       document.querySelectorAll('[data-split="heading"]').forEach(heading => {
         // Find the split type, the default is 'lines'
         const type = heading.dataset.splitReveal || 'lines'
@@ -534,6 +538,9 @@
               scrollTrigger: {
                 trigger: heading,
                 start: `clamp(top ${startPct}%)`,
+                // every line has landed by the time the heading is near mid-screen (without an end it ran
+                // until the heading left the screen, so the last words were still hidden where people read)
+                end: `clamp(top ${startPct - 35}%)`,
                 scrub: true
                 // once: true
               }
@@ -601,7 +608,7 @@
       });
       const ease = window.CustomEase ? CustomEase.create("dfsKeeper", "0.625,0.05,0,1") : "power2.inOut";
       let angle = 0;
-      setInterval(() => {
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
         angle += 45;
         gsap.to(rings, { rotation: angle, duration: 0.6, ease, transformOrigin: "50% 50%" });
         gsap.to(inners, { rotation: -angle, duration: 0.6, ease, transformOrigin: "50% 50%" });
@@ -735,6 +742,40 @@
     function initAccordionCSS() {
       document.querySelectorAll('[data-accordion-css-init]').forEach((accordion) => {
         const closeSiblings = accordion.getAttribute('data-accordion-close-siblings') === 'true';
+
+        // Keyboard and screen readers (7 Dec): the FAQ's question becomes a real button inside its heading, so
+        // Tab reaches it and Enter or Space opens it; any other toggle (the course menu) gets the same as a
+        // role. aria-expanded follows data-accordion-status, whoever sets it.
+        accordion.querySelectorAll('[data-accordion-toggle]').forEach((toggle, i) => {
+          const item = toggle.closest('[data-accordion-status]');
+          if (!item) return;
+          const heading = toggle.querySelector('.accordion-css__item-h3');
+          const panel = item.querySelector('.accordion-css__item-bottom');
+          let button = toggle;
+          if (heading && !heading.querySelector('a, button')) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'accordion-css__button';
+            while (heading.firstChild) button.appendChild(heading.firstChild);
+            heading.appendChild(button);
+          } else {
+            toggle.setAttribute('role', 'button');
+            toggle.tabIndex = 0;
+            toggle.addEventListener('keydown', (event) => {
+              if (event.target !== toggle || (event.key !== 'Enter' && event.key !== ' ')) return;
+              event.preventDefault();
+              toggle.click();
+            });
+          }
+          if (panel) {
+            if (!panel.id) panel.id = 'accordion-' + [...document.querySelectorAll('[data-accordion-css-init]')].indexOf(accordion) + '-' + i;
+            button.setAttribute('aria-controls', panel.id);
+          }
+          toggle.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
+          const sync = () => button.setAttribute('aria-expanded', item.getAttribute('data-accordion-status') === 'active');
+          sync();
+          new MutationObserver(sync).observe(item, { attributes: true, attributeFilter: ['data-accordion-status'] });
+        });
 
         accordion.addEventListener('click', (event) => {
           const toggle = event.target.closest('[data-accordion-toggle]');
@@ -4781,6 +4822,12 @@
       var inset = (parseFloat(getComputedStyle(well).fontSize) || 16) * scale;
       return Math.min(1, Math.max(0, (e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2)));
     }
+    // A ruler taken with the pointer shows no focus ring, one reached or moved with the keyboard does. (The browser
+    // can't tell: after typing in the text, a click on a ruler counts as keyboard focus in Chrome)
+    document.addEventListener('pointerdown', function (e) { var r = e.target.closest && e.target.closest('.rhythms-es_ruler'); if (r) r.classList.add('is-pointed'); }, true);
+    ['keydown', 'focusout'].forEach(function (type) {
+      document.addEventListener(type, function (e) { if (e.target.classList && e.target.classList.contains('rhythms-es_ruler')) e.target.classList.remove('is-pointed'); }, true);
+    });
     var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
     var wrapDay = function (m) { return ((m % 1440) + 1440) % 1440; };
     var hhmm = function (m) { m = wrapDay(m); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
@@ -5048,7 +5095,7 @@
       opts = opts || {};
       host.classList.add('rhythms-rk', 'rhythms-to');
       host.innerHTML = '<div class="rhythms-to_ask"><span>A moment to ask: do I really want this?</span><span class="rhythms-to_count"></span></div>' +
-        '<div class="rhythms-to_strip" data-lenis-prevent=""><div class="rhythms-to_text"></div><div class="rhythms-to_skel" aria-hidden="true"></div>' +
+        '<div class="rhythms-to_strip"><div class="rhythms-to_text"></div><div class="rhythms-to_skel" aria-hidden="true"></div>' +
         '<textarea class="rhythms-to_input" aria-label="Type the text shown" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-gramm="false" rows="1"></textarea></div>';
       // The foot (ring, words a minute, what's wrong, the two buttons) sits under the text, or where opts.foot says
       var footEl = document.createElement('div');
@@ -5125,7 +5172,7 @@
         paint();
       }
       function attempt() {
-        if (typed === target && target) { if (opts.onUnlock) opts.onUnlock(); return; }
+        if (typed === target && target) { if (opts.onUnlock) opts.onUnlock(started ? Date.now() - started : 0); return; }
         errorEl.textContent = wrong.length ? 'Go back and fix the red letters first.' : 'Not finished yet. Carry on.';
       }
       input.addEventListener('input', function () {
@@ -5147,11 +5194,15 @@
       input.addEventListener('blur', function () { strip.classList.remove('is-typing'); });
       strip.addEventListener('pointerdown', function (e) { e.preventDefault(); input.focus({ preventScroll: true }); });
       strip.addEventListener('wheel', function (e) {   // a look further down by hand; the next key brings the line back
+        // Only while you're typing in it does the wheel belong to the text. Otherwise, and once the text is at its
+        // end, the page scrolls on over it (it used to hold the page for anyone just scrolling past)
+        if (!strip.classList.contains('is-typing')) return;
         var most = parseFloat(getComputedStyle(strip).maxHeight) || 320, full = textEl.offsetHeight;
         if (full <= most) return;
         var next = Math.max(0, Math.min(full - most, scrolled + e.deltaY));
         if (next === scrolled) return;
         e.preventDefault();
+        e.stopPropagation();   // the page's smooth scroll stays out of it
         scrolled = next;
         textEl.style.transition = 'none'; textEl.style.transform = 'translateY(' + (-next) + 'px)'; textEl.offsetHeight; textEl.style.transition = '';
       }, { passive: false });
@@ -5213,12 +5264,23 @@
     function tip(len) {
       if (!tipText) return;
       var t = kit.tipFor(len);
-      tipText.textContent = t.text;
+      // The app's warning points at See demo, which this section doesn't have: the text to type is already open beside it
+      tipText.textContent = t.warns ? 'That’s a long text. Type a few lines first, so you know what you’re asking of yourself.' : t.text;
       if (tipLabel) tipLabel.textContent = t.warns ? 'Digital Feng Shui warning' : 'Digital Feng Shui tip';
       if (tipBox) tipBox.classList.toggle('is-warning', t.warns);
     }
+    // "Unlocked." says how long the typing took, from the first key to Unlock: the pause the lock asked for
+    var doneText = done && done.querySelector('.rhythms-unlock_done-text'), took = done && done.querySelector('[data-to-took]');
+    if (!took && doneText) { took = document.createElement('span'); took.setAttribute('data-to-took', ''); doneText.insertBefore(took, doneText.firstChild); }
+    function showTook(ms) {
+      if (!took) return;
+      var s = Math.round(ms / 1000), m = Math.floor(s / 60), parts = [];
+      if (m) parts.push(m + (m === 1 ? ' minute' : ' minutes'));
+      if (s % 60 || !m) parts.push(s % 60 + (s % 60 === 1 ? ' second' : ' seconds'));
+      took.textContent = s > 0 ? 'That took you ' + parts.join(' ') + '. ' : '';
+    }
     var typing = kit.typeOver(typeHost, {
-      onUnlock: function () { typing.blur(); showDone(true); }
+      onUnlock: function (ms) { typing.blur(); showTook(ms); showDone(true); }
     });
     // While the slider moves the text is "loading": soft bars for as many lines as it will have. A second after
     // it's let go, the new text is there (Rim, 3 Dec)
@@ -5246,8 +5308,8 @@
   // light as a pixel curve (Light.Timeline) with sunrise and sunset worked out for where the visitor is
   // (NOAA's equations, Light.Sun; the place guessed from the time zone, as the app does before you set one),
   // the ruler for the light you're in (drag it and it's kept for that part of the day), and Full settings:
-  // wake up, bedtime, the place. While the section's middle stays put, scrolling runs the afternoon and
-  // evening, from noon to a while after bedtime, and the whole screen warms with it: a fixed layer multiplies
+  // wake up, bedtime, the place. While the section's middle stays put, scrolling runs the evening, from a
+  // little before the first evening light to a while after bedtime, and the whole screen warms with it: a fixed layer multiplies
   // the page by Amber's own channel factors (Light.Temperature: Kim et al. 2002, relative to 6500 K,
   // sRGB-encoded), which is what Amber's gamma table does to a Mac. Past the section the morning comes back.
   // =========================================================
@@ -5256,6 +5318,7 @@
     if (!sec) return;
     var demo = sec.querySelector('[data-amber-demo]');
     if (!demo) return;
+    var head = sec.querySelector('.rhythms-section_head');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ---------- the light: kelvin to what it does to red, green and blue ----------
@@ -5357,13 +5420,14 @@
     // Daytime starts at sunrise or when you wake, whichever comes first; sunset light at sunset; bedtime light
     // a number of hours before you wake. Each change is spread over an hour, centred on its moment.
     var S = { day: 6500, sunset: 3400, bedtime: 1900, wake: 7 * 60, hours: 9, on: true, zone: homeZone, guess: true };
-    var sun = null, moments = [];
+    var sun = null, moments = [], firstEvening = 0;
     var smooth = function (t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
     function plan() {
       var p = PLACES[S.zone];
       sun = sunTimes(p[1], p[2], offsetOf(S.zone));
       var rise = sun.rise == null ? 7 * 60 : sun.rise, set = sun.set == null ? 19 * 60 : sun.set;
       var dayStart = Math.min(rise, S.wake), bed = 1440 + S.wake - S.hours * 60;
+      firstEvening = set > dayStart && set < bed ? set : bed;
       moments = [];
       [-1, 0, 1].forEach(function (d) {
         moments.push([d * 1440 + dayStart, 'day']);
@@ -5388,9 +5452,18 @@
       if (p === 'sunset') return n ? 'Bedtime at ' + clock(n[0]) : 'Sunset';
       return n ? 'Daytime at ' + clock(n[0]) : 'Bedtime';
     }
-    // The evening the scrolling runs through: noon until a while after the bedtime light is in
-    var START = 12 * 60;
-    var endOf = function () { return 1440 + S.wake - S.hours * 60 + 105; };
+    // The evening the scrolling runs through, the time for a place in the scroll (0…1). Whatever the season: from
+    // the first evening light coming in (sunset, or bedtime when the sun sets after it; the app leaves sunset out
+    // then) until the bedtime light is in. Before it about an eighth of the scroll is still daytime, after it about
+    // a sixth stays in the night. The hours between the two changes, when the light stands still, pass quicker: in
+    // 45 minutes' worth of scroll at most (7 Dec: it ran from noon at one pace; in June most of the scroll was
+    // daytime with nothing to see, in December half of it was one unchanging sunset)
+    function evening(p) {
+      var bed = 1440 + S.wake - S.hours * 60, from = firstEvening - 30, still = firstEvening + 30;
+      var gap = Math.max(0, bed - 30 - still), shown = Math.min(gap, 45), whole = (bed + 30 - from - (gap - shown)) / (1 - 0.12 - 0.16);
+      var t = from - whole * 0.12 + p * whole;
+      return t <= still || !gap ? t : t < still + shown ? still + (t - still) * gap / shown : t + gap - shown;
+    }
 
     // ---------- the pieces ----------
     var cells = function (list) { return list.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join(''); };
@@ -5420,14 +5493,14 @@
     }
     var step = function (key, label) {
       return '<div class="rhythms-ap_step" data-step="' + key + '"><span class="rhythms-ap_label">' + label + '</span><b></b><em></em>' +
-        '<button type="button" data-by="-1" aria-label="Earlier"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>' +
-        '<button type="button" data-by="1" aria-label="Later"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6 2v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>';
+        '<button type="button" data-by="-1" aria-label="' + label + ' earlier"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>' +
+        '<button type="button" data-by="1" aria-label="' + label + ' later"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M6 2v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>';
     };
     demo.innerHTML = '<div class="rhythms-amber_desk"><div class="rhythms-amber_menubar">' + sys('wifi') + sys('batt') + sys('cc') +
       '<span class="rhythms-amber_item is-amber" data-amber-icon></span><span class="rhythms-amber_clock" data-amber-clock></span></div>' +
       '<div class="rhythms-ap">' +
       '<div class="rhythms-ap_head"><div class="rhythms-ap_title" data-ap="title"></div>' +
-      '<button type="button" class="rhythms-ap_toggle" role="switch" aria-label="Amber on" data-ap="toggle"><i></i></button></div>' +
+      '<button type="button" class="rhythms-ap_toggle" role="switch" aria-label="Amber" data-ap="toggle"><i></i></button></div>' +
       '<div class="rhythms-ap_label rhythms-ap_sub" data-ap="sub"></div>' +
       '<canvas class="rhythms-ap_day" data-ap="day" aria-hidden="true"></canvas>' +
       '<div class="rhythms-ap_light"><span class="rhythms-ap_label" data-ap="lamp"></span><span class="rhythms-ap_label" data-ap="kelvin"></span></div>' +
@@ -5438,16 +5511,16 @@
       '<span class="rhythms-ap_tag" data-ap="guess">Guess</span>' +
       '<button type="button" class="rhythms-ap_square" data-ap="home" aria-label="Use my location" title="Use my location">' +
       '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M10.5 1.5 1.5 5.4l3.7 1.4 1.4 3.7z" fill="currentColor"/></svg></button>' +
-      '<button type="button" class="rhythms-ap_small has-roll" data-ap="change">' + rollWord('Change') + '</button></div>' +
+      '<button type="button" class="rhythms-ap_small has-roll" data-ap="change" aria-label="Change place">' + rollWord('Change') + '</button></div>' +
       '<div class="rhythms-ap_label" data-ap="sun"></div></div></div></div>' +
-      '<button type="button" class="rhythms-ap_button has-roll" data-ap="full"></button>' +
+      '<button type="button" class="rhythms-ap_button has-roll" data-ap="full" aria-label="Full settings" aria-expanded="false"></button>' +
       '</div></div><div class="rhythms-amber_hint" data-amber-hint>Scroll into the evening</div>';
     var q = function (name) { return demo.querySelector('[data-ap="' + name + '"]'); };
     var panel = demo.querySelector('.rhythms-ap'), titleEl = q('title'), subEl = q('sub'), toggle = q('toggle'), canvas = q('day');
     var lampEl = q('lamp'), kelvinEl = q('kelvin'), ruler = q('ruler'), pin = demo.querySelector('.rhythms-ap_pin'), fold = q('fold'), full = q('full');
     var iconEl = demo.querySelector('[data-amber-icon]'), clockEl = demo.querySelector('[data-amber-clock]'), hint = demo.querySelector('[data-amber-hint]');
     var TITLE = { day: 'Daytime', sunset: 'Sunset', bedtime: 'Bedtime' }, MARK = { day: 'sun', sunset: 'sunset', bedtime: 'moon' };
-    var now = START, held = null, open = false, shownIcon = null;
+    var now = 0, held = null, open = false, shownIcon = null;
 
     // Today's light as a pixel curve (Light.Timeline): cool at the top, warm at the bottom, two points a pixel.
     // Dashed hairlines mark sunrise and sunset, a blue one marks now, and a pixel sun or moon rides the curve.
@@ -5520,7 +5593,7 @@
       bed.querySelector('b').textContent = clock(S.wake - S.hours * 60);
       bed.querySelector('em').textContent = S.hours + ' h before';
       full.innerHTML = rollWord(open ? 'Hide settings' : 'Full settings');
-      full.setAttribute('aria-label', open ? 'Hide settings' : 'Full settings');
+      full.setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
     // ---------- the screen: one fixed layer that multiplies the page ----------
@@ -5547,6 +5620,7 @@
       if (e.button) return;
       e.preventDefault();
       try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+      ruler.classList.add('is-pointed');   // taken with the pointer: no focus ring
       ruler.focus({ preventScroll: true });
       held = spot(e);
       setLight(KMIN + held * (KMAX - KMIN));
@@ -5560,10 +5634,13 @@
       var d = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : 0;
       if (!d) return;
       e.preventDefault(); e.stopPropagation();
+      ruler.classList.remove('is-pointed');
       setLight(S[phaseAt(now)] + d * 100);
     });
+    ruler.addEventListener('blur', function () { ruler.classList.remove('is-pointed'); });
     toggle.addEventListener('click', function () { S.on = !S.on; paint(); warm(); });
-    full.addEventListener('click', function () { open = !open; fold.classList.toggle('is-open', open); paint(); });
+    fold.inert = true;   // folded away, its buttons are out of the Tab order too
+    full.addEventListener('click', function () { open = !open; fold.classList.toggle('is-open', open); fold.inert = !open; paint(); });
     demo.addEventListener('click', function (e) {
       var by = e.target.closest('[data-by]');
       if (by) {
@@ -5579,7 +5656,7 @@
 
     // ---------- scrolling runs the evening ----------
     // The scroll sets where the evening should be; the clock glides there, a little behind, frame by frame
-    var want = START, glide = 0, lastFrame = 0;
+    var want = 0, glide = 0, lastFrame = 0;
     function glideStep(t) {
       var dt = lastFrame ? Math.min(64, t - lastFrame) : 16;
       lastFrame = t;
@@ -5590,10 +5667,17 @@
       warm();
     }
     function follow(jump) {
-      var r = sec.getBoundingClientRect(), vh = window.innerHeight, span = Math.max(1, r.height - vh);
-      var p = Math.min(1, Math.max(0, -r.top / span));
-      want = reduce ? 1440 + S.wake - S.hours * 60 + 30 : START + p * (endOf() - START);
-      away = r.bottom < vh ? smooth((vh - r.bottom) / (vh * 0.8)) : 0;   // morning, as you move on
+      var r = sec.getBoundingClientRect(), vh = window.innerHeight, lead = 0, rest = vh;
+      // Stacked (tablet, phone) the words scroll away first and only the desktop stays put: the evening runs from
+      // the moment it stops until the moment it moves on, or on a tall screen until the next section starts to show
+      if (head && getComputedStyle(demo).position === 'sticky') {
+        var pinTop = parseFloat(getComputedStyle(demo).top) || 0;
+        lead = Math.max(0, head.getBoundingClientRect().bottom - r.top - pinTop);
+        rest = Math.min(vh, Math.max(pinTop + demo.offsetHeight, vh * 0.85));
+      }
+      var p = Math.min(1, Math.max(0, (-r.top - lead) / Math.max(1, r.height - rest - lead)));
+      want = reduce ? 1440 + S.wake - S.hours * 60 + 30 : evening(p);
+      away = r.bottom < rest ? smooth((rest - r.bottom) / (vh * 0.35)) : 0;   // morning, as you move on: back before the next section is well in view
       inView = r.top > vh || r.bottom < 0 ? 0 : 1;
       hint.style.opacity = p > 0.04 || reduce ? 0 : 1;
       if (jump === true || reduce || !inView) { cancelAnimationFrame(glide); glide = 0; lastFrame = 0; now = want; paint(); warm(); return; }
@@ -5616,17 +5700,18 @@
 
   // =========================================================
   // RHYTHMS TIDY MENU BAR — a working copy of Tidy menu bar on the Rhythms page (Rim, 1 Dec: "a true
-  // prototype"). Up top the right side of a Mac menu bar, close up; under it the app's three rows
-  // (MenuBarView: Visible, Hidden, Always hidden, each with its line) and Activate. Drag an icon to
-  // another row and the bar follows. Point at the ··· (tap on a phone) and Hidden comes back until the
-  // pointer leaves; hold ⌥ as well for Always hidden. Every icon can go in any row, the star too: the
-  // ··· and Arrange always bring it back (Rim, 1 Dec). Icons: Phosphor, fill weight (MIT).
+  // prototype"; 7 Dec: "looks a lot different than the real thing"). A piece of desktop: up top the right side
+  // of a Mac menu bar, close up; under it the app's window on its Tidy menu bar page, drawn as MenuBarView
+  // draws it (title, ✕, Activate, then Visible, Hidden and Always hidden as three pieces of menu bar, each
+  // with its ⓘ). Drag an icon to another row, or to another place in its row, and the bar follows. Point at
+  // the ··· (tap on a phone) and Hidden comes back until the pointer leaves; hold ⌥ as well for Always
+  // hidden. Rhythms' own star can hide, but not in Always hidden: the app's note says why.
+  // Icons: Phosphor, fill weight (MIT).
   // =========================================================
   function dfsRhythmsTidy() {
     var demo = document.querySelector('[data-rhythms-tidy]');
     if (!demo) return;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var canHover = window.matchMedia('(hover: hover)').matches;
     var P = {
       cloud: 'M247.93,124.52C246.11,77.54,207.07,40,160.06,40A88.1,88.1,0,0,0,81.29,88.67h0A87.48,87.48,0,0,0,72,127.73,8.18,8.18,0,0,1,64.57,136,8,8,0,0,1,56,128a103.66,103.66,0,0,1,5.34-32.92,4,4,0,0,0-4.75-5.18A64.09,64.09,0,0,0,8,152c0,35.19,29.75,64,65,64H160A88.09,88.09,0,0,0,247.93,124.52Zm-50.27,9.14a8,8,0,0,1-11.32,0L168,115.31V176a8,8,0,0,1-16,0V115.31l-18.34,18.35a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32A8,8,0,0,1,197.66,133.66Z',
       clip: 'M200,32H163.74a47.92,47.92,0,0,0-71.48,0H56A16,16,0,0,0,40,48V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm-72,0a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Zm32,128H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z',
@@ -5649,45 +5734,123 @@
     };
     var NAMES = { cloud: 'Cloud sync', clip: 'Clipboard', timer: 'Timer', music: 'Music', shield: 'VPN', chat: 'Chat', mic: 'Microphone', drop: 'Colour picker',
       bt: 'Bluetooth', head: 'Headphones', search: 'Search', wifi: 'Wi-Fi', batt: 'Battery', cc: 'Control Centre', star: 'Rhythms' };
+    // The rows and their ⓘ lines, word for word from the app (MenuBarSection)
     var ROWS = [['visible', 'Visible', 'Always in your menu bar.'],
-      ['hidden', 'Hidden', canHover ? 'Out of sight. Point at ··· and they’re back, until you move away.' : 'Out of sight. Tap ··· and they’re back.'],
-      ['never', 'Always hidden', canHover ? 'Tucked away deeper. Hold ⌥ while pointing at ··· to see them.' : 'Tucked away deeper.']];
-    var place = { visible: ['star', 'wifi', 'batt', 'cc'], hidden: ['cloud', 'music', 'shield', 'chat', 'bt', 'head'], never: ['clip', 'timer', 'mic', 'drop', 'search'] };
-    var ALL = ['clip', 'timer', 'mic', 'drop', 'search', 'cloud', 'music', 'shield', 'chat', 'bt', 'head', 'star', 'wifi', 'batt', 'cc'];
-    var on = false, reveal = 0;   // reveal: 0 none, 1 Hidden, 2 Hidden + Always hidden
+      ['hidden', 'Hidden', 'Out of sight. Point at ··· in the menu bar and they’re back, until you move away.'],
+      ['never', 'Always hidden', 'Tucked away deeper. Hold ⌥ (Option) while pointing at ··· to see them.']];
+    var LABEL = { visible: 'Visible', hidden: 'Hidden', never: 'Always hidden' };
+    // Control Centre and the clock close Visible and stay put, as on a Mac: they're not in these lists
+    var place = { visible: ['star', 'wifi', 'batt'], hidden: ['cloud', 'music', 'shield', 'chat', 'bt', 'head'], never: ['clip', 'timer', 'mic', 'drop', 'search'] };
+    var ALL = ['clip', 'timer', 'mic', 'drop', 'search', 'cloud', 'music', 'shield', 'chat', 'bt', 'head', 'star', 'wifi', 'batt'];
+    var on = false, reveal = 0, pinned = false;   // reveal: 0 none, 1 Hidden, 2 Hidden + Always hidden; pinned: clicked open
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    var now = new Date();
+    var clock = function () {
+      var d = new Date();
+      return '<span>' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' +
+        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + '</span>' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    };
+    var CROSS = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.75 1.75l8.5 8.5M10.25 1.75l-8.5 8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+    var INFO = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="5.4" stroke="currentColor" stroke-width=".9"/><path d="M6 5.5v3.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".75" fill="currentColor"/></svg>';
+    var STAYS = ' stays here: macOS doesn’t let it move';
+    var REFUSED = 'Rhythms’ icon can’t go in Always hidden: you’d lose your way back in. Hidden works.';
+    // A piece of desktop: the menu bar close up, and under it the app's window on the Tidy menu bar page (MenuBarView)
     demo.innerHTML = '<div class="rhythms-tidy_card">' +
-      '<div class="rhythms-tidy_desk"><div class="rhythms-tidy_bar"><div class="rhythms-tidy_items"></div>' +
-      '<div class="rhythms-tidy_clock">' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + '</div></div></div>' +
-      '<div class="rhythms-tidy_panel"><div class="rhythms-tidy_head"><span>Menu bar</span>' +
-      '<button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false">Active<span class="rhythms-tidy_toggle"></span></button></div>' +
-      '<div class="rhythms-tidy_rows">' + ROWS.map(function (r) {
-        return '<div class="rhythms-tidy_row" data-row="' + r[0] + '"><div class="rhythms-tidy_label"><b>' + r[1] + '</b><span>' + r[2] + '</span></div><div class="rhythms-tidy_chips"></div></div>';
-      }).join('') + '</div></div></div>';
+      '<div class="rhythms-tidy_bar"><div class="rhythms-tidy_items"></div>' +
+      '<div class="rhythms-tidy_item is-fixed" aria-hidden="true" title="' + NAMES.cc + '">' + icon('cc') + '</div>' +
+      '<div class="rhythms-tidy_clock" aria-hidden="true">' + clock() + '</div></div>' +
+      '<div class="rhythms-tidy_win"><div class="rhythms-tidy_lights" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '<div class="rhythms-tidy_page"><div class="rhythms-tidy_head"><div><div class="rhythms-tidy_title">Tidy menu bar</div><div class="rhythms-tidy_sub">Drag to arrange</div></div>' +
+      '<span class="rhythms-tidy_close" aria-hidden="true">' + CROSS + '</span></div><div class="rhythms-tidy_band"></div>' +
+      '<div class="rhythms-tidy_body"><button type="button" class="rhythms-tidy_switch" role="switch" aria-checked="false"><span class="rhythms-tidy_toggle"></span>Activate</button>' +
+      '<div class="rhythms-tidy_rows">' + ROWS.map(function (r, i) {
+        return '<div class="rhythms-tidy_row" data-row="' + r[0] + '"><div class="rhythms-tidy_label"><span>' + r[1] + '</span>' +
+          '<button type="button" class="rhythms-tidy_info" aria-label="About ' + r[1] + '" aria-describedby="rhythms-tidy-tip-' + i + '">' + INFO + '</button>' +
+          '<span class="rhythms-tidy_tip" role="tooltip" id="rhythms-tidy-tip-' + i + '">' + r[2] + '</span></div>' +
+          '<div class="rhythms-tidy_strip" role="group" aria-label="' + r[1] + '">' + (i ? '' :
+            '<span class="rhythms-tidy_fixed" title="' + NAMES.cc + STAYS + '">' + icon('cc') + '</span>' +
+            '<span class="rhythms-tidy_fixed is-clock" title="Clock' + STAYS + '">' + clock() + '</span>') + '</div></div>';
+      }).join('') + '<i class="rhythms-tidy_line"></i></div>' +
+      '<span class="rhythms-tidy_sr" id="rhythms-tidy-keys">Space picks it up, the arrow keys move it, Space drops it.</span>' +
+      '<span class="rhythms-tidy_sr" aria-live="polite"></span></div></div></div>' +
+      '<div class="rhythms-tidy_toast" aria-hidden="true">' + icon('star') + '<div><b>Tidy menu bar</b><span>' + REFUSED + '</span></div>' +
+      '<button type="button" tabindex="-1">' + CROSS + '</button><i></i></div></div>' +
+      '<div class="rhythms-tidy_hint">Hold an icon to move it</div>';
+    var card = demo.querySelector('.rhythms-tidy_card'), win = demo.querySelector('.rhythms-tidy_win');
     var itemsEl = demo.querySelector('.rhythms-tidy_items'), sw = demo.querySelector('.rhythms-tidy_switch');
-    var rowsEl = demo.querySelector('.rhythms-tidy_rows');
-    // One node per icon in the bar, kept, so a move slides instead of jumping
+    var rowsEl = demo.querySelector('.rhythms-tidy_rows'), line = demo.querySelector('.rhythms-tidy_line');
+    var live = demo.querySelector('[aria-live]'), toast = demo.querySelector('.rhythms-tidy_toast');
+    var rowEls = {}, strips = {};
+    ROWS.forEach(function (r) { rowEls[r[0]] = rowsEl.querySelector('[data-row="' + r[0] + '"]'); strips[r[0]] = rowEls[r[0]].querySelector('.rhythms-tidy_strip'); });
+    var rowOf = function (n) { return place.visible.indexOf(n) > -1 ? 'visible' : place.hidden.indexOf(n) > -1 ? 'hidden' : 'never'; };
+    var say = function (text) { live.textContent = text; };
+    // An icon slides to its new place from where it was (the app's Motion.out(0.45))
+    function glide(el, dx, dy) {
+      if (reduce || !el.animate || (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5)) return;
+      el._glide = el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(0,0)' }], { duration: 450, easing: 'cubic-bezier(.33,1,.68,1)' });
+    }
+    // One node per icon in the bar, kept, so a move slides instead of jumping. The ··· is Rhythms' own: three small
+    // squares, filled while icons are tucked away, open while they show
     var nodes = {};
     ALL.concat(['dots']).forEach(function (n) {
-      var el = document.createElement('div');
+      var el = document.createElement(n === 'dots' ? 'button' : 'div');
       el.className = 'rhythms-tidy_item' + (n === 'star' ? ' is-star' : '') + (n === 'dots' ? ' is-dots' : '');
-      el.innerHTML = n === 'dots' ? '<svg viewBox="0 0 15 4" fill="currentColor" aria-hidden="true"><rect width="3.5" height="3.5"/><rect x="5.75" width="3.5" height="3.5"/><rect x="11.5" width="3.5" height="3.5"/></svg>' : icon(n);
-      if (n !== 'dots') el.title = NAMES[n];
+      el.innerHTML = n === 'dots' ? '<svg viewBox="0 0 15.5 3.5" fill="currentColor" stroke="currentColor" aria-hidden="true"><rect x=".5" y=".5" width="2.5" height="2.5"/><rect x="6.5" y=".5" width="2.5" height="2.5"/><rect x="12.5" y=".5" width="2.5" height="2.5"/></svg>' : icon(n);
+      if (n === 'dots') { el.type = 'button'; el.setAttribute('aria-label', 'Show the hidden icons'); el.setAttribute('aria-pressed', 'false'); }
+      else { el.title = NAMES[n]; el.setAttribute('aria-hidden', 'true'); }
       nodes[n] = el;
     });
     var dots = nodes.dots;
+    place.never.concat(place.hidden, ['dots'], place.visible).forEach(function (n) { itemsEl.appendChild(nodes[n]); });
+    // The same icons in the rows: buttons you can pick up
+    var chips = {};
+    ALL.forEach(function (n) {
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'rhythms-tidy_chip';
+      el.setAttribute('data-chip', n);
+      el.setAttribute('aria-label', NAMES[n]);
+      el.setAttribute('aria-describedby', 'rhythms-tidy-keys');
+      el.title = NAMES[n];
+      el.tabIndex = n === 'star' ? 0 : -1;
+      el.innerHTML = icon(n);
+      chips[n] = el;
+    });
+    var movers = [], settle = 0;   // icons whose place in the bar has yet to follow their row
     function paintBar() {
       // Left to right like the real bar: Always hidden, Hidden, the ···, Visible. The same order on and off: only
-      // a drag between the rows moves an icon
-      var order = place.never.concat(place.hidden, ['dots'], place.visible);
-      var same = order.every(function (n, i) { return itemsEl.children[i] === nodes[n]; });
-      if (!same) order.forEach(function (n) { itemsEl.appendChild(nodes[n]); });
+      // a move between the rows moves an icon
+      var order = place.never.concat(place.hidden, ['dots'], place.visible), shown = {};
+      order.forEach(function (n) {
+        shown[n] = n === 'dots' ? on : !on || place.visible.indexOf(n) > -1 || (reveal >= 1 && place.hidden.indexOf(n) > -1) || (reveal >= 2 && place.never.indexOf(n) > -1);
+      });
+      // An icon that changed rows takes its new place in the bar: unseen while it's folded away, gliding when it shows
+      // before and after. One on its way out folds away where it is first and changes place after.
+      if (movers.length) {
+        var wait = movers.filter(function (n) { return nodes[n].offsetWidth > 0 && !shown[n]; });
+        var go = movers.filter(function (n) { return wait.indexOf(n) < 0; });
+        if (go.length) {
+          var first = {};
+          order.forEach(function (n) { first[n] = nodes[n].getBoundingClientRect().left; });
+          go.forEach(function (n) {
+            var i = order.indexOf(n) + 1;
+            while (i < order.length && wait.indexOf(order[i]) > -1) i++;
+            var before = i < order.length ? nodes[order[i]] : null;
+            if (nodes[n].nextSibling !== before) itemsEl.insertBefore(nodes[n], before);
+          });
+          order.forEach(function (n) {
+            var el = nodes[n];
+            if (el._glide) el._glide.cancel();
+            if (el.offsetWidth) glide(el, first[n] - el.getBoundingClientRect().left, 0);
+          });
+        }
+        movers = wait;
+        clearTimeout(settle);
+        if (wait.length) settle = setTimeout(paintBar, 700);
+      }
       var changing = [];
       order.forEach(function (n) {
-        var shown = n === 'dots' ? on : !on || place.visible.indexOf(n) > -1 || (reveal >= 1 && place.hidden.indexOf(n) > -1) || (reveal >= 2 && place.never.indexOf(n) > -1);
-        if (nodes[n].classList.contains('is-gone') === shown) changing.push(n);
-        nodes[n].classList.toggle('is-gone', !shown);
+        if (nodes[n].classList.contains('is-gone') === shown[n]) changing.push(n);
+        nodes[n].classList.toggle('is-gone', !shown[n]);
       });
       // One after another, starting next to the ··· (folding away) or at the far end (coming back)
       var gap = reduce ? 0 : 0.045;
@@ -5696,73 +5859,283 @@
         el.style.transitionDelay = (k * gap).toFixed(3) + 's';
       });
       dots.classList.toggle('is-open', reveal > 0);
+      dots.setAttribute('aria-pressed', reveal > 0 ? 'true' : 'false');
+      dots.tabIndex = on ? 0 : -1;
     }
-    function paintRows() {
+    // The rows follow `place`. Icons glide to where they now belong; `held` is the one just let go, which starts
+    // where the hand left it
+    function paintRows(held) {
+      var first = {};
+      ALL.forEach(function (n) { if (chips[n].parentNode) first[n] = chips[n].getBoundingClientRect(); });
+      if (held) first[held.name] = held.rect;
       ROWS.forEach(function (r) {
-        var box = rowsEl.querySelector('[data-row="' + r[0] + '"] .rhythms-tidy_chips');
-        box.innerHTML = place[r[0]].map(function (n) { return '<div class="rhythms-tidy_chip" data-chip="' + n + '" title="' + NAMES[n] + '">' + icon(n) + '</div>'; }).join('');
+        var strip = strips[r[0]];
+        place[r[0]].forEach(function (n, i) { if (strip.children[i] !== chips[n]) strip.insertBefore(chips[n], strip.children[i] || null); });
       });
-      rowsEl.classList.toggle('is-off', !on);
+      ALL.forEach(function (n) {
+        var el = chips[n], a = first[n];
+        if (el._glide) el._glide.cancel();
+        if (!a) return;
+        var b = el.getBoundingClientRect();
+        glide(el, a.left - b.left, a.top - b.top);
+      });
     }
-    function setOn(v) { on = v; reveal = 0; sw.setAttribute('aria-checked', v ? 'true' : 'false'); paintBar(); paintRows(); }
-    sw.addEventListener('click', function () { setOn(!on); });
-    // Reveal: pointing at the ··· (⌥ for Always hidden), away 0.8 s after leaving the bar
-    var leave;
-    var bar = demo.querySelector('.rhythms-tidy_bar');
-    dots.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse' || !on) return; clearTimeout(leave); reveal = e.altKey ? 2 : 1; paintBar(); });
-    bar.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'mouse' || !reveal) return; clearTimeout(leave); leave = setTimeout(function () { reveal = 0; paintBar(); }, 800); });
-    bar.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') clearTimeout(leave); });
-    dots.addEventListener('click', function (e) { if (!on) return; reveal = reveal ? 0 : (e.altKey ? 2 : 1); paintBar(); });
-    // Dragging between the rows
-    var drag = null;
-    rowsEl.addEventListener('pointerdown', function (e) {
-      var chip = e.target.closest('[data-chip]');
-      if (!chip || !on) return;
-      e.preventDefault();
-      var r = chip.getBoundingClientRect();
-      drag = { name: chip.getAttribute('data-chip'), chip: chip, ghost: chip.cloneNode(true), dx: e.clientX - r.left, dy: e.clientY - r.top };
-      drag.ghost.classList.add('is-ghost');
-      drag.ghost.style.width = r.width + 'px'; drag.ghost.style.height = r.height + 'px';
-      document.body.appendChild(drag.ghost);
-      chip.classList.add('is-lifted');
-      move(e);
+    // Rhythms' own star may hide, but not in Always hidden: the app says no with a note (MenuBarLayout.move)
+    var noteTimer = 0;
+    function refuse() {
+      toast.classList.remove('is-on');
+      void toast.offsetWidth;
+      toast.classList.add('is-on');
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(function () { toast.classList.remove('is-on'); }, 10000);
+      say(REFUSED);
+    }
+    toast.querySelector('button').addEventListener('click', function () { toast.classList.remove('is-on'); });
+    // Puts the icon in a row, before the icon now at `index` (counted from the left); the bar follows
+    function moveTo(name, to, index, held) {
+      var row = place[to].filter(function (n) { return n !== name; });
+      index = Math.max(0, Math.min(index, row.length));
+      var stays = name === 'star' && to === 'never';
+      if (stays) refuse();
+      if (stays || (rowOf(name) === to && place[to].indexOf(name) === index)) { paintRows(held); return false; }
+      ROWS.forEach(function (r) { place[r[0]] = place[r[0]].filter(function (n) { return n !== name; }); });
+      row.splice(index, 0, name);
+      place[to] = row;
+      if (movers.indexOf(name) < 0) movers.push(name);
+      paintRows(held);
+      paintBar();
+      return true;
+    }
+    // The ⓘ beside each row's name: its line shows right away on hover, on focus, or on a tap
+    var openTip = null, lastPointer = 'mouse';
+    function tip(btn, show) {
+      [openTip, btn].forEach(function (el) {
+        if (!el) return;
+        el.classList.toggle('is-open', el === btn && show);
+        el.closest('.rhythms-tidy_row').classList.toggle('is-tipped', el === btn && show);   // its line opens over the row below
+      });
+      openTip = show ? btn : null;
+    }
+    [].forEach.call(rowsEl.querySelectorAll('.rhythms-tidy_info'), function (btn) {
+      btn.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse' && !drag) tip(btn, true); });
+      btn.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') tip(btn, false); });
+      btn.addEventListener('focus', function () { var keys = false; try { keys = btn.matches(':focus-visible'); } catch (err) {} if (keys) tip(btn, true); });
+      btn.addEventListener('blur', function () { tip(btn, false); });
+      btn.addEventListener('keydown', function (e) { if (e.key === 'Escape') tip(btn, false); });
+      btn.addEventListener('click', function (e) { tip(btn, lastPointer === 'mouse' || !e.detail ? true : !btn.classList.contains('is-open')); });
     });
-    function rowAt(x, y) {
+    document.addEventListener('pointerdown', function (e) {
+      lastPointer = e.pointerType || 'mouse';
+      if (openTip && !openTip.contains(e.target)) tip(openTip, false);
+    });
+    function setOn(v) {
+      on = v; reveal = 0; pinned = false;
+      sw.setAttribute('aria-checked', v ? 'true' : 'false');
+      rowsEl.classList.toggle('is-off', !on);
+      if (on) rowsEl.removeAttribute('inert'); else rowsEl.setAttribute('inert', '');
+      if (!on) { release(null, true); endCarry(); tip(null, false); toast.classList.remove('is-on'); }
+      paintBar();
+    }
+    sw.addEventListener('click', function () { setOn(!on); });
+    // Reveal, as the app does it: pointing at the ··· or where the hidden icons show brings them out (⌥ adds Always
+    // hidden) until the pointer moves away; a click keeps them out until the next click
+    var leave = 0, inZone = false, hushed = false;
+    var bar = demo.querySelector('.rhythms-tidy_bar');
+    function show(level) { if (reveal !== level) { reveal = level; paintBar(); } }
+    function away() {
+      inZone = false; hushed = false;
+      if (!reveal || leave) return;
+      leave = setTimeout(function () { leave = 0; pinned = false; show(0); }, pinned ? 15000 : 300);
+    }
+    bar.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse' || !on) return;
+      var d = dots.getBoundingClientRect(), left = d.left - place.hidden.length * d.width;
+      if (reveal) place.hidden.concat(reveal > 1 ? place.never : []).forEach(function (n) { var r = nodes[n].getBoundingClientRect(); if (r.width) left = Math.min(left, r.left); });
+      if (e.clientX < left - 4 || e.clientX > d.right + 2) return away();
+      inZone = true;
+      clearTimeout(leave); leave = 0;
+      if (!hushed && (e.altKey ? 2 : 1) > reveal) show(e.altKey ? 2 : 1);
+    });
+    bar.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') away(); });
+    window.addEventListener('keydown', function (e) { if (e.key === 'Alt' && inZone && on && !hushed && reveal < 2) show(2); });
+    dots.addEventListener('click', function (e) {
+      if (!on) return;
+      clearTimeout(leave); leave = 0;
+      if (reveal && (pinned || lastPointer === 'mouse') && e.altKey === (reveal === 2)) { pinned = false; hushed = true; show(0); }
+      else { pinned = true; show(e.altKey ? 2 : 1); }
+    });
+    // On a phone there's no pointing: a tap anywhere on the piece of desktop above the window does what the ··· does
+    card.addEventListener('click', function (e) {
+      if (lastPointer === 'mouse' || !on || win.contains(e.target) || toast.contains(e.target) || dots.contains(e.target)) return;
+      dots.click();
+    });
+    // Dragging between the rows, as in the app (MenuBarDrag): the icon rides on a small card just above the hand, its
+    // own place fades, the row under the hand draws a ring and a line shows where it will land. A mouse picks up after
+    // a few pixels. A finger picks up after a short hold, or by dragging sideways: a swipe up or down that starts on an
+    // icon scrolls the page as anywhere else.
+    var drag = null, raf = 0, html = document.documentElement;
+    function target(x, y) {
       var hit = null;
-      [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { var b = row.getBoundingClientRect(); if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) hit = row; });
+      ROWS.forEach(function (r) { var b = strips[r[0]].getBoundingClientRect(); if (x >= b.left - 12 && x <= b.right + 12 && y >= b.top - 14 && y <= b.bottom + 14) hit = r[0]; });
       return hit;
     }
-    function move(e) {
-      if (!drag) return;
-      drag.ghost.style.transform = 'translate(' + (e.clientX - drag.dx) + 'px,' + (e.clientY - drag.dy) + 'px)';
-      var hit = rowAt(e.clientX, e.clientY);
-      [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { row.classList.toggle('is-over', row === hit); });
+    function follow() {
+      raf = 0;
+      if (!drag || !drag.lifted) return;
+      drag.ghost.style.transform = 'translate(' + (drag.x + 4) + 'px,' + (drag.y - (drag.touch ? 40 : 14)) + 'px)';
+      var to = target(drag.x, drag.y);
+      if (to !== drag.to) { drag.to = to; ROWS.forEach(function (r) { rowEls[r[0]].classList.toggle('is-over', r[0] === to); }); }
+      if (!to) { line.classList.remove('is-on'); return; }
+      // It lands before the first other icon whose middle is right of the hand
+      var others = place[to].filter(function (n) { return n !== drag.name; }), index = 0, s = strips[to].getBoundingClientRect(), at = s.right - 14, mid = s.top + s.height / 2, b;
+      others.forEach(function (n) { var c = chips[n].getBoundingClientRect(); if (c.left + c.width / 2 < drag.x) index++; });
+      if (index < others.length) { b = chips[others[index]].getBoundingClientRect(); at = b.left - 1; mid = b.top + b.height / 2; }
+      else if (others.length) { b = chips[others[others.length - 1]].getBoundingClientRect(); at = b.right + 1; mid = b.top + b.height / 2; }
+      drag.index = index;
+      var base = rowsEl.getBoundingClientRect();
+      line.style.transform = 'translate(' + (at - base.left - 1) + 'px,' + (mid - base.top - 12) + 'px)';
+      line.className = 'rhythms-tidy_line is-on' + (to === 'visible' ? ' is-white' : '');
     }
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', function (e) {
-      if (!drag) return;
-      var hit = rowAt(e.clientX, e.clientY), to = hit && hit.getAttribute('data-row');
-      [].forEach.call(rowsEl.querySelectorAll('[data-row]'), function (row) { row.classList.remove('is-over'); });
-      drag.ghost.remove();
-      if (to && place[to].indexOf(drag.name) < 0) {
-        Object.keys(place).forEach(function (k) { place[k] = place[k].filter(function (n) { return n !== drag.name; }); });
-        place[to].push(drag.name);
-      }
+    function lift() {
+      clearTimeout(drag.timer);
+      drag.lifted = true;
+      drag.ghost = document.createElement('div');
+      drag.ghost.className = 'rhythms-tidy_ghost';
+      drag.ghost.innerHTML = drag.chip.innerHTML;
+      document.body.appendChild(drag.ghost);
+      drag.chip.classList.add('is-lifted');
+      html.classList.add('rhythms-tidy-grab');
+      try { drag.chip.setPointerCapture(drag.id); } catch (err) {}
+      tip(null, false);
+      endCarry();
+      follow();
+    }
+    function release(e, cancelled) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var d = drag;
       drag = null;
-      paintBar(); paintRows();
+      clearTimeout(d.timer);
+      if (!d.lifted) return;
+      var rect = d.ghost.getBoundingClientRect(), ghost = d.ghost;
+      ghost.classList.add('is-gone');
+      setTimeout(function () { ghost.remove(); }, 220);
+      d.chip.classList.remove('is-lifted');
+      html.classList.remove('rhythms-tidy-grab');
+      ROWS.forEach(function (r) { rowEls[r[0]].classList.remove('is-over'); });
+      line.classList.remove('is-on');
+      if (cancelled || !d.to) paintRows({ name: d.name, rect: rect });
+      else moveTo(d.name, d.to, d.index, { name: d.name, rect: rect });
+    }
+    rowsEl.addEventListener('pointerdown', function (e) {
+      var chip = e.target.closest('[data-chip]');
+      if (!chip || !on || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { name: chip.getAttribute('data-chip'), chip: chip, id: e.pointerId, touch: e.pointerType !== 'mouse', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lifted: false, to: null, index: 0 };
+      if (drag.touch) drag.timer = setTimeout(function () { if (drag && !drag.lifted) lift(); }, 250);
+      else e.preventDefault();   // no text selection while the mouse drags
     });
-    window.addEventListener('pointercancel', function () { if (drag) { drag.ghost.remove(); drag = null; paintRows(); } });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.x = e.clientX; drag.y = e.clientY;
+      if (!drag.lifted) {
+        var dx = Math.abs(e.clientX - drag.x0), dy = Math.abs(e.clientY - drag.y0);
+        if (!drag.touch) { if (dx + dy <= 2) return; lift(); }
+        else if (dx > 8 && dx > dy * 1.5) lift();
+        else if (dx > 8 || dy > 8) { clearTimeout(drag.timer); drag = null; }   // a swipe: the page scrolls
+        return;
+      }
+      if (!raf) raf = requestAnimationFrame(follow);
+    });
+    window.addEventListener('pointerup', function (e) { release(e); });
+    window.addEventListener('pointercancel', function (e) { release(e, true); });
+    window.addEventListener('blur', function () { release(null, true); });
+    // Once a finger carries an icon the page stays put; before that, the swipe is the page's
+    rowsEl.addEventListener('touchmove', function (e) { if (drag && drag.lifted && e.cancelable) e.preventDefault(); }, { passive: false });
+    rowsEl.addEventListener('contextmenu', function (e) { if (drag) e.preventDefault(); });
+    // By keyboard: the arrows walk the icons (one tab stop for all of them); Space or Enter picks one up, the arrows
+    // then move it, Space or Enter drops it and Escape puts it back
+    var carry = null, busy = false;
+    function endCarry() {
+      if (!carry) return;
+      chips[carry.name].classList.remove('is-carried');
+      ROWS.forEach(function (r) { rowEls[r[0]].classList.remove('is-over'); });
+      carry = null;
+    }
+    function point(n) {
+      ALL.forEach(function (m) { chips[m].tabIndex = m === n ? 0 : -1; });
+      busy = true;
+      chips[n].focus({ preventScroll: true });
+      busy = false;
+    }
+    // The place in a row nearest to where the icon is now: before the first icon whose middle is right of its own
+    function near(name, to) {
+      var c = chips[name].getBoundingClientRect(), x = c.left + c.width / 2, index = 0;
+      place[to].forEach(function (n) { var b = chips[n].getBoundingClientRect(); if (n !== name && b.left + b.width / 2 < x) index++; });
+      return index;
+    }
+    rowsEl.addEventListener('focusin', function (e) {
+      var chip = e.target.closest('[data-chip]');
+      if (chip) ALL.forEach(function (m) { chips[m].tabIndex = chips[m] === chip ? 0 : -1; });
+    });
+    rowsEl.addEventListener('focusout', function (e) { if (carry && !busy && e.target === chips[carry.name]) endCarry(); });
+    rowsEl.addEventListener('keydown', function (e) {
+      var chip = e.target.closest('[data-chip]');
+      if (!chip || !on || drag) return;
+      var name = chip.getAttribute('data-chip'), row = rowOf(name), i = place[row].indexOf(name), k = e.key;
+      var at = row === 'visible' ? 0 : row === 'hidden' ? 1 : 2;
+      if (k === ' ' || k === 'Enter') {
+        e.preventDefault();
+        if (carry) { endCarry(); say(NAMES[name] + ' dropped in ' + LABEL[row] + '.'); return; }
+        carry = { name: name, row: row, index: i };
+        chip.classList.add('is-carried');
+        rowEls[row].classList.add('is-over');
+        say(NAMES[name] + ' picked up. Arrow keys move it, Space drops it, Escape puts it back.');
+        return;
+      }
+      if (k === 'Escape') {
+        if (!carry) return;
+        e.preventDefault();
+        var back = carry;
+        endCarry();
+        busy = true; moveTo(name, back.row, back.index); busy = false;
+        point(name);
+        say(NAMES[name] + ' back in ' + LABEL[back.row] + '.');
+        return;
+      }
+      var dx = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, dy = k === 'ArrowUp' ? -1 : k === 'ArrowDown' ? 1 : 0;
+      if (!dx && !dy) return;
+      e.preventDefault();
+      if (!carry) {
+        // Walk: along the row, or to the nearest icon in the next row that has any
+        var next = dx ? place[row][i + dx] : null;
+        for (var j = at + dy; !dx && !next && ROWS[j]; j += dy) { var r = place[ROWS[j][0]]; if (r.length) next = r[Math.min(near(name, ROWS[j][0]), r.length - 1)]; }
+        if (next) point(next);
+        return;
+      }
+      var to = dx ? row : ROWS[at + dy] && ROWS[at + dy][0];
+      if (!to || (dx && (i + dx < 0 || i + dx >= place[row].length))) return;
+      busy = true;
+      var moved = moveTo(name, to, dx ? i + dx : near(name, to));
+      busy = false;
+      point(name);
+      if (!moved) return;
+      ROWS.forEach(function (r) { rowEls[r[0]].classList.toggle('is-over', r[0] === to); });
+      say(NAMES[name] + ': ' + LABEL[to] + ', ' + (place[to].indexOf(name) + 1) + ' of ' + place[to].length + '.');
+    });
     // Off at first: the full, busy bar. Each time it comes into view, Activate turns on by itself and the bar
     // tidies up; out of view it's off again, so coming back plays it again (Rim, 4 Dec). The rows keep how
     // they were arranged.
+    paintRows();
     setOn(false);
     if ('IntersectionObserver' in window && !reduce) {
       var auto = 0;
       new IntersectionObserver(function (es) {
         clearTimeout(auto);
-        if (es[0].intersectionRatio >= 0.6) auto = setTimeout(function () { if (!on) setOn(true); }, 1100);
-        else if (!es[0].isIntersecting && on && !drag) setOn(false);
-      }, { threshold: [0, 0.6] }).observe(demo);
+        if (es[0].intersectionRatio >= 0.45) auto = setTimeout(function () { if (!on) setOn(true); }, 1100);
+        else if (!es[0].isIntersecting) {
+          if (on && !drag) setOn(false);
+          [].forEach.call(demo.querySelectorAll('.rhythms-tidy_clock,.rhythms-tidy_fixed.is-clock'), function (el) { el.innerHTML = clock(); });
+        }
+      }, { threshold: [0, 0.45] }).observe(demo);
     } else setOn(true);
   }
 
@@ -5783,19 +6156,26 @@
       '<path class="rhythms-bp_inner" d="M12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
     var icons = q('[data-bp-icons]');
     if (icons) {
-      var x = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 10 10" fill="none" data-button-anim-target class="btn-icon-icon__arrow"><path d="M2 2L8 8M8 2L2 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"></path></svg>';
+      var x = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 10 10" fill="none" aria-hidden="true" data-button-anim-target class="btn-icon-icon__arrow"><path d="M2 2L8 8M8 2L2 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"></path></svg>';
       icons.innerHTML = x + x + x;
     }
-    // Sites and rhythms from the app window at the top of the page (Evenings 21:30–07:00, Deep work 09:00–12:30)
-    var SITES = [['YouTube', 'Evenings', 'until tomorrow 07:00'], ['Instagram', 'Deep work', 'until 12:30'],
-      ['Netflix', 'Evenings', 'until tomorrow 07:00'], ['Reddit', 'Deep work', 'until 12:30'], ['TikTok', 'Evenings', 'until tomorrow 07:00']];
+    // The sites of the rhythm that runs at the hour the app window at the top of the page shows (Wed 21:47:
+    // Evenings, 21:30–07:00), read from that window like the toast does, so a change made there carries through
+    var SITES = ['YouTube', 'Instagram', 'Netflix', 'Reddit', 'TikTok'];
     var index = 0, seen = false, busy = false, timer = null;
     function paint() {
-      var s = SITES[index % SITES.length];
-      msg.textContent = s[0] + ' is resting ' + s[2] + '.';
-      tag.textContent = 'Blocked by your “' + s[1] + '” rhythm';
+      var list = (window.dfsRhythms && window.dfsRhythms.sitesOf('Evenings')) || [];
+      if (!list.length) list = SITES;
+      msg.textContent = list[index % list.length] + ' is resting until tomorrow 07:00.';
+      tag.textContent = 'Blocked by your “Evenings” rhythm';
     }
     paint();
+    // Close page is a link in Webflow (href="#") that does a button's job: announced as one, Space works too,
+    // and it never jumps to the top of the page. Without motion the next closed site simply shows.
+    var closeLink = q('[data-bp-close]');
+    closeLink.setAttribute('role', 'button');
+    closeLink.addEventListener('keydown', function (e) { if (e.key === ' ') { e.preventDefault(); closeLink.click(); } });
+    closeLink.addEventListener('click', function (e) { e.preventDefault(); if (reduce || !gs) { index++; paint(); } });
     if (reduce || !gs) return;
     // The Keeper (BlockPage's script): 4 s in, then every 6 s
     var outer = q('.rhythms-bp_outer'), inner = q('.rhythms-bp_inner'), turn = 0;
@@ -5810,7 +6190,7 @@
       gs.timeline({ onComplete: function () { busy = false; } })
         .to([msg, tag], { autoAlpha: 0, y: -6, filter: 'blur(4px)', duration: 0.35, ease: 'power2.in', stagger: 0.05 })
         .add(paint)
-        .fromTo([msg, tag], { autoAlpha: 0, y: 6, filter: 'blur(4px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.06, clearProps: 'filter,transform' });
+        .fromTo([msg, tag], { autoAlpha: 0, y: 6, filter: 'blur(4px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'expo.out', stagger: 0.06, clearProps: 'filter,transform', immediateRender: false }); // not rendered up front, or the words vanish before they can fade out
     }
     function schedule() { clearTimeout(timer); if (seen) timer = setTimeout(function () { next(); schedule(); }, 5000); }
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; schedule(); }, { threshold: 0.3 }).observe(bp);
@@ -5822,8 +6202,8 @@
       clearTimeout(timer);
       gs.timeline({ onComplete: function () { busy = false; schedule(); } })
         .to(main, { autoAlpha: 0, scale: 0.98, duration: 0.4, ease: 'power2.in' })
-        .add(function () { index++; paint(); }, '+=0.7')
-        .fromTo(main, { autoAlpha: 0, y: 14, scale: 1 }, { autoAlpha: 1, y: 0, duration: 1, ease: 'power2.out', clearProps: 'transform' });
+        .add(function () { index++; paint(); }, '+=0.35')
+        .fromTo(main, { autoAlpha: 0, y: 14, scale: 1 }, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out', clearProps: 'transform', immediateRender: false });
     });
   }
 
@@ -5848,9 +6228,10 @@
     var copy = function (o) { return JSON.parse(JSON.stringify(o)); };
     var changed = function () { window.dispatchEvent(new Event('dfs-rhythms-change')); };
 
-    // Scale the 928px-wide window to whatever width it gets
+    // Scale the 928px-wide window to whatever width it gets. On a phone the frame shows only the window's left
+    // part, at a size you can read: styles.css says how many of the 928 px go across it (--rhythms-app-fit)
     var frame = app.parentNode;
-    function fit() { app.style.transform = 'scale(' + (frame.clientWidth / W) + ')'; }
+    function fit() { app.style.transform = 'scale(' + (frame.clientWidth / (parseFloat(getComputedStyle(frame).getPropertyValue('--rhythms-app-fit')) || W)) + ')'; }
     fit();
     if ('ResizeObserver' in window) new ResizeObserver(fit).observe(frame);
     var shot = document.querySelector('.rhythms-window_image');
@@ -5903,7 +6284,9 @@
       el.innerHTML = '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
         return '<b style="transition-delay:' + (i / 100).toFixed(2) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
       }).join('') + '</span>';
-      el.setAttribute('aria-label', text);
+      // its words for screen readers: a label where the element may carry one (a button), hidden text otherwise
+      if (el.matches('button, a[href], [role]')) el.setAttribute('aria-label', text);
+      else el.insertAdjacentHTML('beforeend', '<span class="rhythms-sr">' + text + '</span>');
     }
 
     // ---------- what can be closed ----------
@@ -7334,10 +7717,10 @@
     };
     var PLANS = [
       { key: 'free', name: 'Free', line: 'Every rhythm you need, no strings.', head: 'What you get', cta: 'Download for Mac', icon: 'apple',
-        list: [['clock', 'Set hours'], ['glass', 'Hourglass limits'], ['sites', 'Websites and apps'], ['adult', 'Adult sites, in one tick'], ['page', 'A calm block page']] },
+        list: [['clock', 'Set hours'], ['glass', 'Hourglass: a daily time cap'], ['sites', 'Websites and apps'], ['adult', 'Adult sites, in one tick'], ['page', 'A calm block page']] },
       { key: 'pro', name: 'Pro', chip: 'Save 20%', line: 'Locks that hold you to your rhythms.', head: 'Everything in Free, plus', cta: 'Get Pro', lifted: true, paid: true,
         list: [['type', 'Type to unlock'], ['sealed', 'Sealed'], ['shield', 'Cheat protection'], ['amber', 'Amber'], ['tidy', 'Tidy menu bar']] },
-      { key: 'life', name: 'Lifetime', chip: 'Best value', line: 'Pro, paid once. Yours for good.', head: 'Everything in Pro, plus', cta: 'Get Lifetime', paid: true,
+      { key: 'life', name: 'Lifetime', chip: 'Best value', line: 'Pro, paid once. Yours for good.', head: 'Everything in Pro', cta: 'Get Lifetime', paid: true,
         list: [['once', 'One payment'], ['forever', 'No renewals, ever'], ['update', 'Every update included']] }
     ];
     root.innerHTML = '<div class="rhythms-pr_switch"><div class="rhythms-pr_seg" role="radiogroup" aria-label="How often you pay for Pro"><span class="rhythms-pr_pill"></span>' +
@@ -7350,10 +7733,10 @@
           '<div class="rhythms-pr_price"' + (p.key === 'pro' ? ' aria-live="polite"' : '') + '><div class="rhythms-pr_amount"></div></div>' +
           '<div class="rhythms-pr_bill"><span></span></div>' +
           '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r) { return '<li><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
-          '<div class="rhythms-pr_foot"><a href="#download" class="rhythms-pr_cta has-roll"' + (p.key === 'free' ? ' data-rhythms-download=""' : '') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
+          '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_ZIP) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="' + (p.key === 'life' ? 'lifetime' : 'pro') + '" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
           '</article>';
       }).join('') + '</div>' +
-      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
+      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Pro switches on with a code in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
     var q = function (s) { return root.querySelector(s); };
     var amountOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_amount'); };
     var billOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_bill span'); };
@@ -7363,10 +7746,23 @@
     amountOf('life').innerHTML = price(eur(LIFE), ['Once']);
     var BILL = {
       month: { price: price(eur(MONTH), ['a month']), line: 'Billed monthly', life: '<em>The price of ' + LIFE_MONTHS + ' months</em>' },
-      year: { price: price(eur(YEAR / 12), ['<s>' + eur(MONTH) + '</s>', 'a month']), line: eur(YEAR) + ' billed yearly', life: '<em>Less than ' + yearsOfYearly + ' years of yearly</em>' }
+      year: { price: price(eur(YEAR / 12), ['<s><span class="rhythms-sr">instead of </span>' + eur(MONTH) + '</s>', 'a month']), line: eur(YEAR) + ' billed yearly', life: '<em>Less than ' + yearsOfYearly + ' years of yearly</em>' }
     };
     var seg = q('.rhythms-pr_seg'), pill = q('.rhythms-pr_pill'), radios = [].slice.call(seg.querySelectorAll('[role="radio"]'));
     var save = q('.rhythms-pr_chip.is-save'), bill = null, timers = [];
+    // For screen readers: each plan's name is a heading (h2 > h3 > the lists' h4) and names its card
+    [].forEach.call(root.querySelectorAll('.rhythms-pr_plan'), function (plan) {
+      var name = plan.querySelector('.rhythms-pr_name');
+      name.id = 'rhythms-plan-' + plan.dataset.plan;
+      name.setAttribute('role', 'heading'); name.setAttribute('aria-level', '3');
+      plan.setAttribute('aria-labelledby', name.id);
+    });
+    // Where the plans stack (≤991, styles.css) the switch above them is a screen away from the price it
+    // changes, so the Pro card carries its own copy there and the one above is hidden
+    var segIn = seg.cloneNode(true), pills = [pill, segIn.querySelector('.rhythms-pr_pill')];
+    segIn.classList.add('is-inplan');
+    q('[data-plan="pro"] .rhythms-pr_line').insertAdjacentElement('afterend', segIn);
+    radios = radios.concat([].slice.call(segIn.querySelectorAll('[role="radio"]')));
     // the old text steps up and out, the new one comes up from below
     var swap = function (el, html, first) {
       if (first || reduce) { el.innerHTML = html; return; }
@@ -7384,21 +7780,218 @@
       bill = key;
       timers.forEach(clearTimeout); timers = [];
       radios.forEach(function (r) { var on = r.dataset.bill === key; r.setAttribute('aria-checked', on); r.tabIndex = on ? 0 : -1; });
-      pill.style.transform = 'translateX(' + (key === 'year' ? 100 : 0) + '%)';
+      pills.forEach(function (p) { p.style.transform = 'translateX(' + (key === 'year' ? 100 : 0) + '%)'; });
       save.classList.toggle('is-on', key === 'year');
       save.setAttribute('aria-hidden', key !== 'year');
       swap(amountOf('pro'), b.price, first);
       swap(billOf('pro'), b.line, first);
       swap(billOf('life'), b.life, first);
     };
-    seg.addEventListener('click', function (e) { var b = e.target.closest('[data-bill]'); if (b) pick(b.dataset.bill); });
-    seg.addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    root.addEventListener('click', function (e) { var b = e.target.closest('[data-bill]'); if (b) pick(b.dataset.bill); });
+    root.addEventListener('keydown', function (e) {
+      var on = e.target.closest('.rhythms-pr_seg');
+      if (!on || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
       e.preventDefault();
       var next = bill === 'month' ? 'year' : 'month';
-      pick(next); seg.querySelector('[data-bill="' + next + '"]').focus();
+      pick(next); on.querySelector('[data-bill="' + next + '"]').focus();
     });
     pick('year', true);
+  }
+
+  // =========================================================
+  // Rhythms page: the download and buy buttons (7 Dec).
+  // Every free button really downloads: the last known build is its link straight away, and the app's
+  // update feed swaps in the newest one once the page is idle. After the click a small card says what
+  // happens next (the steps are the app's own first run: CodeView, WebsiteBlockingCard, BrowserTabs).
+  // A phone or tablet can't run a Mac app, so there the same buttons send the page to your Mac: the
+  // share sheet, or else the link on the clipboard. Get Pro and Get Lifetime open the card in its Pro
+  // state until there is a checkout. Every click goes to the Meta Pixel and GA4 when those are there.
+  //   [data-rhythms-download]      a free download button. On a page that has one, the nav's a.rhythms-nav_download
+  //                                counts too (other pages use that class for their own button, e.g. /cadence).
+  //                                Its value names the spot for the numbers, e.g. "closing"; left empty,
+  //                                the spot is read from where the button sits.
+  //   [data-rhythms-pro]           "pro" or "lifetime": a buy button. Until the checkout exists its own link is the
+  //                                mail for a code, so it still leads somewhere if this script doesn't run.
+  var RHYTHMS_ZIP = 'https://updates.digital-fengshui.com/Rhythms-0.77.0.zip';
+  var RHYTHMS_CODE_MAIL = 'mailto:info@digital-fengshui.com?subject=A%20code%20for%20Rhythms';   // the same mail the app's code screen writes
+  function dfsRhythmsDownload() {
+    var html = document.documentElement;
+    if (html.hasAttribute('data-rhythms-get')) return;
+    html.setAttribute('data-rhythms-get', '');
+    var FEED = 'https://updates.digital-fengshui.com/appcast.xml';
+    var FREE = '[data-rhythms-download], a.rhythms-nav_download', PRO = '[data-rhythms-pro]';
+    var url = RHYTHMS_ZIP;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Touch is the main way in and nothing hovers: a phone or a tablet. An iPad that says it's a Mac counts too.
+    var send = window.matchMedia('(hover: none) and (pointer: coarse)').matches ||
+      (/^Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1);
+    var all = function (sel) { return [].slice.call(document.querySelectorAll(sel)); };
+    var logo = document.querySelector('.rhythms-download svg, .rhythms-nav_download svg');
+    var APPLE = logo ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + logo.innerHTML + '</svg>' : '';
+    var SEND = 'Send this to my Mac';
+
+    // Where a button sits, for the numbers: nav, hero, pricing-free, closing, or the name it carries.
+    var place = function (el) {
+      var plan = el.closest('[data-plan]');
+      return el.getAttribute('data-rhythms-download') || (el.classList.contains('rhythms-nav_download') ? 'nav' :
+        plan ? 'pricing-' + plan.getAttribute('data-plan') : el.closest('.section_rhythms-hero') ? 'hero' : 'closing');
+    };
+    // Neither is there until the visitor says yes to cookies, so a missing one is normal. A button that
+    // carries data-fb-event itself is counted by that attribute (the footer's META TRIGGER, or
+    // dfsPixelEvents below), so the Pixel doesn't get it twice.
+    var track = function (el, pixel, ga, data, custom) {
+      try { if (typeof window.fbq === 'function' && el.getAttribute('data-fb-event') !== pixel) window.fbq(custom ? 'trackCustom' : 'track', pixel, data); } catch (e) {}
+      try { if (typeof window.gtag === 'function') window.gtag('event', ga, data); } catch (e) {}
+    };
+    var version = function () { return (url.match(/Rhythms-([\d.]+)\.zip$/) || [])[1] || ''; };
+
+    // The card: built at the first click.
+    var dialog, body;
+    var STEPS = [
+      ['Drag Rhythms to Applications.', 'Open the zip in your Downloads folder first. Safari may have done that for you.'],
+      ['Open it and pick Continue as free.', 'No account, no card. A Pro code goes in that same screen.'],
+      ['Turn on website blocking.', 'macOS asks for your password once. Later it asks if Rhythms may control your browser. Say yes, and a blocked tab turns into the calm page.']
+    ];
+    var title = function (text) { return '<h2 class="rhythms-get_title" id="rhythms-get-title" tabindex="-1">' + text + '</h2>'; };
+    var VIEW = {
+      download: function () {
+        return title('Rhythms is on its way.') +
+          '<ol class="rhythms-get_steps" role="list">' + STEPS.map(function (s, i) {
+            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><div><strong>' + s[0] + '</strong><p>' + s[1] + '</p></div></li>';
+          }).join('') + '</ol>' +
+          '<p class="rhythms-get_foot">Nothing downloading? <a href="' + url + '">Try again</a></p>';
+      },
+      pro: function () {
+        return title('Pro checkout isn’t open yet.') +
+          '<p class="rhythms-get_text">Start with the free version. It blocks sites and apps at the hours you choose. Pro switches on inside the app with a code, under Settings › Activate Pro, so there’s nothing to install twice.</p>' +
+          '<a class="rhythms-get_btn" href="' + url + '" data-rhythms-download="pro-panel">' + APPLE + '<span>' + (send ? SEND : 'Download for Mac') + '</span></a>' +
+          '<p class="rhythms-get_foot">Want a code now? <a href="' + RHYTHMS_CODE_MAIL + '">Mail info@digital-fengshui.com</a></p>';
+      },
+      copied: function () {
+        return title('The link is copied.') +
+          '<p class="rhythms-get_text">Paste it in a note or a mail to yourself, then open it on your Mac. Rhythms is a Mac app, so that’s where the download is.</p>';
+      }
+    };
+    var hide = function () {
+      if (!dialog || !dialog.open || dialog.classList.contains('is-closing')) return;
+      if (reduce) { dialog.close(); return; }
+      dialog.classList.add('is-closing');
+      setTimeout(function () { if (dialog.open) dialog.close(); }, 180);
+    };
+    var build = function () {
+      dialog = document.createElement('dialog');
+      dialog.className = 'rhythms-get';
+      dialog.setAttribute('aria-labelledby', 'rhythms-get-title');
+      dialog.setAttribute('data-lenis-prevent', '');
+      dialog.innerHTML = '<div class="rhythms-get_card"><button type="button" class="rhythms-get_close" aria-label="Close">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+        '<div class="rhythms-get_body"></div></div>';
+      body = dialog.querySelector('.rhythms-get_body');
+      // Outside the card is the dialog itself (its backdrop); Esc arrives as "cancel".
+      dialog.addEventListener('click', function (e) { if (e.target === dialog || e.target.closest('.rhythms-get_close')) hide(); });
+      dialog.addEventListener('cancel', function (e) { e.preventDefault(); hide(); });
+      // The page holds still under the card: Lenis leaves the wheel alone here (data-lenis-prevent), and the
+      // card only scrolls itself, when it's taller than the screen. Safari would also scroll the page on Space.
+      var fits = function () { return dialog.scrollHeight <= dialog.clientHeight; };
+      var hold = function (e) { if (e.target === dialog || fits()) e.preventDefault(); };
+      dialog.addEventListener('wheel', hold, { passive: false });
+      dialog.addEventListener('touchmove', hold, { passive: false });
+      dialog.addEventListener('keydown', function (e) {
+        if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| )$/.test(e.key) && e.target.tagName !== 'BUTTON' && fits()) e.preventDefault();
+      });
+      dialog.addEventListener('close', function () { dialog.classList.remove('is-closing'); });   // the browser hands the focus back to the button
+      document.body.appendChild(dialog);
+    };
+    var show = function (view) {
+      if (!window.HTMLDialogElement) return;   // a very old browser: the download itself still starts
+      if (!dialog) build();
+      body.innerHTML = VIEW[view]();
+      dialog.classList.remove('is-closing');
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      body.querySelector('.rhythms-get_title').focus({ preventScroll: true });
+    };
+
+    // On a phone or tablet: the share sheet (AirDrop, Mail, Notes), else the link on the clipboard, else a mail to yourself.
+    var sendToMac = function (el, at) {
+      var link = location.origin + location.pathname, data = { content_name: 'Rhythms for Mac', position: at };
+      var done = function (method) { data.method = method; track(el, 'SendToMac', 'rhythms_send_to_mac', data, true); };
+      var mail = function () { done('mail'); location.href = 'mailto:?subject=' + encodeURIComponent('Rhythms for Mac') + '&body=' + encodeURIComponent(link); };
+      var copy = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { done('copy'); show('copied'); }, mail);
+        else mail();
+      };
+      if (navigator.share) navigator.share({ title: 'Rhythms for Mac', url: link }).then(function () { done('share'); }, function (err) { if (!err || err.name !== 'AbortError') copy(); });
+      else copy();
+    };
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var pro = e.target.closest(PRO), free = !pro && e.target.closest(FREE);
+      if (pro) {
+        if (!window.HTMLDialogElement) return;   // a very old browser: the button's own link (the mail for a code) does the work
+        e.preventDefault();
+        var life = pro.getAttribute('data-rhythms-pro') === 'lifetime';
+        var bill = document.querySelector('[data-rhythms-pricing] [data-bill][aria-checked="true"]');
+        track(pro, 'InitiateCheckout', 'rhythms_pro_click', { content_name: life ? 'Rhythms Lifetime' : 'Rhythms Pro', position: life ? 'pricing-lifetime' : 'pricing-pro',
+          plan: life ? 'lifetime' : bill && bill.getAttribute('data-bill') === 'month' ? 'monthly' : 'yearly' });
+        show('pro');
+        return;
+      }
+      if (!free) return;
+      if (send) { e.preventDefault(); sendToMac(free, place(free)); return; }
+      track(free, 'Lead', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
+      if (free.tagName === 'A') free.href = url; else location.href = url;
+      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) show('download');
+    });
+
+    if (send) {
+      // The buttons say what they do here, and one line under the hero button says why.
+      html.classList.add('rhythms-send');
+      all(FREE).forEach(function (a) {
+        if (a.tagName === 'A') a.href = location.origin + location.pathname;   // the link that gets sent; a "#pricing" would still scroll (Webflow's own handler)
+        var text = a.classList.contains('rhythms-nav_download') ? 'Send to Mac' : SEND;
+        var holder = a.querySelector('.rhythms-roll, .rhythms-download_text, .rhythms-nav_download-text');
+        if (holder) holder.innerHTML = holder.classList.contains('rhythms-roll') ? '<b>' + text + '</b>' : text;
+        else if (!a.children.length) a.textContent = text;
+        a.setAttribute('aria-label', text);
+      });
+      all('.rhythms-download_note').forEach(function (note) { note.innerHTML = '<span>Rhythms is a Mac app.</span> <span>Send yourself the link.</span>'; });
+      return;
+    }
+    // On a computer: the link works from the first moment, and the feed's newest build takes over when it's read.
+    var point = function () { all(FREE).forEach(function (a) { if (a.tagName === 'A') a.href = url; }); };
+    point();
+    var newest = function () {
+      if (!window.fetch || !window.DOMParser) return;
+      fetch(FEED).then(function (r) { return r.ok ? r.text() : ''; }).then(function (xml) {
+        var best = '', top = -1;
+        [].forEach.call(new DOMParser().parseFromString(xml, 'application/xml').querySelectorAll('item'), function (item) {
+          var kids = [].slice.call(item.children), n = -1, zip = '';
+          kids.forEach(function (k) {
+            if (k.localName === 'version') n = parseFloat(k.textContent) || 0;
+            if (k.localName === 'enclosure' && !zip) zip = k.getAttribute('url') || '';
+          });
+          if (n > top && /^https:\/\/updates\.digital-fengshui\.com\/Rhythms-[\d.]+\.zip$/.test(zip)) { top = n; best = zip; }
+        });
+        if (best) { url = best; point(); }
+      }).catch(function () {});
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(newest, { timeout: 4000 }); else setTimeout(newest, 1500);
+  }
+
+  // Meta Pixel: the site's footer script (META TRIGGER) binds the [data-fb-event] elements that exist while
+  // the page loads, so a button a script builds later was never counted. Those are caught here, on the
+  // document. The ones the footer script already has are left to it, so nothing is counted twice.
+  function dfsPixelEvents() {
+    if (!window.WeakSet) return;
+    var bound = new WeakSet();
+    [].forEach.call(document.querySelectorAll('[data-fb-event]'), function (el) { bound.add(el); });
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest && e.target.closest('[data-fb-event]');
+      var name = el && !bound.has(el) && el.getAttribute('data-fb-event');
+      try { if (name && typeof window.fbq === 'function') window.fbq('track', name); } catch (err) {}
+    });
   }
 
   function dfsRhythmsMarquee() {
@@ -7863,7 +8456,7 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelectorAll('[data-float]').forEach(function (el, i) {
       var dist = parseFloat(el.getAttribute('data-float')) || 8;
-      gsap.to(el, {
+      var tween = gsap.to(el, {
         y: -dist,
         rotation: 0.6,
         duration: 2.8,
@@ -7872,6 +8465,10 @@
         yoyo: true,
         repeat: -1
       });
+      // only while it's on screen
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
+        tween.paused(!entries[0].isIntersecting);
+      }).observe(el.parentNode || el);
     });
   }
 
@@ -9784,6 +10381,7 @@
   }
 
   onPageReady(function () {
+    dfsPixelEvents();   // first, before anything builds a button
     dfsGlobal();
     dfsScrollHeightWatch();
     if (document.querySelector('.oneshot-race')) dfsRaceBars();
@@ -9804,6 +10402,7 @@
     if (document.querySelector('[data-rhythms-amber]')) dfsRhythmsAmber();
     if (document.querySelector('[data-rhythms-tidy]')) dfsRhythmsTidy();
     if (document.querySelector('[data-rhythms-pricing]')) dfsRhythmsPricing();
+    if (document.querySelector('[data-rhythms-download], [data-rhythms-pro]')) dfsRhythmsDownload();   // after the pricing cards exist
     if (document.querySelector('[data-rhythms-marquee]')) dfsRhythmsMarquee();
     if (document.querySelector('[data-tinko-gate], [data-lesson-stage], [data-tinko-show]')) dfsTinko();
     if (document.querySelector('[data-tinko-mascot]')) dfsTinkoMascot();

@@ -1,0 +1,136 @@
+/* Rhythms page: what Webflow classes can't hold (keyframes, states set by the page script, night mode). */
+.grid-background.is-rhythms-fade{-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 34%,#000 35%,transparent 100%);mask-image:radial-gradient(ellipse 70% 60% at 50% 34%,#000 35%,transparent 100%)}
+/* Hero: the tag, the text and the button are there with the first paint. The title waits a moment for the
+   page script (its lines rise); if the script is late it comes in on its own. The app window stays out of
+   sight until it's built (main.js), so it never shows raw; the old picture never loads when JS is on. */
+.w-mod-js [data-rhythms-intro-title]{visibility:hidden;animation:rhythms-title-in .9s cubic-bezier(.16,1,.3,1) .45s both}
+@keyframes rhythms-title-in{from{visibility:visible;opacity:0;transform:translateY(.2em)}to{visibility:visible;opacity:1;transform:none}}
+.w-mod-js [data-rhythms-tilt]{visibility:hidden;animation:rhythms-show 0s 8s forwards}
+@keyframes rhythms-show{to{visibility:visible}}
+.w-mod-js .rhythms-window_image{display:none}
+.rhythms-hero_title .rhythms-line{padding-bottom:.06em;margin-bottom:-.06em}
+/* While PP Mondwest loads the title is set in a stand-in cut to the same width, so it keeps its lines and nothing below it jumps */
+@font-face{font-family:"PP Mondwest standin";font-style:normal;src:local("Georgia"),local("Arial"),local("Roboto");size-adjust:86.64%}
+@font-face{font-family:"PP Mondwest standin";font-style:italic;src:local("Georgia Italic"),local("Georgia-Italic"),local("Arial Italic"),local("Arial-ItalicMT"),local("Roboto Italic");size-adjust:84.04%}
+.rhythms-hero_title{font-family:"PP Mondwest","PP Mondwest standin",Georgia,sans-serif}
+.rhythms-toast_bar{animation:rhythms-drain 10s linear infinite}
+@keyframes rhythms-drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.rhythms-marquee{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.page_side-lines{-webkit-transform:translate3d(0,0,10vw);transform:translate3d(0,0,10vw)}
+.rhythms-menu,.rhythms-browser_bar,.rhythms-browser_start-title{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+/* Grid zips: a thin blue line runs down the grid now and then */
+.rhythms-zip{position:absolute;width:1px;pointer-events:none;background:linear-gradient(to bottom,rgba(2,151,219,0),var(--brand-colors--blue) 75%,rgba(2,151,219,0))}
+/* Download button: a slow shine, and a quick one on hover */
+.rhythms-download_shine{background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:rhythms-shine 7s ease-in-out 2s infinite}
+.rhythms-download:hover .rhythms-download_shine{animation:rhythms-shine-fast .8s ease}
+@keyframes rhythms-shine{0%,86%{left:-60%}100%{left:130%}}
+@keyframes rhythms-shine-fast{from{left:-60%}to{left:130%}}
+/* Loops rest while their section is off screen (the page script sets .rhythms-off) */
+.rhythms-off .rhythms-download_shine,.rhythms-off .rhythms-reviews_track,.rhythms-off .rhythms-calmpage_breath,.rhythms-off [data-bp-mark]::before,.rhythms-off [data-rhythms-caret],.rhythms-off .rhythms-to_caret::before,.rhythms-off .rhythms-to_skel i{animation-play-state:paused!important}
+/* A jump from the nav (page script): Amber's orange doesn't flash by on the way */
+html.rhythms-jump .rhythms-amber_veil{display:none!important}
+/* 3D Perspective Hover (Osmo Supply), as provided */
+[data-3d-hover-target]{transform:perspective(50vw);transform-style:preserve-3d;will-change:transform}
+[data-3d-hover-inner="layer-1"]{transform:translateZ(3vw)}
+[data-3d-hover-inner="layer-2"]{transform:translateZ(5vw)}
+[data-3d-hover-inner="layer-3"]{transform:translateZ(6vw)}
+[data-3d-hover-inner="layer-4"]{transform:translateZ(8vw)}
+@media (max-width:767px){[data-3d-hover-inner]{transform:none}}
+/* Calm page */
+.rhythms-calmpage_grid{background:repeating-linear-gradient(to right,rgba(0,0,0,.05) 0 1px,transparent 1px 32px) 0 0/64px 64px,repeating-linear-gradient(rgba(0,0,0,.05) 0 1px,transparent 1px 32px) 0 0/64px 64px}
+.rhythms-calmpage_glow{background:radial-gradient(circle at 50% 50%,rgba(251,247,239,.9),rgba(251,247,239,0) 52%)}
+.rhythms-calmpage_breath{animation:rhythms-breathe 8s ease-in-out infinite}
+@keyframes rhythms-breathe{0%,100%{transform:scale(.88)}50%{transform:scale(1.12)}}
+[data-rhythms-caret]{animation:rhythms-blink 1.06s steps(1) infinite}
+@keyframes rhythms-blink{50%{opacity:0}}
+[data-rhythms-browser].is-typing [data-rhythms-caret]{animation:none}
+[data-rhythms-browser].is-blocked .rhythms-browser_favicon{background-color:transparent}
+[data-rhythms-browser].is-blocked .rhythms-browser_favicon-star{opacity:1}
+/* How it works: the step on show is the bright one */
+.rhythms-js [data-rhythms-step]{opacity:.72;transition:opacity .4s ease}
+.rhythms-js [data-rhythms-step]:hover,.rhythms-js [data-rhythms-step].is-active{opacity:1}
+.rhythms-shot_image{will-change:transform;-webkit-user-drag:none;user-select:none}
+[data-rhythms-shot]{cursor:default}
+/* Why Rhythms: the side-by-side */
+.rhythms-table_row:last-child{border-bottom:0}
+.rhythms-table_row:not(.is-head){transition:background-color .25s}
+.rhythms-table_row:not(.is-head):hover{background-color:rgba(241,237,226,.55)}
+/* The easy ways out: Rotating Text (Osmo Supply), as provided */
+[data-rotating-title]{width:100%}
+[data-rotating-words]{display:inline-block;position:relative}
+.rotating-text__inner{display:inline-block}
+.rotating-text__word{display:block;white-space:nowrap;position:absolute;top:0;left:0}
+.rotating-line{padding-bottom:0.1em;margin-bottom:-0.1em;white-space:nowrap}
+.rotating-line-mask{overflow-x:visible !important;overflow-y:clip !important}
+/* Testimonials: the columns drift, one up, one down, and shift a little with the scroll */
+.rhythms-reviews_columns{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+[data-rhythms-reviews] .rhythms-reviews_track{animation:rhythms-drift 48s linear infinite}
+[data-rhythms-reviews="down"] .rhythms-reviews_track{animation-duration:56s;animation-direction:reverse}
+.rhythms-reviews_column.is-3 .rhythms-reviews_track{animation-duration:44s}
+@keyframes rhythms-drift{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+/* Type to unlock */
+.rhythms-unlock_target{-webkit-user-select:none;user-select:none}
+.rhythms-unlock_target .is-wrong{color:var(--ux--red);background-color:rgba(234,83,55,.14);border-radius:2px}
+.rhythms-unlock_field textarea{display:block;box-sizing:border-box;width:100%;min-height:8rem;margin:0;padding:.875rem;border:1px solid var(--brand-colors--dark-bage);border-radius:4px;background:#fff;color:var(--brand-colors--dark_gray);font:.875rem/1.65 var(--_typography---font-styles--mono);resize:none;outline:0;transition:border-color .2s}
+.rhythms-unlock_field textarea:focus{border-color:var(--brand-colors--blue)}
+.rhythms-unlock_field textarea::placeholder{color:rgba(111,110,107,.7)}
+.rhythms-unlock_field.is-error textarea{border-color:var(--ux--red)}
+.rhythms-unlock_status.is-error{color:var(--ux--red)}
+/* Download / early access */
+.rhythms-cta_glow{background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(251,247,238,.85),rgba(251,247,238,0) 70%)}
+.rhythms-cta_star{transition:transform .6s ease}
+/* Night: the page follows the site's night switch */
+html.dfs-night .rhythms-window,html.dfs-night .rhythms-shot,html.dfs-night .rhythms-browser{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
+html.dfs-night .rhythms-menu{color:#ecebe8}
+html.dfs-night .rhythms-menu_bar{background-color:rgba(30,40,64,.8);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.6)}
+html.dfs-night .rhythms-menu_star{background-color:rgba(255,255,255,.16)}
+html.dfs-night .rhythms-menu_list{background-color:rgba(32,42,66,.92);box-shadow:0 0 0 .5px rgba(255,255,255,.14),0 22px 44px -14px rgba(0,0,0,.7)}
+html.dfs-night .rhythms-menu_label{color:rgba(236,235,232,.5)}
+html.dfs-night .rhythms-menu_divider{background-color:rgba(255,255,255,.1)}
+html.dfs-night .rhythms-toast,html.dfs-night .rhythms-unlock_card{box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
+html.dfs-night .rhythms-chip,html.dfs-night .rhythms-review,html.dfs-night .rhythms-unlock_field textarea{background-color:#172138}
+html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 34px -14px rgba(0,0,0,.7)}
+html.dfs-night .rhythms-cta_card{background-color:rgba(14,22,40,.82)}
+html.dfs-night .rhythms-cta_glow{background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(14,22,40,.8),rgba(14,22,40,0) 70%)}
+html.dfs-night .rhythms-cta_bg{filter:brightness(.42) saturate(.7) hue-rotate(185deg)}
+html.dfs-night .rhythms-cta_error{background-color:#2a1d24}
+@media (prefers-reduced-motion:reduce){.rhythms-toast_bar,.rhythms-calmpage_breath,[data-rhythms-caret],.rhythms-download_shine,[data-rhythms-reviews] .rhythms-reviews_track{animation:none}.w-mod-js [data-rhythms-intro-title]{visibility:visible;animation:none}}
+/* ---- 7 Dec round: the pieces added in Webflow after the audit ---- */
+/* Closing band after the FAQ */
+.rhythms-close_component .rhythms-section_sub{margin-top:1.25rem}
+@media (max-width:767px){.rhythms-close_component{padding:4.5rem 1rem}}
+/* The other locks, under Type to unlock: three solid tiles */
+.rhythms-locks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;max-width:70rem;margin:-2.5rem auto 0;padding:0 4rem 7rem}
+.rhythms-lock{background:var(--brand-colors--bage);border-radius:8px;padding:1.5rem 1.5rem 1.625rem}
+.rhythms-lock_name{font-family:var(--_typography---font-styles--heading);font-size:1.75rem;line-height:1.1;font-weight:400;letter-spacing:-.005em}
+.rhythms-lock_text{margin-top:.625rem;font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;font-size:.9375rem;line-height:1.6;letter-spacing:0;text-transform:none;color:var(--brand-colors--80-dark_gray)}
+@media (max-width:991px){.rhythms-locks{grid-template-columns:1fr;margin-top:-1rem;padding:0 2rem 5rem}}
+@media (max-width:767px){.rhythms-locks{padding:0 1rem 4.5rem}}
+/* Quiet text links: the inline download under the calm page, the setup guide under the steps */
+.rhythms-more{display:flex;justify-content:center;margin-top:2.25rem}
+.rhythms-more.is-left{justify-content:flex-start;margin-top:1.75rem}
+.rhythms-textlink{display:inline-flex;align-items:center;gap:.5em;font-size:.75rem;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--rhythms-blue-text,#0277b6)}
+.rhythms-textlink::after{content:"\2192";transition:transform .3s cubic-bezier(.625,.05,0,1)}
+.rhythms-textlink:hover::after{transform:translateX(3px)}
+.rhythms-textlink:focus-visible{outline:2px solid var(--brand-colors--blue);outline-offset:4px;border-radius:2px}
+/* Compare table: what needs Pro, and where the prices come from */
+.rhythms-table_pro{margin-left:.5rem;padding:.1875rem .375rem;border-radius:2px;background:var(--brand-colors--light-bage);color:var(--rhythms-blue-text,#0277b6);font-size:.625rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase}
+.rhythms-table_footnote{max-width:62rem;margin-left:auto;margin-right:auto;text-align:center;font-size:.75rem;line-height:1.5;color:var(--brand-colors--light-gray)}
+/* Testimonials: stop drifting while someone reads */
+@media (hover:hover){[data-rhythms-reviews]:hover .rhythms-reviews_track{animation-play-state:paused}}
+/* Statement ticket: a rhythm, printed. Solid paper, a tear line, an ink stamp. */
+.rhythms-ticket{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;width:100%;max-width:29rem;margin-top:3rem;text-align:left;color:var(--brand-colors--dark_gray);filter:drop-shadow(0 1px 0 rgba(61,58,53,.06)) drop-shadow(0 12px 18px rgba(61,58,53,.08))}
+.rhythms-ticket_main,.rhythms-ticket_stub{background:var(--brand-colors--bage);--notch:.5rem}
+.rhythms-ticket_main{padding:1.25rem 1.5rem 1.375rem;border-radius:6px 0 0 6px;
+  -webkit-mask:radial-gradient(circle at 100% 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle at 100% 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 100% 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
+.rhythms-ticket_stub{position:relative;display:flex;align-items:center;justify-content:center;border-radius:0 6px 6px 0;
+  -webkit-mask:radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle at 0 0,transparent var(--notch),#000 calc(var(--notch) + .5px)) top/100% 51% no-repeat,radial-gradient(circle at 0 100%,transparent var(--notch),#000 calc(var(--notch) + .5px)) bottom/100% 51% no-repeat}
+.rhythms-ticket_stub::before{content:"";position:absolute;left:0;top:.875rem;bottom:.875rem;border-left:1px dashed var(--brand-colors--dark-bage)}
+.rhythms-ticket_label{font-size:.6875rem;line-height:1.2;letter-spacing:.1em;text-transform:uppercase;color:var(--brand-colors--light-gray)}
+.rhythms-ticket_name{margin-top:.375rem;font-family:var(--_typography---font-styles--heading);font-size:2rem;line-height:1.05;letter-spacing:-.005em}
+.rhythms-ticket_rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.3125rem 1rem;margin-top:.875rem;font-size:.75rem;line-height:1.4;letter-spacing:.04em;text-transform:uppercase}
+.rhythms-ticket_key{color:var(--brand-colors--light-gray)}
+.rhythms-ticket_stamp{display:flex;align-items:center;justify-content:center;width:4.25rem;height:4.25rem;border-radius:50%;background:var(--brand-colors--dark_gray);color:var(--brand-colors--bage);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-9deg)}
+@media (max-width:479px){.rhythms-ticket{grid-template-columns:minmax(0,1fr) 5.5rem;margin-top:2.25rem}.rhythms-ticket_main{padding:1rem 1.125rem 1.125rem}.rhythms-ticket_name{font-size:1.75rem}.rhythms-ticket_stamp{width:3.5rem;height:3.5rem;font-size:.625rem}}

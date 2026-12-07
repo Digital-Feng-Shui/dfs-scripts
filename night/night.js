@@ -84,9 +84,11 @@
     return bx((lo + hi) / 2) * 1400;
   }
   morph(isNight());
+  // One fixed name plus the pressed state ("Night mode, pressed"); a name that changed as well said two things at once.
+  // The tooltip still says what a click does.
   function label() {
-    var t = isNight() ? 'Switch to day mode' : 'Switch to night mode';
-    btn.setAttribute('aria-label', t); btn.title = t;
+    btn.setAttribute('aria-label', 'Night mode');
+    btn.title = isNight() ? 'Switch to day mode' : 'Switch to night mode';
     btn.setAttribute('aria-pressed', isNight() ? 'true' : 'false');
   }
   label();

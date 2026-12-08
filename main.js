@@ -7886,7 +7886,7 @@
     var version = function () { return (url.match(/Rhythms-([\d.]+)\.(?:dmg|zip)$/) || [])[1] || ''; };
 
     // The card: built at the first click.
-    var dialog, body;
+    var dialog, body, landed;
     // Only the install: the app's own first screens take it from there. The file's name is the one being
     // downloaded, so it's the one to look for.
     var steps = function () {
@@ -7943,7 +7943,12 @@
       dialog.addEventListener('keydown', function (e) {
         if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| )$/.test(e.key) && e.target.tagName !== 'BUTTON' && fits()) e.preventDefault();
       });
-      dialog.addEventListener('close', function () { dialog.classList.remove('is-closing'); });   // the browser hands the focus back to the button
+      // The browser hands the focus back to the button that was pressed. When the page moved to the plans, that
+      // button is a long way off, so the Free plan's own button takes it.
+      dialog.addEventListener('close', function () {
+        dialog.classList.remove('is-closing');
+        if (landed) { try { landed.focus({ preventScroll: true }); } catch (e) {} landed = null; }
+      });
       document.body.appendChild(dialog);
     };
     var show = function (view) {
@@ -7954,6 +7959,27 @@
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
       body.querySelector('.rhythms-get_title').focus({ preventScroll: true });
+    };
+
+    // A download press also takes the page to the plans, under the card: there it shows which one this is
+    // (Free gets a mark) and what Pro adds (Rim, 8 Dec). The plans come to the middle of the screen under the top bar; where
+    // they're stacked, the Free one does. A press on the plans themselves, or in the card, stays where it is.
+    var toPlans = function (from) {
+      var plan = document.querySelector('[data-rhythms-pricing] [data-plan="free"]'), top = plan && plan.querySelector('.rhythms-pr_top');
+      if (!top) return;
+      if (!top.querySelector('.rhythms-pr_chip')) {
+        var chip = document.createElement('span');
+        chip.className = 'rhythms-pr_chip is-yours'; chip.textContent = 'Your download';
+        top.appendChild(chip); void chip.offsetHeight; chip.classList.add('is-on');
+      }
+      if (from.closest('[data-rhythms-pricing], .rhythms-get')) return;
+      landed = plan.querySelector('.rhythms-pr_cta');
+      var tray = plan.parentNode, box = tray.getBoundingClientRect();
+      var bar = document.querySelector('.navbar_component'), under = bar ? bar.offsetHeight : 0;   // the top bar stays on screen
+      if (box.height > window.innerHeight - under - 48) box = plan.getBoundingClientRect();
+      var y = Math.round(box.top + window.pageYOffset - under - Math.max(24, (window.innerHeight - under - box.height) / 2));
+      if (window.lenis && typeof window.lenis.scrollTo === 'function') window.lenis.scrollTo(y, reduce ? { immediate: true } : { duration: 1.6 });
+      else window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
     };
 
     // On a phone or tablet: the share sheet (AirDrop, Mail, Notes), else the link on the clipboard, else a mail to yourself.
@@ -7989,7 +8015,7 @@
       track(free, lead ? 'Lead' : '', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
       if (lead) led = true;
       if (free.tagName === 'A') free.href = url; else location.href = url;
-      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) show('download');
+      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { toPlans(free); show('download'); }   // toPlans first: show() rebuilds the card, and the press may have been in it
     });
 
     if (send) {

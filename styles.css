@@ -1630,8 +1630,8 @@ html.dfs-night [data-rhythms-pricing]{--pr-tray:#111b31;--pr-card:#1a2640;--pr-i
 .rhythms-pr_top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:26px}
 .rhythms-pr_name{font:400 28px/1 var(--_typography---font-styles--heading)}
 .rhythms-pr_chip{padding:3px 8px;border-radius:3px;background:var(--pr-hl);color:var(--pr-blue-text);font-size:10px;line-height:1.5;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
-.rhythms-pr_chip.is-save{opacity:0;transform:translateY(6px);transition:opacity .35s,transform .45s cubic-bezier(.22,1,.36,1)}
-.rhythms-pr_chip.is-save.is-on{opacity:1;transform:none}
+.rhythms-pr_chip.is-save,.rhythms-pr_chip.is-yours{opacity:0;transform:translateY(6px);transition:opacity .35s,transform .45s cubic-bezier(.22,1,.36,1)}
+.rhythms-pr_chip.is-save.is-on,.rhythms-pr_chip.is-yours.is-on{opacity:1;transform:none}
 .rhythms-pr_line{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--pr-soft)}
 .rhythms-pr_price{display:flex;align-items:flex-end;height:72px;margin-top:24px;overflow:hidden}
 .rhythms-pr_amount{display:flex;align-items:flex-end;gap:9px;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s}
@@ -1728,7 +1728,7 @@ html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
   .rhythms-pr_plan:not(.is-lifted)+.rhythms-pr_plan:not(.is-lifted)::before{left:20px;right:20px}
   .rhythms-pr_amount b{font-size:58px}
 }
-@media (prefers-reduced-motion:reduce){.rhythms-pr_pill,.rhythms-pr_amount,.rhythms-pr_bill span,.rhythms-pr_chip.is-save{transition:none}}
+@media (prefers-reduced-motion:reduce){.rhythms-pr_pill,.rhythms-pr_amount,.rhythms-pr_bill span,.rhythms-pr_chip.is-save,.rhythms-pr_chip.is-yours{transition:none}}
 
 /* 7 Dec, third pass (the testers' list for v1.7.151) */
 .foot_section a{scroll-margin-block:24px}   /* a link reached by Tab just under the fold: its ring isn't cut by the screen edge */

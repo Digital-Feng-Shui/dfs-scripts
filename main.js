@@ -7761,7 +7761,7 @@
           '<div class="rhythms-pr_price"' + (p.key === 'pro' ? ' aria-live="polite"' : '') + '><div class="rhythms-pr_amount"></div></div>' +
           '<div class="rhythms-pr_bill"><span></span></div>' +
           '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r) { return '<li><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
-          '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_ZIP) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="' + (p.key === 'life' ? 'lifetime' : 'pro') + '" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
+          '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_FILE) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="' + (p.key === 'life' ? 'lifetime' : 'pro') + '" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
           '</article>';
       }).join('') + '</div>' +
       '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Activate Pro in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
@@ -7844,10 +7844,11 @@
   //                                the spot is read from where the button sits.
   //   [data-rhythms-pro]           "pro" or "lifetime": a buy button. Until the checkout exists its own link is the
   //                                mail for a code, so it still leads somewhere if this script doesn't run.
-  // The link from the first moment is this zip, which every release has. Once the feed is read, the newest
-  // build's disk image takes over when the host has it (the window with "Drag Rhythms into Applications"): a zip
-  // lets people run the app straight from Downloads, where macOS runs a hidden copy and updates can't land (Rim, 7 Dec).
-  var RHYTHMS_ZIP = 'https://updates.digital-fengshui.com/Rhythms-0.77.0.zip';
+  // The link from the first moment is this disk image (the window with "Drag Rhythms into Applications"; on the
+  // host since 8 Dec). Once the feed is read, the newest build's disk image takes over, or that build's zip when
+  // it has no disk image. A zip lets people run the app straight from Downloads, where macOS runs a hidden copy
+  // and updates can't land (Rim, 7 Dec), so the disk image is the download.
+  var RHYTHMS_FILE = 'https://updates.digital-fengshui.com/Rhythms-0.77.0.dmg';
   var RHYTHMS_CODE_MAIL = 'mailto:info@digital-fengshui.com?subject=A%20code%20for%20Rhythms';   // the same mail the app's code screen writes
   function dfsRhythmsDownload() {
     var html = document.documentElement;
@@ -7855,7 +7856,7 @@
     html.setAttribute('data-rhythms-get', '');
     var FEED = 'https://updates.digital-fengshui.com/appcast.xml';
     var FREE = '[data-rhythms-download], a.rhythms-nav_download', PRO = '[data-rhythms-pro]';
-    var url = RHYTHMS_ZIP;
+    var url = RHYTHMS_FILE;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Touch is the main way in and nothing hovers: a phone or a tablet. An iPad that says it's a Mac counts too.
     var send = window.matchMedia('(hover: none) and (pointer: coarse)').matches ||

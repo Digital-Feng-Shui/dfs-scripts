@@ -7831,12 +7831,12 @@
   }
 
   // =========================================================
-  // Rhythms page: the download and buy buttons (7 Dec).
-  // Every free button really downloads: the last known build is its link straight away, and the app's
-  // update feed swaps in the newest one once the page is idle. After the click a small card says what
-  // happens next (the steps are the app's own first run: CodeView, WebsiteBlockingCard, BrowserTabs).
-  // A phone or tablet can't run a Mac app, so there the same buttons send the page to your Mac: the
-  // share sheet, or else the link on the clipboard. Get Pro and Get Lifetime open the card in its Pro
+  // Rhythms page: the download and buy buttons (7 Dec; this order since 9 Dec).
+  // A Download button anywhere on the page first shows the plans: the page goes to the pricing section (Rim,
+  // 9 Dec: no download and scroll at once). The Free plan's own button is the download: it gives the disk
+  // image, and a small card shows the three steps of installing it, with a small copy of the window the disk
+  // image opens. A phone or tablet can't run a Mac app, so there the same buttons send the page to your Mac:
+  // the share sheet, or else the link on the clipboard. Get Pro and Get Lifetime open the card in its Pro
   // state until there is a checkout. Every click goes to the Meta Pixel and GA4 when those are there.
   //   [data-rhythms-download]      a free download button. On a page that has one, the nav's a.rhythms-nav_download
   //                                counts too (other pages use that class for their own button, e.g. /cadence).
@@ -7844,17 +7844,16 @@
   //                                the spot is read from where the button sits.
   //   [data-rhythms-pro]           "pro" or "lifetime": a buy button. Until the checkout exists its own link is the
   //                                mail for a code, so it still leads somewhere if this script doesn't run.
-  // The link from the first moment is this disk image (the window with "Drag Rhythms into Applications"; on the
-  // host since 8 Dec). Once the feed is read, the newest build's disk image takes over, or that build's zip when
-  // it has no disk image. A zip lets people run the app straight from Downloads, where macOS runs a hidden copy
-  // and updates can't land (Rim, 7 Dec), so the disk image is the download.
-  var RHYTHMS_FILE = 'https://updates.digital-fengshui.com/Rhythms-0.77.0.dmg';
+  // The download is the disk image, under one plain name that every release overwrites (Rim, 9 Dec: "Can it be
+  // called rhythms.dmg?"; the Rhythms release script puts it there, the window itself shows the version). Not a
+  // zip: that lets people run the app straight from Downloads, where macOS runs a hidden copy and updates can't
+  // land (Rim, 7 Dec).
+  var RHYTHMS_FILE = 'https://updates.digital-fengshui.com/Rhythms.dmg';
   var RHYTHMS_CODE_MAIL = 'mailto:info@digital-fengshui.com?subject=A%20code%20for%20Rhythms';   // the same mail the app's code screen writes
   function dfsRhythmsDownload() {
     var html = document.documentElement;
     if (html.hasAttribute('data-rhythms-get')) return;
     html.setAttribute('data-rhythms-get', '');
-    var FEED = 'https://updates.digital-fengshui.com/appcast.xml';
     var FREE = '[data-rhythms-download], a.rhythms-nav_download', PRO = '[data-rhythms-pro]';
     var url = RHYTHMS_FILE;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7882,27 +7881,44 @@
       try { if (dfsConsent('analytics') && typeof window.gtag === 'function') window.gtag('event', ga, data); } catch (e) {}
     };
     // A Lead is a person, not a click: the Pixel gets one per page view, and only from a Mac (the app is
-    // no use anywhere else). GA still hears every click.
+    // no use anywhere else), when the download really starts. GA hears every click.
     var onMac = /Mac/.test(navigator.platform || navigator.userAgent || ''), led = false;
-    var version = function () { return (url.match(/Rhythms-([\d.]+)\.(?:dmg|zip)$/) || [])[1] || ''; };
 
     // The card: built at the first click.
-    var dialog, body, landed;
+    var dialog, body;
     // Only the install: the app's own first screens take it from there. The file's name is the one being
     // downloaded, so it's the one to look for.
     var steps = function () {
-      return [
-        ['Open the download.', '<span>' + url.split('/').pop() + '</span>, in your Downloads folder.'],
-        ['Drag Rhythms into Applications.', ''],
-        ['Open Rhythms from Applications.', 'No account, no card.']
-      ];
+      return ['Open <span>' + url.split('/').pop() + '</span> in Downloads.', 'Drag Rhythms into Applications.', 'Open Rhythms from Applications.'];
+    };
+    // What opening the disk image shows, drawn small: the same window as rhythms/scripts/dmg-background.swift
+    // draws (660 x 400 under Finder's title bar; frame, 32 pt grid, the pixel arrow, the slot around Applications),
+    // so keep the two in step. The app's icon is the one the compare table uses. A copy of it travels to the
+    // slot, the way a drag in Finder looks. The folder is our own drawing, not Apple's artwork.
+    var ICON = 'https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6acf6c1b927d6afbe83bf0ff_compare-rhythms.png';
+    var picture = function () {
+      var app = '<image href="' + ICON + '" x="118" y="98" width="104" height="104" clip-path="url(#rhythms-get-tile)" preserveAspectRatio="xMidYMid slice"/>';
+      return '<div class="rhythms-get_win" aria-hidden="true"><svg viewBox="0 0 660 428" focusable="false">' +
+        '<defs><clipPath id="rhythms-get-tile"><rect x="118" y="98" width="104" height="104" rx="23.5"/></clipPath>' +
+        '<pattern id="rhythms-get-grid" x="26" y="16" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M.5 0v32M0 .5h32" fill="none" stroke="#3D3A36" stroke-opacity=".05"/></pattern></defs>' +
+        '<rect class="rhythms-get_bar" width="660" height="28"/><circle cx="20" cy="14" r="6" fill="#FF5F57"/><circle cx="40" cy="14" r="6" fill="#FEBC2E"/><circle cx="60" cy="14" r="6" fill="#28C840"/>' +
+        '<text class="rhythms-get_name" x="84" y="14.5" dominant-baseline="middle">Rhythms</text>' +
+        '<g transform="translate(0 28)"><rect width="660" height="400" fill="#F1EDE3"/><rect x="26" width="608" height="336" fill="url(#rhythms-get-grid)"/>' +
+        '<rect class="rhythms-get_slot" x="410.5" y="80.5" width="159" height="191" rx="8" fill="#FBF7EF" stroke="#3D3A36" stroke-opacity=".3" stroke-dasharray="3 3"/>' +
+        '<path fill="#3D3A36" d="M283 147h66v6h-66zM325 129h6v6h-6zM331 135h6v6h-6zM337 141h6v6h-6zM337 153h6v6h-6zM331 159h6v6h-6zM325 165h6v6h-6z"/>' +
+        '<path fill="none" stroke="#DFD5CA" stroke-dasharray="3 3" d="M0 .5h660M0 336.5h660M26.5 0v400M633.5 0v400"/>' +
+        '<text class="rhythms-get_note" x="58" y="371.5">Drag Rhythms into Applications</text>' +
+        '<path fill="#0A86CB" d="M431 115a8 8 0 0 1 8-8h31a8 8 0 0 1 5.7 2.3l5.6 5.7H541a8 8 0 0 1 8 8v66a8 8 0 0 1-8 8H439a8 8 0 0 1-8-8z"/><rect x="431" y="127" width="118" height="70" rx="8" fill="#35A8EE"/>' +
+        app + '<text class="rhythms-get_label" x="170" y="233.5" dominant-baseline="middle" text-anchor="middle">Rhythms</text>' +
+        '<text class="rhythms-get_label" x="490" y="233.5" dominant-baseline="middle" text-anchor="middle">Applications</text>' +
+        '<g class="rhythms-get_drag">' + app + '</g></g></svg></div>';
     };
     var title = function (text) { return '<h2 class="rhythms-get_title" id="rhythms-get-title" tabindex="-1">' + text + '</h2>'; };
     var VIEW = {
       download: function () {
-        return title('Rhythms is on its way.') +
+        return title('Rhythms is on its way.') + picture() +
           '<ol class="rhythms-get_steps" role="list">' + steps().map(function (s, i) {
-            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><div><strong>' + s[0] + '</strong>' + (s[1] ? '<p>' + s[1] + '</p>' : '') + '</div></li>';
+            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><strong>' + s + '</strong></li>';
           }).join('') + '</ol>' +
           '<p class="rhythms-get_foot">Nothing downloading? <a href="' + url + '">Try again</a></p>';
       },
@@ -7944,12 +7960,7 @@
       dialog.addEventListener('keydown', function (e) {
         if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| )$/.test(e.key) && e.target.tagName !== 'BUTTON' && fits()) e.preventDefault();
       });
-      // The browser hands the focus back to the button that was pressed. When the page moved to the plans, that
-      // button is a long way off, so the Free plan's own button takes it.
-      dialog.addEventListener('close', function () {
-        dialog.classList.remove('is-closing');
-        if (landed) { try { landed.focus({ preventScroll: true }); } catch (e) {} landed = null; }
-      });
+      dialog.addEventListener('close', function () { dialog.classList.remove('is-closing'); });   // the browser hands the focus back to the button
       document.body.appendChild(dialog);
     };
     var show = function (view) {
@@ -7962,25 +7973,25 @@
       body.querySelector('.rhythms-get_title').focus({ preventScroll: true });
     };
 
-    // A download press also takes the page to the plans, under the card: there it shows which one this is
-    // (Free gets a mark) and what Pro adds (Rim, 8 Dec). The plans come to the middle of the screen under the top bar; where
-    // they're stacked, the Free one does. A press on the plans themselves, or in the card, stays where it is.
-    var toPlans = function (from) {
-      var plan = document.querySelector('[data-rhythms-pricing] [data-plan="free"]'), top = plan && plan.querySelector('.rhythms-pr_top');
-      if (!top) return;
-      if (!top.querySelector('.rhythms-pr_chip')) {
-        var chip = document.createElement('span');
-        chip.className = 'rhythms-pr_chip is-yours'; chip.textContent = 'Your download';
-        top.appendChild(chip); void chip.offsetHeight; chip.classList.add('is-on');
-      }
-      if (from.closest('[data-rhythms-pricing], .rhythms-get')) return;
-      landed = plan.querySelector('.rhythms-pr_cta');
-      var tray = plan.parentNode, box = tray.getBoundingClientRect();
+    // The Free plan: where every other Download button leads, and the one that gets a mark once its download ran.
+    var freePlan = function () { return document.querySelector('[data-rhythms-pricing] [data-plan="free"]'); };
+    var mark = function () {
+      var plan = freePlan(), top = plan && plan.querySelector('.rhythms-pr_top');
+      if (!top || top.querySelector('.rhythms-pr_chip')) return;
+      var chip = document.createElement('span');
+      chip.className = 'rhythms-pr_chip is-yours'; chip.textContent = 'Your download';
+      top.appendChild(chip); void chip.offsetHeight; chip.classList.add('is-on');
+    };
+    // The plans come to the middle of the screen under the top bar; where they're stacked, the Free one does.
+    // The Free plan's button takes the focus, so Enter goes on from there.
+    var toPlans = function () {
+      var plan = freePlan(), tray = plan.parentNode, box = tray.getBoundingClientRect(), cta = plan.querySelector('.rhythms-pr_cta');
       var bar = document.querySelector('.navbar_component'), under = bar ? bar.offsetHeight : 0;   // the top bar stays on screen
       if (box.height > window.innerHeight - under - 48) box = plan.getBoundingClientRect();
       var y = Math.round(box.top + window.pageYOffset - under - Math.max(24, (window.innerHeight - under - box.height) / 2));
       if (window.lenis && typeof window.lenis.scrollTo === 'function') window.lenis.scrollTo(y, reduce ? { immediate: true } : { duration: 1.6 });
       else window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+      if (cta) try { cta.focus({ preventScroll: true }); } catch (e) {}
     };
 
     // On a phone or tablet: the share sheet (AirDrop, Mail, Notes), else the link on the clipboard, else a mail to yourself.
@@ -8012,12 +8023,22 @@
       }
       if (!free) return;
       if (send) { e.preventDefault(); sendToMac(free, place(free)); return; }
+      var mod = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+      // Anywhere but on the plans or in the card, Download first shows the plans. Webflow's own handler for a
+      // "#pricing" link would scroll to the section's top instead, so the click stops here (this listens first).
+      if (freePlan() && !free.closest('[data-rhythms-pricing], .rhythms-get')) {
+        if (mod) return;   // its own link, #pricing, in a new tab or window
+        e.preventDefault(); e.stopPropagation();
+        track(free, '', 'rhythms_to_plans', { position: place(free) });
+        toPlans();
+        return;
+      }
       var lead = onMac && !led && dfsConsent('marketing') && typeof window.fbq === 'function';   // a press before the cookie answer doesn't use it up
-      track(free, lead ? 'Lead' : '', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free), version: version() });
+      track(free, lead ? 'Lead' : '', 'rhythms_download', { content_name: 'Rhythms for Mac', position: place(free) });
       if (lead) led = true;
       if (free.tagName === 'A') free.href = url; else location.href = url;
-      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { toPlans(free); show('download'); }   // toPlans first: show() rebuilds the card, and the press may have been in it
-    });
+      if (!mod) { mark(); setTimeout(function () { show('download'); }, 0); }   // after the click has run its course: show() rebuilds the card, and the press may have been in it
+    }, true);
 
     if (send) {
       // The buttons say what they do here, and one line under the hero button says why.
@@ -8033,31 +8054,9 @@
       all('.rhythms-download_note').forEach(function (note) { note.innerHTML = '<span>Rhythms is a free Mac app.</span> <span>Send yourself the link.</span>'; });
       return;
     }
-    // On a computer: the link works from the first moment, and the feed's newest build takes over when it's read.
-    var point = function () { all(FREE).forEach(function (a) { if (a.tagName === 'A') a.href = url; }); };
-    point();
-    var newest = function () {
-      if (!window.fetch || !window.DOMParser) return;
-      fetch(FEED).then(function (r) { return r.ok ? r.text() : ''; }).then(function (xml) {
-        var best = '', top = -1;
-        [].forEach.call(new DOMParser().parseFromString(xml, 'application/xml').querySelectorAll('item'), function (item) {
-          var kids = [].slice.call(item.children), n = -1, zip = '';
-          kids.forEach(function (k) {
-            if (k.localName === 'version') n = parseFloat(k.textContent) || 0;
-            if (k.localName === 'enclosure' && !zip) zip = k.getAttribute('url') || '';
-          });
-          if (n > top && /^https:\/\/updates\.digital-fengshui\.com\/Rhythms-[\d.]+\.zip$/.test(zip)) { top = n; best = zip; }
-        });
-        if (!best) return;
-        // That build's disk image, when it's there (the host answers a missing file with its front page, so the
-        // type is checked too); otherwise its zip, which every release has.
-        var dmg = best.replace(/\.zip$/, '.dmg');
-        return fetch(dmg, { method: 'HEAD' }).then(function (r) {
-          url = r.ok && !/html/.test(r.headers.get('content-type') || '') ? dmg : best; point();
-        });
-      }).catch(function () {});
-    };
-    if (window.requestIdleCallback) window.requestIdleCallback(newest, { timeout: 4000 }); else setTimeout(newest, 1500);
+    // On a computer: the Free plan's button is the download; the others lead to the plans (their own link says so
+    // too, for a new tab). With no plans on the page, every button downloads.
+    all(FREE).forEach(function (a) { if (a.tagName === 'A') a.href = !freePlan() || a.closest('[data-rhythms-pricing]') ? url : '#pricing'; });
   }
 
   // Meta Pixel: the site's footer script (META TRIGGER) binds the [data-fb-event] elements that exist while

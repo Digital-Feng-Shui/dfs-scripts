@@ -1658,11 +1658,11 @@ html.dfs-night [data-rhythms-pricing]{--pr-tray:#111b31;--pr-card:#1a2640;--pr-i
 .rhythms-pr_cta svg{width:15px;height:15px;flex:none;margin-top:-2px}
 /* Rhythms page: the card after a download or buy button (main.js dfsRhythmsDownload, 7 Dec). A small sheet of paper
    over the page, not a takeover: what happens after the download, or where Pro stands. On a phone it sits at the bottom. */
-.rhythms-get{--get-card:#fffdf9;--get-tile:#f2ece2;--get-ink:#3d3a36;--get-on:#fbf7ef;--get-soft:rgba(61,58,54,.72);--get-line:#e0d6ca;--get-blue:#0297db;
-  width:27.5rem;max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);margin:auto;padding:0;border:0;border-radius:14px;overflow:auto;overscroll-behavior:contain;
+.rhythms-get{--get-card:#fffdf9;--get-tile:#f2ece2;--get-bar:#e8e2d7;--get-ink:#3d3a36;--get-on:#fbf7ef;--get-soft:rgba(61,58,54,.72);--get-line:#e0d6ca;--get-blue:#0297db;
+  width:27.5rem;max-width:calc(100vw - 1.5rem);max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);margin:auto;padding:0;border:0;border-radius:12px;overflow:auto;overscroll-behavior:contain;
   background:var(--get-card);color:var(--get-ink);font-family:var(--_typography---font-styles--mono);
   box-shadow:0 1px 0 rgba(61,58,54,.05),0 2px 6px -2px rgba(61,58,54,.08),0 40px 80px -30px rgba(61,58,54,.5)}
-html.dfs-night .rhythms-get{--get-card:#1a2640;--get-tile:#111b31;--get-ink:#ddd8cc;--get-on:#0e1628;--get-soft:rgba(221,216,204,.72);--get-line:rgba(221,216,204,.14);--get-blue:#1dabfa;box-shadow:0 40px 80px -30px rgba(0,0,0,.9)}
+html.dfs-night .rhythms-get{--get-card:#1a2640;--get-tile:#111b31;--get-bar:#0d1528;--get-ink:#ddd8cc;--get-on:#0e1628;--get-soft:rgba(221,216,204,.72);--get-line:rgba(221,216,204,.14);--get-blue:#1dabfa;box-shadow:0 40px 80px -30px rgba(0,0,0,.9)}
 .rhythms-get::backdrop{background:rgba(251,247,238,.64)}
 html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
 .rhythms-get[open]{animation:rhythms-get-in .5s cubic-bezier(.22,1,.36,1)}
@@ -1678,11 +1678,26 @@ html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
 .rhythms-get_title{margin:0;padding-right:2.25rem;text-wrap:balance;font:400 2.125rem/1.08 var(--_typography---font-styles--heading);letter-spacing:-.01em;text-transform:none;color:inherit;outline:none}
 /* the title takes the focus when the card opens, without a ring (the site's [tabindex] ring would draw one) */
 .rhythms-get .rhythms-get_title:focus-visible{outline:0}
-.rhythms-get_steps{list-style:none;margin:1.75rem 0 0;padding:0;display:flex;flex-direction:column;gap:1.125rem}
-.rhythms-get_steps li{display:grid;grid-template-columns:1.75rem minmax(0,1fr);gap:.875rem;margin:0;padding:0}
+/* What the disk image opens, drawn small (main.js, picture()): its colours are the real window's, which is paper by
+   day and by night; only the title bar follows the page, as Finder's follows the Mac. A copy of the app's icon
+   travels to the slot and the slot's outline answers, like a drag in Finder. */
+.rhythms-get_win{margin-top:1.5rem;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--get-line),0 14px 28px -18px rgba(61,58,54,.55)}
+html.dfs-night .rhythms-get_win{box-shadow:0 0 0 1px var(--get-line),0 14px 28px -18px rgba(0,0,0,.8)}
+.rhythms-get_win svg{display:block;width:100%;height:auto}
+.rhythms-get_win text{letter-spacing:0;text-transform:none}
+.rhythms-get_bar{fill:var(--get-bar)}
+.rhythms-get_name{font:600 13px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;fill:var(--get-soft)}
+.rhythms-get_label{font:400 13px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;fill:#1d1d1f}
+.rhythms-get_win .rhythms-get_note{font:400 10px var(--_typography---font-styles--mono);letter-spacing:.3px;fill:#7d776f}
+.rhythms-get_drag{opacity:0;animation:rhythms-get-drag 4.2s 1s infinite}
+.rhythms-get_slot{animation:rhythms-get-slot 4.2s 1s infinite}
+@keyframes rhythms-get-drag{0%{opacity:0;transform:translateX(0)}7%{opacity:.92;transform:translateX(0);animation-timing-function:cubic-bezier(.6,0,.25,1)}52%{opacity:.92;transform:translateX(320px)}62%,100%{opacity:0;transform:translateX(320px)}}
+@keyframes rhythms-get-slot{0%,36%{stroke-opacity:.3}52%,62%{stroke-opacity:.9}78%,100%{stroke-opacity:.3}}
+.rhythms-get_steps{list-style:none;margin:1.5rem 0 0;padding:0;display:flex;flex-direction:column;gap:.75rem}
+.rhythms-get_steps li{display:grid;grid-template-columns:1.75rem minmax(0,1fr);align-items:center;gap:.875rem;margin:0;padding:0}
 .rhythms-get_n{display:flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border-radius:5px;background:var(--get-tile);font-size:.75rem;line-height:1}
-.rhythms-get_steps strong{display:block;padding-top:.25rem;font-weight:400;font-size:.875rem;line-height:1.45}
-.rhythms-get_steps p,.rhythms-get_text{margin:.3rem 0 0;font:400 .9375rem/1.55 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--get-soft)}
+.rhythms-get_steps strong{display:block;font-weight:400;font-size:.875rem;line-height:1.45;letter-spacing:0;text-transform:none}
+.rhythms-get_text{margin:.3rem 0 0;font:400 .9375rem/1.55 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--get-soft)}
 .rhythms-get_text{margin-top:1rem;font-size:1rem;line-height:1.6}
 .rhythms-get_btn{display:flex;align-items:center;justify-content:center;gap:10px;height:50px;margin-top:1.5rem;border-radius:6px;background:var(--get-ink);color:var(--get-on);font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:background-color .35s,color .35s}
 .rhythms-get_btn:hover{background:var(--get-blue);color:#fff}
@@ -1691,7 +1706,7 @@ html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
 .rhythms-get_foot a{color:var(--get-ink);text-decoration:underline;text-underline-offset:3px;transition:color .3s}
 .rhythms-get_foot a:hover{color:var(--get-blue)}
 .rhythms-get_foot a span{white-space:nowrap}
-.rhythms-get_steps p span{white-space:nowrap}
+.rhythms-get_steps strong span{white-space:nowrap}
 /* Touch: a tap left the button blue (hover sticks there until the next tap), and the small ✕ gets a finger-sized area */
 @media (hover:none){.rhythms-get_btn:hover{background:var(--get-ink);color:var(--get-on)}.rhythms-get_close:hover{background:var(--get-tile);color:var(--get-ink)}}
 @media (pointer:coarse){.rhythms-get_close::after{content:"";position:absolute;inset:-6px}}
@@ -1705,7 +1720,7 @@ html.dfs-night .rhythms-get::backdrop{background:rgba(8,13,26,.62)}
   .rhythms-get_card{padding:1.75rem 1.5rem 1.5rem}
   .rhythms-get_title{font-size:1.875rem}
 }
-@media (prefers-reduced-motion:reduce){.rhythms-get[open],.rhythms-get[open]::backdrop{animation:none}.rhythms-get.is-closing,.rhythms-get.is-closing::backdrop{transition:none}}
+@media (prefers-reduced-motion:reduce){.rhythms-get[open],.rhythms-get[open]::backdrop,.rhythms-get_drag,.rhythms-get_slot{animation:none}.rhythms-get.is-closing,.rhythms-get.is-closing::backdrop{transition:none}}
 /* The hero's Download for Mac (and the one that closes the page) is the same action as the Free card's, so it wears
    the same button: corners, height and lettering (it keeps its own shine and shadow) */
 .rhythms-hero_ctas .rhythms-download,.rhythms-close_actions .rhythms-download{min-width:15rem;height:50px;padding:0 1.5rem;border-radius:6px;column-gap:10px}

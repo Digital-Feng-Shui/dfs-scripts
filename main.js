@@ -7708,17 +7708,18 @@
   // shakes. Hover slows the row down. The page script clones the lists and runs the CSS marquee; this
   // adds the gate. Without JS the label simply stays on the left.
   // =========================================================
-  // Rhythms page: pricing (Rim, 4 Dec; designed in DFS/ideas/rhythms-pricing-lab, round 4).
-  // One switch for how often you pay for Pro, then Free, Pro and Lifetime on one tray, Pro lifted.
-  // The three numbers below are placeholders; everything else follows them.
+  // Rhythms page: pricing (Rim, 4 Dec; this shape since 9 Dec, designed in DFS/ideas/rhythms-pricing-lab, round 5).
+  // Two plans on one tray: Free, and Pro lifted out of it. How you pay for Pro is one switch inside the Pro card:
+  // Yearly (first, and chosen), Monthly, Lifetime. The price is one column per digit and each rolls to its number.
+  // The three numbers below are the prices; everything else follows them.
   function dfsRhythmsPricing() {
     var root = document.querySelector('[data-rhythms-pricing]');
     if (!root || root.dataset.built) return;
     root.dataset.built = '1';
-    var MONTH = 10, YEAR_OFF = 0.2, LIFE_MONTHS = 18;
-    var YEAR = Math.round(MONTH * 12 * (1 - YEAR_OFF)), LIFE = MONTH * LIFE_MONTHS;
+    var MONTH = 15, YEAR = 96, LIFE = 199;
     var eur = function (n) { return '€' + (n % 1 === 0 ? n : n.toFixed(2)); };
-    var yearsOfYearly = Math.ceil(LIFE / YEAR);   // years of yearly that cost more than lifetime
+    var off = Math.round((1 - YEAR / (MONTH * 12)) * 100);   // what a year saves against twelve months
+    var yearsOfYearly = Math.round(LIFE / YEAR);   // lifetime, counted in years of yearly
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var line = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
     var pix = function (cells) { return '<svg viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + cells.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join('') + '</svg>'; };
@@ -7733,9 +7734,6 @@
       shield: line('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>'),
       amber: pix([[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [3, 2, 3, 1], [2, 3, 5, 2], [0, 6, 9, 1]]),
       tidy: pix([[0, 3.5, 2, 2], [3.5, 3.5, 2, 2], [7, 3.5, 2, 2]]),
-      once: line('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 14.5h4"/>'),
-      update: line('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5"/>'),
-      forever: line('<path d="M7.5 15.5a3.5 3.5 0 1 1 0-7c3.5 0 5.5 7 9 7a3.5 3.5 0 1 0 0-7c-3.5 0-5.5 7-9 7z"/>'),
       apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.2 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.16-3.68 1.09-4.61 1.09zM15.53 3.83c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.66.8-3.53 1.82-.78.9-1.46 2.34-1.27 3.71 1.34.1 2.71-.69 3.55-1.7"/></svg>'
     };
     var roll = function (text) {
@@ -7746,42 +7744,42 @@
     var PLANS = [
       { key: 'free', name: 'Free', line: 'Every rhythm you need, no strings.', head: 'What you get', cta: 'Download for Mac', icon: 'apple',
         list: [['clock', 'Set hours'], ['glass', 'Hourglass: a daily time cap'], ['sites', 'Websites and apps'], ['adult', 'Adult sites, in one tick'], ['page', 'A calm block page']] },
-      { key: 'pro', name: 'Pro', chip: 'Save 20%', line: 'Locks that hold you to your rhythms.', head: 'Everything in Free, plus', cta: 'Get Pro', lifted: true, paid: true,
-        list: [['type', 'Type to unlock'], ['sealed', 'Sealed'], ['shield', 'Cheat protection'], ['amber', 'Amber'], ['tidy', 'Tidy menu bar']] },
-      { key: 'life', name: 'Lifetime', chip: 'Best value', line: 'Pro, paid once. Yours for good.', head: 'Everything in Pro', cta: 'Get Lifetime', paid: true,
-        list: [['once', 'One payment'], ['forever', 'No renewals, ever'], ['update', 'Every update included']] }
+      { key: 'pro', name: 'Pro', line: 'Locks that hold you to your rhythms.', head: 'Everything in Free, plus', cta: 'Get Pro', paid: true,
+        list: [['type', 'Type to unlock'], ['sealed', 'Sealed'], ['shield', 'Cheat protection'], ['amber', 'Amber'], ['tidy', 'Tidy menu bar']] }
     ];
-    root.innerHTML = '<div class="rhythms-pr_switch"><div class="rhythms-pr_seg" role="radiogroup" aria-label="How often you pay for Pro"><span class="rhythms-pr_pill"></span>' +
-      '<button type="button" role="radio" data-bill="month">Monthly</button><button type="button" role="radio" data-bill="year">Yearly</button></div></div>' +
-      '<div class="rhythms-pr_tray">' + PLANS.map(function (p) {
-        return '<article class="rhythms-pr_plan' + (p.lifted ? ' is-lifted' : '') + (p.paid ? ' is-paid' : '') + '" data-plan="' + p.key + '">' +
-          '<div class="rhythms-pr_top"><div class="rhythms-pr_name">' + p.name + '</div>' +
-          (p.chip ? '<span class="rhythms-pr_chip' + (p.key === 'pro' ? ' is-save' : '') + '"' + (p.key === 'pro' ? ' aria-hidden="true"' : '') + '>' + p.chip + '</span>' : '') + '</div>' +
+    // The ways to pay, in the order of the switch. n is the big number, say is what a screen reader hears.
+    var ORDER = ['year', 'month', 'life'];
+    var BILL = {
+      year: { label: 'Yearly', n: YEAR / 12, unit: ['<span class="rhythms-pr_was">' + eur(MONTH) + '</span>', 'a month'], line: eur(YEAR) + ' billed yearly', chip: 'Save ' + off + '%',
+        cta: eur(YEAR) + ' a year', say: eur(YEAR / 12) + ' a month instead of ' + eur(MONTH) + ', ' + eur(YEAR) + ' billed yearly' },
+      month: { label: 'Monthly', n: MONTH, unit: ['a month'], line: 'Billed monthly', chip: '', cta: eur(MONTH) + ' a month', say: eur(MONTH) + ' a month, billed monthly' },
+      life: { label: 'Lifetime', n: LIFE, unit: ['once'], line: '<em>About ' + yearsOfYearly + ' years of yearly</em>', chip: 'Best value', cta: eur(LIFE) + ' once', say: eur(LIFE) + ' once, about ' + yearsOfYearly + ' years of yearly' }
+    };
+    root.innerHTML = '<div class="rhythms-pr_tray">' + PLANS.map(function (p) {
+        return '<article class="rhythms-pr_plan' + (p.paid ? ' is-lifted is-paid' : '') + '" data-plan="' + p.key + '">' +
+          '<div class="rhythms-pr_top"><div class="rhythms-pr_name">' + p.name + '</div>' + (p.paid ? '<span class="rhythms-pr_chip is-save" aria-hidden="true"></span>' : '') + '</div>' +
           '<div class="rhythms-pr_line">' + p.line + '</div>' +
-          '<div class="rhythms-pr_price"' + (p.key === 'pro' ? ' aria-live="polite"' : '') + '><div class="rhythms-pr_amount"></div></div>' +
-          '<div class="rhythms-pr_bill"><span></span></div>' +
-          '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r) { return '<li><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
-          '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_FILE) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="' + (p.key === 'life' ? 'lifetime' : 'pro') + '" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' + (p.icon ? I[p.icon] : '') + roll(p.cta) + '</a></div>' +
+          (p.paid ? '<div class="rhythms-pr_seg" role="radiogroup" aria-label="How you pay for Pro"><span class="rhythms-pr_pill"></span>' +
+            ORDER.map(function (k) { return '<button type="button" role="radio" data-bill="' + k + '">' + BILL[k].label + '</button>'; }).join('') + '</div>' : '') +
+          '<div class="rhythms-pr_price"><div class="rhythms-pr_amount">' + (p.paid
+            ? '<span class="rhythms-pr_num" aria-hidden="true"><span class="rhythms-pr_cur">€</span></span><span class="rhythms-pr_unit" aria-hidden="true"></span><span class="rhythms-sr" aria-live="polite"></span>'
+            : '<b>€0</b><span class="rhythms-pr_unit"><span>Forever</span></span>') + '</div></div>' +
+          '<div class="rhythms-pr_bill"><span' + (p.paid ? ' aria-hidden="true"' : '') + '>' + (p.paid ? '' : 'No account, no card') + '</span></div>' +
+          '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r, i) { return '<li style="--i:' + i + '"><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
+          '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_FILE) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="pro" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' +
+            (p.icon ? I[p.icon] : '') + (p.paid ? '<span class="rhythms-pr_lab">' + roll(p.cta) + '</span>' : roll(p.cta)) + '</a></div>' +
           '</article>';
       }).join('') + '</div>' +
       '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Activate Pro in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
     var q = function (s) { return root.querySelector(s); };
-    var amountOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_amount'); };
-    var billOf = function (k) { return q('[data-plan="' + k + '"] .rhythms-pr_bill span'); };
-    var price = function (big, units) { return '<b>' + big + '</b><span class="rhythms-pr_unit">' + units.map(function (u) { return '<span>' + u + '</span>'; }).join('') + '</span>'; };
     // The compare table higher up names the same prices: its Rhythms cell is filled from these numbers, so
     // there is one place to change them.
     var cell = document.querySelector('[data-rhythms-table] .rhythms-table_cell.is-rhythms .rhythms-table_sub');
     if (cell) cell.textContent = 'Pro ' + eur(YEAR) + ' a year or ' + eur(LIFE) + ' once';
-    amountOf('free').innerHTML = price('€0', ['Forever']);
-    billOf('free').innerHTML = 'No account, no card';
-    amountOf('life').innerHTML = price(eur(LIFE), ['Once']);
-    var BILL = {
-      month: { price: price(eur(MONTH), ['a month']), line: 'Billed monthly', life: '<em>The price of ' + LIFE_MONTHS + ' months</em>' },
-      year: { price: price(eur(YEAR / 12), ['<s><span class="rhythms-sr">instead of </span>' + eur(MONTH) + '</s>', 'a month']), line: eur(YEAR) + ' billed yearly', life: '<em>Less than ' + yearsOfYearly + ' years of yearly</em>' }
-    };
-    var seg = q('.rhythms-pr_seg'), pill = q('.rhythms-pr_pill'), radios = [].slice.call(seg.querySelectorAll('[role="radio"]'));
-    var save = q('.rhythms-pr_chip.is-save'), bill = null, timers = [];
+    var tray = q('.rhythms-pr_tray'), seg = q('.rhythms-pr_seg'), pill = q('.rhythms-pr_pill'), radios = [].slice.call(seg.querySelectorAll('[role="radio"]'));
+    var save = q('.rhythms-pr_chip.is-save'), num = q('.rhythms-pr_num'), unit = q('[data-plan="pro"] .rhythms-pr_unit'), say = q('[data-plan="pro"] .rhythms-sr');
+    var billLine = q('[data-plan="pro"] .rhythms-pr_bill span'), buy = q('[data-plan="pro"] .rhythms-pr_cta'), lab = q('.rhythms-pr_lab');
+    var bill = null, timers = [], chipTimer = 0;
     // For screen readers: each plan's name is a heading (h2 > h3 > the lists' h4) and names its card
     [].forEach.call(root.querySelectorAll('.rhythms-pr_plan'), function (plan) {
       var name = plan.querySelector('.rhythms-pr_name');
@@ -7789,13 +7787,51 @@
       name.setAttribute('role', 'heading'); name.setAttribute('aria-level', '3');
       plan.setAttribute('aria-labelledby', name.id);
     });
-    // Where the plans stack (≤991, styles.css) the switch above them is a screen away from the price it
-    // changes, so the Pro card carries its own copy there and the one above is hidden
-    var segIn = seg.cloneNode(true), pills = [pill, segIn.querySelector('.rhythms-pr_pill')];
-    segIn.classList.add('is-inplan');
-    q('[data-plan="pro"] .rhythms-pr_line').insertAdjacentElement('afterend', segIn);
-    radios = radios.concat([].slice.call(segIn.querySelectorAll('[role="radio"]')));
-    // the old text steps up and out, the new one comes up from below
+
+    // The price. Digits in this face are not all as wide as each other, so a column also takes its digit's width.
+    var W = {}, cols = [], shown = 0;   // cols[0] is the ones, cols[1] the tens, and so on
+    var measure = function () {
+      var probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre';
+      num.appendChild(probe);
+      var size = parseFloat(getComputedStyle(num).fontSize) || 66;
+      '0123456789'.split('').forEach(function (c) { probe.textContent = c; W[c] = probe.getBoundingClientRect().width / size; });
+      num.removeChild(probe);
+    };
+    var setNum = function (n, still) {
+      n = shown = Math.round(n);
+      var digits = String(n).split('').reverse();
+      if (still) num.classList.add('is-still');
+      // a longer number gets a new column on the left, which opens up; a shorter one closes its left column
+      while (cols.length < digits.length) {
+        var c = document.createElement('span');
+        c.className = 'rhythms-pr_col'; c.style.width = 0; c.style.opacity = 0;
+        c.innerHTML = '<i>' + '0123456789'.split('').map(function (d) { return '<span>' + d + '</span>'; }).join('') + '</i>';
+        num.insertBefore(c, cols.length ? cols[cols.length - 1] : null);
+        cols.push(c);
+      }
+      while (cols.length > digits.length) {
+        (function (gone) {
+          gone.style.width = 0; gone.style.opacity = 0; gone.firstChild.style.transform = 'translateY(0)';
+          setTimeout(function () { if (gone.parentNode) gone.parentNode.removeChild(gone); }, still ? 0 : 1000);
+        })(cols.pop());
+      }
+      void num.offsetHeight;
+      digits.forEach(function (d, i) {
+        var col = cols[i], to = 'translateY(' + -d + 'em)';
+        // a touch of blur while a digit is on its way
+        if (!still && col.firstChild.style.transform !== to && col.firstChild.animate)
+          col.firstChild.animate([{ filter: 'blur(0)' }, { filter: 'blur(2px)', offset: .3 }, { filter: 'blur(0)' }], { duration: 650, delay: i * 70 });
+        col.style.setProperty('--p', i); col.style.width = W[d] + 'em'; col.style.opacity = 1;
+        col.firstChild.style.transform = to;
+      });
+      if (still) { void num.offsetHeight; num.classList.remove('is-still'); }
+    };
+    measure();
+    // the first measuring can happen before the face has loaded: measure again once it has
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); setNum(shown, true); });
+
+    // small text: the old line steps up and out, the new one comes up from below
     var swap = function (el, html, first) {
       if (first || reduce) { el.innerHTML = html; return; }
       el.classList.add('is-out');
@@ -7804,7 +7840,20 @@
         el.classList.remove('is-out'); el.classList.add('is-in');
         void el.offsetHeight;
         el.classList.remove('is-in');
-      }, 200));
+      }, 180));
+    };
+    // the pill squashes a little while it travels, and takes its shape back when it lands
+    var slide = function (to, first) {
+      if (!first && !reduce && pill.animate && window.DOMMatrixReadOnly) {
+        var from = new DOMMatrixReadOnly(getComputedStyle(pill).transform).m41, w = pill.offsetWidth;
+        if (pill.getAnimations) pill.getAnimations().forEach(function (a) { a.cancel(); });
+        pill.animate([
+          { transform: 'translateX(' + from + 'px) scale(1)' },
+          { transform: 'translateX(' + (from + (to * w - from) * .6) + 'px) scale(1.07,.88)', offset: .38 },
+          { transform: 'translateX(' + to * w + 'px) scale(1)' }
+        ], { duration: 620, easing: 'cubic-bezier(.3,.7,.25,1)' });
+      }
+      pill.style.transform = 'translateX(' + to * 100 + '%)';
     };
     var pick = function (key, first) {
       if (key === bill) return;
@@ -7812,22 +7861,43 @@
       bill = key;
       timers.forEach(clearTimeout); timers = [];
       radios.forEach(function (r) { var on = r.dataset.bill === key; r.setAttribute('aria-checked', on); r.tabIndex = on ? 0 : -1; });
-      pills.forEach(function (p) { p.style.transform = 'translateX(' + (key === 'year' ? 100 : 0) + '%)'; });
-      save.classList.toggle('is-on', key === 'year');
-      save.setAttribute('aria-hidden', key !== 'year');
-      swap(amountOf('pro'), b.price, first);
-      swap(billOf('pro'), b.line, first);
-      swap(billOf('life'), b.life, first);
+      slide(ORDER.indexOf(key), first);
+      // the chip leaves, takes its new words, and pops back (or stays away on Monthly)
+      clearTimeout(chipTimer);
+      var chip = function () { if (b.chip) save.textContent = b.chip; save.classList.toggle('is-on', !!b.chip); };
+      if (first || reduce || !save.classList.contains('is-on')) chip();
+      else { save.classList.remove('is-on'); chipTimer = setTimeout(chip, 220); }
+      setNum(b.n, first);
+      swap(unit, b.unit.map(function (u) { return '<span>' + u + '</span>'; }).join(''), first);
+      swap(billLine, b.line, first);
+      say.textContent = b.say;
+      // the button says what you pay when you press it, and the numbers get told which plan was pressed
+      swap(lab, roll('Get Pro · ' + b.cta), first);
+      buy.setAttribute('aria-label', 'Get Pro, ' + b.cta);
+      buy.setAttribute('data-rhythms-pro', key === 'life' ? 'lifetime' : 'pro');
     };
     root.addEventListener('click', function (e) { var b = e.target.closest('[data-bill]'); if (b) pick(b.dataset.bill); });
     root.addEventListener('keydown', function (e) {
       var on = e.target.closest('.rhythms-pr_seg');
       if (!on || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
       e.preventDefault();
-      var next = bill === 'month' ? 'year' : 'month';
+      var next = ORDER[(ORDER.indexOf(bill) + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
       pick(next); on.querySelector('[data-bill="' + next + '"]').focus();
     });
     pick('year', true);
+
+    // Arriving: the tray comes up, Pro lifts out of it, the lists fill in line by line and the price counts up from
+    // zero. Until then the real price is in the page, so whatever reads it without scrolling gets the right number.
+    if (!reduce && window.IntersectionObserver) {
+      root.classList.add('is-arriving');
+      var io = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        io.disconnect();
+        setNum(0, true); root.classList.add('is-seen'); setNum(BILL[bill].n);
+        setTimeout(function () { root.classList.remove('is-arriving', 'is-seen'); }, 2600);   // back to the plain styles
+      }, { threshold: .15 });
+      io.observe(tray);
+    }
   }
 
   // =========================================================
@@ -7836,13 +7906,13 @@
   // 9 Dec: no download and scroll at once). The Free plan's own button is the download: it gives the disk
   // image, and a small card shows the three steps of installing it, with a small copy of the window the disk
   // image opens. A phone or tablet can't run a Mac app, so there the same buttons send the page to your Mac:
-  // the share sheet, or else the link on the clipboard. Get Pro and Get Lifetime open the card in its Pro
+  // the share sheet, or else the link on the clipboard. Get Pro opens the card in its Pro
   // state until there is a checkout. Every click goes to the Meta Pixel and GA4 when those are there.
   //   [data-rhythms-download]      a free download button. On a page that has one, the nav's a.rhythms-nav_download
   //                                counts too (other pages use that class for their own button, e.g. /cadence).
   //                                Its value names the spot for the numbers, e.g. "closing"; left empty,
   //                                the spot is read from where the button sits.
-  //   [data-rhythms-pro]           "pro" or "lifetime": a buy button. Until the checkout exists its own link is the
+  //   [data-rhythms-pro]           "pro" or "lifetime": the buy button (the pricing switch sets which). Until the checkout exists its own link is the
   //                                mail for a code, so it still leads somewhere if this script doesn't run.
   // The download is the disk image, under one plain name that every release overwrites (Rim, 9 Dec: "Can it be
   // called rhythms.dmg?"; the Rhythms release script puts it there, the window itself shows the version). Not a

@@ -7743,10 +7743,11 @@
       }).join('') + '</span>';
     };
     var PLANS = [
-      { key: 'free', name: 'Free', line: 'Every rhythm you need, no strings.', head: 'What you get', cta: 'Download for Mac', icon: 'apple',
+      { key: 'free', name: 'Free', line: 'Rhythms you keep on your own.', head: 'What you get', cta: 'Download for Mac', icon: 'apple',
         list: [['clock', 'Set hours'], ['glass', 'Hourglass: a daily time cap'], ['sites', 'Websites and apps'], ['adult', 'Adult sites, in one tick'], ['page', 'A calm block page']] },
       { key: 'pro', name: 'Pro', line: 'Locks that hold you to your rhythms.', head: 'Everything in Free, plus', cta: 'Get Pro', paid: true,
-        list: [['type', 'Type to unlock'], ['sealed', 'Sealed'], ['shield', 'Cheat protection'], ['amber', 'Amber'], ['tidy', 'Tidy menu bar']] }
+        // Each name says what it does: every Download button lands here, so many people read this list before the sections above (12 Dec)
+        list: [['type', 'Type to unlock: no easy way out'], ['sealed', 'Sealed: no way out at all'], ['shield', 'Cheat protection: no Quit'], ['amber', 'Amber: a warmer screen at night'], ['tidy', 'Tidy menu bar: hide the clutter']] }
     ];
     // The ways to pay, in the order of the switch. n is the big number, say is what a screen reader hears.
     var ORDER = ['year', 'month', 'life'];
@@ -7913,6 +7914,7 @@
   //                                counts too (other pages use that class for their own button, e.g. /cadence).
   //                                Its value names the spot for the numbers, e.g. "closing"; left empty,
   //                                the spot is read from where the button sits.
+  //   [data-rhythms-plans]         "pro": a Get Pro button outside the plans. It scrolls to the plans and focuses Pro's button.
   //   [data-rhythms-pro]           "pro" or "lifetime": the buy button (the pricing switch sets which). Its own link is the
   //                                mail for a code, so it still leads somewhere if this script doesn't run.
   // Buying Pro (12 Dec): the button asks the licence server (RHYTHMS_SHOP, the rhythms repo's licence-server) for a
@@ -8081,8 +8083,10 @@
     };
     // The plans come to the middle of the screen under the top bar; where they're stacked, the Free one does.
     // The Free plan's button takes the focus, so Enter goes on from there.
-    var toPlans = function () {
-      var plan = freePlan(), tray = plan.parentNode, box = tray.getBoundingClientRect(), cta = plan.querySelector('.rhythms-pr_cta');
+    // which: "pro" when a Get Pro button higher up sent them (its plan gets the focus, and the screen where they're stacked).
+    var toPlans = function (which) {
+      var plan = (which === 'pro' && document.querySelector('[data-rhythms-pricing] [data-plan="pro"]')) || freePlan();
+      var tray = plan.parentNode, box = tray.getBoundingClientRect(), cta = plan.querySelector('.rhythms-pr_cta');
       var bar = document.querySelector('.navbar_component'), under = bar ? bar.offsetHeight : 0;   // the top bar stays on screen
       if (box.height > window.innerHeight - under - 48) box = plan.getBoundingClientRect();
       var y = Math.round(box.top + window.pageYOffset - under - Math.max(24, (window.innerHeight - under - box.height) / 2));
@@ -8128,6 +8132,16 @@
 
     document.addEventListener('click', function (e) {
       if (!e.target.closest) return;
+      // A Get Pro button outside the plans (under the lock tiles): it shows the plans, with Pro in focus. The choice
+      // between monthly, yearly and once is made there, so it never goes straight to paying.
+      var plans = e.target.closest('[data-rhythms-plans]');
+      if (plans && freePlan()) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // its own link, #pricing, in a new tab or window
+        e.preventDefault(); e.stopPropagation();
+        track(plans, '', 'rhythms_to_plans', { position: 'locks-pro' });
+        toPlans(plans.getAttribute('data-rhythms-plans'));
+        return;
+      }
       var pro = e.target.closest(PRO), free = !pro && e.target.closest(FREE);
       if (pro) {
         if (!window.HTMLDialogElement) return;   // a very old browser: the button's own link (the mail for a code) does the work

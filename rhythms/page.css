@@ -170,3 +170,21 @@ section[id]{scroll-margin-top:4rem}
 @media (min-width:992px){[data-rhythms-amber] .rhythms-heading{max-width:7.2em;text-wrap:wrap}.section_rhythms-pricing .rhythms-heading{max-width:11em;text-wrap:wrap}}
 /* The other apps' PRO chips (Rim, 7 Dec: "do the same for Opal"): ink, like their ticks; blue stays ours */
 .rhythms-table_cell:not(.is-rhythms) .rhythms-table_pro{color:var(--brand-colors--80-dark_gray)}
+/* ---- 12 Dec round: selling Pro mid-page (Rim: "a Buy now call to action before that", "a bit more clear separation") ---- */
+/* Get Pro under the three lock tiles. The tiles keep their own space below; this sits in it. Styled by attribute:
+   Webflow drops classes it doesn't know on insert. The words inside aren't the download button's, so the phone
+   rules that rename every download button are switched off for it. */
+[data-rhythms-procta]{display:flex;flex-direction:column;align-items:center;gap:14px;margin:-4rem auto 0;padding:0 1rem 7rem}
+[data-rhythms-procta] .rhythms-download{min-width:15rem;height:50px;padding:0 1.5rem;border-radius:6px}
+[data-rhythms-procta] .rhythms-download_text{font-size:12px;letter-spacing:.14em}
+[data-rhythms-procta] [data-note]{font-size:12px;line-height:1.5;letter-spacing:.04em;text-transform:uppercase;color:var(--brand-colors--light-gray)}
+@media (hover:none) and (pointer:coarse){
+  html:not(.rhythms-send) [data-rhythms-procta] .rhythms-download_text{font-size:12px!important;letter-spacing:.14em!important}
+  html:not(.rhythms-send) [data-rhythms-procta] .rhythms-download_text::after{content:none}
+}
+@media (max-width:991px){[data-rhythms-procta]{margin-top:-2.5rem;padding-bottom:5rem}}
+@media (max-width:767px){[data-rhythms-procta]{padding-bottom:4.5rem}}
+/* "Also in Pro": the line between the locks and the two extras (Amber, Tidy menu bar) */
+[data-rhythms-also]>.padding-global{padding-top:6rem}
+[data-rhythms-also] .rhythms-section_head{margin:0 auto}
+@media (max-width:767px){[data-rhythms-also]>.padding-global{padding-top:4.5rem}}

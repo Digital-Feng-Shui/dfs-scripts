@@ -5279,8 +5279,8 @@
     function tip(len) {
       if (!tipText) return;
       var t = kit.tipFor(len);
-      // The app's warning points at See demo, which this section doesn't have: the text to type is already open beside it
-      tipText.textContent = t.warns ? 'That’s a long text. Type a few lines first, so you know what you’re asking of yourself.' : t.text;
+      // The app's warning points at its See demo button. Here the demo is the card beside it (Rim, 12 Dec: "should say, Try the demo first")
+      tipText.textContent = t.warns ? 'That’s a long text. Try the demo first, so you know what you’re asking of yourself.' : t.text;
       if (tipLabel) tipLabel.textContent = t.warns ? 'Digital Feng Shui warning' : 'Digital Feng Shui tip';
       if (tipBox) tipBox.classList.toggle('is-warning', t.warns);
     }

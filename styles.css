@@ -1725,7 +1725,17 @@ html.dfs-night .rhythms-get_win{box-shadow:0 0 0 1px var(--get-line),0 14px 28px
 .rhythms-get_foot{margin:1.5rem 0 0;padding-top:1.125rem;border-top:1px dashed var(--get-line);font-size:.78125rem;line-height:1.5;letter-spacing:0;text-transform:none;color:var(--get-soft)}
 .rhythms-get_foot a{color:var(--get-ink);text-decoration:underline;text-underline-offset:3px;transition:color .3s}
 .rhythms-get_foot a:hover{color:var(--get-blue)}
-.rhythms-get_foot a span{white-space:nowrap}
+.rhythms-get_foot a span,.rhythms-get_foot>span{white-space:nowrap}
+/* After paying: the code, and a button that copies it */
+.rhythms-get_code{display:flex;align-items:center;gap:.75rem;margin-top:1.25rem;padding:.5rem .5rem .5rem 1rem;border-radius:8px;background:var(--get-tile)}
+.rhythms-get_code output{flex:1;min-width:0;font-size:1.0625rem;line-height:1.2;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:all;user-select:all}
+.rhythms-get_copy{flex:none;min-width:5.25rem;height:38px;padding:0 .875rem;border:0;border-radius:6px;background:var(--get-ink);color:var(--get-on);font:inherit;font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background-color .35s,color .35s}
+.rhythms-get_copy:hover{background:var(--get-blue);color:#fff}
+.rhythms-get_copy:focus-visible{outline:2px solid var(--get-blue);outline-offset:2px}
+.rhythms-get_code+.rhythms-get_steps{margin-top:1.25rem}
+@media (hover:none){.rhythms-get_copy:hover{background:var(--get-ink);color:var(--get-on)}}
+/* Get Pro while it asks for the payment page */
+.rhythms-pr_cta[aria-busy="true"]{cursor:progress;opacity:.6}
 .rhythms-get_steps strong span{white-space:nowrap}
 /* Touch: a tap left the button blue (hover sticks there until the next tap), and the small ✕ gets a finger-sized area */
 @media (hover:none){.rhythms-get_btn:hover{background:var(--get-ink);color:var(--get-on)}.rhythms-get_close:hover{background:var(--get-tile);color:var(--get-ink)}}

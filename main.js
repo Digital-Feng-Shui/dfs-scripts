@@ -7913,13 +7913,18 @@
   //                                counts too (other pages use that class for their own button, e.g. /cadence).
   //                                Its value names the spot for the numbers, e.g. "closing"; left empty,
   //                                the spot is read from where the button sits.
-  //   [data-rhythms-pro]           "pro" or "lifetime": the buy button (the pricing switch sets which). Until the checkout exists its own link is the
+  //   [data-rhythms-pro]           "pro" or "lifetime": the buy button (the pricing switch sets which). Its own link is the
   //                                mail for a code, so it still leads somewhere if this script doesn't run.
+  // Buying Pro (12 Dec): the button asks the licence server (RHYTHMS_SHOP, the rhythms repo's licence-server) for a
+  // Stripe payment page for the plan the switch shows, and goes there. While the server's checkout isn't switched
+  // on it answers nothing useful, and the "isn't open yet" card shows as before. After paying, Stripe sends people
+  // back to this page with ?pro=cs_… and the card shows their code.
   // The download is the disk image, under one plain name that every release overwrites (Rim, 9 Dec: "Can it be
   // called rhythms.dmg?"; the Rhythms release script puts it there, the window itself shows the version). Not a
   // zip: that lets people run the app straight from Downloads, where macOS runs a hidden copy and updates can't
   // land (Rim, 7 Dec).
   var RHYTHMS_FILE = 'https://updates.digital-fengshui.com/Rhythms.dmg';
+  var RHYTHMS_SHOP = 'https://rhythms-licence.dfs-helper-worker.workers.dev';
   var RHYTHMS_CODE_MAIL = 'mailto:info@digital-fengshui.com?subject=A%20code%20for%20Rhythms';   // the same mail the app's code screen writes
   function dfsRhythmsDownload() {
     var html = document.documentElement;
@@ -7948,7 +7953,7 @@
     // carries data-fb-event itself is counted by that attribute (the footer's META TRIGGER, or
     // dfsPixelEvents below), so the Pixel doesn't get it twice.
     var track = function (el, pixel, ga, data, custom) {
-      try { if (pixel && dfsConsent('marketing') && typeof window.fbq === 'function' && el.getAttribute('data-fb-event') !== pixel) window.fbq(custom ? 'trackCustom' : 'track', pixel, data); } catch (e) {}
+      try { if (pixel && dfsConsent('marketing') && typeof window.fbq === 'function' && (!el || el.getAttribute('data-fb-event') !== pixel)) window.fbq(custom ? 'trackCustom' : 'track', pixel, data); } catch (e) {}
       try { if (dfsConsent('analytics') && typeof window.gtag === 'function') window.gtag('event', ga, data); } catch (e) {}
     };
     // A Lead is a person, not a click: the Pixel gets one per page view, and only from a Mac (the app is
@@ -7984,6 +7989,7 @@
         '<text class="rhythms-get_label" x="490" y="233.5" dominant-baseline="middle" text-anchor="middle">Applications</text>' +
         '<g class="rhythms-get_drag">' + app + '</g></g></svg></div>';
     };
+    var esc = function (text) { return String(text == null ? '' : text).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
     var title = function (text) { return '<h2 class="rhythms-get_title" id="rhythms-get-title" tabindex="-1">' + text + '</h2>'; };
     var VIEW = {
       download: function () {
@@ -7998,6 +8004,22 @@
           '<p class="rhythms-get_text">Start with the free version. It blocks sites and apps at the hours you choose. Pro switches on inside the app with a code, under Settings › Activate Pro, so there’s nothing to install twice.</p>' +
           '<a class="rhythms-get_btn" href="' + (send ? sendLink : url) + '" data-rhythms-download="pro-panel">' + APPLE + '<span>' + (send ? SEND : 'Download for Mac') + '</span></a>' +
           '<p class="rhythms-get_foot">Want a code now? <a href="' + RHYTHMS_CODE_MAIL + '">Mail <span>info@digital-fengshui.com</span></a></p>';
+      },
+      // DRAFT COPY (Claude's words, 12 Dec): Rim hasn't read these two cards yet.
+      bought: function (it) {
+        return title('This is your Pro code.') +
+          '<p class="rhythms-get_text">Thank you. It works on 2 Macs.</p>' +
+          '<div class="rhythms-get_code"><output>' + esc(it.code) + '</output><button type="button" class="rhythms-get_copy" data-code="' + esc(it.code) + '">Copy</button></div>' +
+          '<ol class="rhythms-get_steps" role="list">' + ['Open Rhythms on your Mac', 'Go to Settings › Activate Pro', 'Paste the code'].map(function (s, i) {
+            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><strong>' + s + '</strong></li>';
+          }).join('') + '</ol>' +
+          '<p class="rhythms-get_foot">' + (it.mailed && it.email ? 'It’s in your mail too, at <span>' + esc(it.email) + '</span>.' : 'Keep it somewhere safe.') +
+          (send ? '' : ' No Rhythms yet? <a href="' + url + '">Download it</a>') + '</p>';
+      },
+      waiting: function () {
+        return title('Your payment is on its way.') +
+          '<p class="rhythms-get_text">It isn’t through yet. Come back to this page in a minute: your code shows here.</p>' +
+          '<p class="rhythms-get_foot">Still nothing? <a href="mailto:info@digital-fengshui.com?subject=My%20Rhythms%20Pro%20code">Mail <span>info@digital-fengshui.com</span></a></p>';
       },
       copied: function () {
         return title('The link is copied.') +
@@ -8020,7 +8042,11 @@
         '<div class="rhythms-get_body"></div></div>';
       body = dialog.querySelector('.rhythms-get_body');
       // Outside the card is the dialog itself (its backdrop); Esc arrives as "cancel".
-      dialog.addEventListener('click', function (e) { if (e.target === dialog || e.target.closest('.rhythms-get_close')) hide(); });
+      dialog.addEventListener('click', function (e) {
+        if (e.target === dialog || e.target.closest('.rhythms-get_close')) hide();
+        var copy = e.target.closest('.rhythms-get_copy');
+        if (copy && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copy.getAttribute('data-code')).then(function () { copy.textContent = 'Copied'; }, function () {});
+      });
       dialog.addEventListener('cancel', function (e) { e.preventDefault(); hide(); });
       // The page holds still under the card: Lenis leaves the wheel alone here (data-lenis-prevent), and the
       // card only scrolls itself, when it's taller than the screen. Safari would also scroll the page on Space.
@@ -8034,10 +8060,10 @@
       dialog.addEventListener('close', function () { dialog.classList.remove('is-closing'); });   // the browser hands the focus back to the button
       document.body.appendChild(dialog);
     };
-    var show = function (view) {
+    var show = function (view, it) {
       if (!window.HTMLDialogElement) return;   // a very old browser: the download itself still starts
       if (!dialog) build();
-      body.innerHTML = VIEW[view]();
+      body.innerHTML = VIEW[view](it);
       dialog.classList.remove('is-closing');
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
@@ -8065,6 +8091,28 @@
       if (cta) try { cta.focus({ preventScroll: true }); } catch (e) {}
     };
 
+    // The licence server, with a limit on the wait. Gives the answer's status and body, or null when it can't be reached.
+    var shop = function (path, body) {
+      if (!window.fetch) return Promise.resolve(null);
+      var stop = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (stop) stop.abort(); }, 8000);
+      return fetch(RHYTHMS_SHOP + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: stop ? stop.signal : undefined })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j || {} }; }); })
+        .catch(function () { return null; })
+        .then(function (answer) { clearTimeout(timer); return answer; });
+    };
+    // Back from Stripe (?pro=cs_…): the code for that payment. A payment can be a moment behind, so it asks a few times.
+    var bought = function (session, tries) {
+      shop('/checkout/code?session=' + encodeURIComponent(session)).then(function (a) {
+        if (a && a.status === 200 && a.body.code) {
+          show('bought', a.body);
+          track(null, '', 'rhythms_pro_bought', { plan: a.body.plan });
+        }
+        else if (a && (a.status === 400 || a.status === 404)) return;   // not a payment of ours: nothing to show
+        else if (tries < 5) setTimeout(function () { bought(session, tries + 1); }, 2000);
+        else show('waiting');
+      });
+    };
+
     // On a phone or tablet: the share sheet (AirDrop, Mail, Notes), else the link on the clipboard, else a mail to yourself.
     var sendToMac = function (el, at) {
       var link = sendLink, data = { content_name: 'Rhythms for Mac', position: at };
@@ -8086,10 +8134,20 @@
         e.preventDefault();
         var life = pro.getAttribute('data-rhythms-pro') === 'lifetime';
         var bill = document.querySelector('[data-rhythms-pricing] [data-bill][aria-checked="true"]');
-        // Not InitiateCheckout: there is no checkout to start yet, and the Pixel shouldn't learn from ones that never were.
-        track(pro, 'ProInterest', 'rhythms_pro_click', { content_name: life ? 'Rhythms Lifetime' : 'Rhythms Pro', position: life ? 'pricing-lifetime' : 'pricing-pro',
-          plan: life ? 'lifetime' : bill && bill.getAttribute('data-bill') === 'month' ? 'monthly' : 'yearly' }, true);
-        show('pro');
+        var plan = life ? 'life' : bill && bill.getAttribute('data-bill') === 'month' ? 'month' : 'year';
+        var data = { content_name: life ? 'Rhythms Lifetime' : 'Rhythms Pro', position: life ? 'pricing-lifetime' : 'pricing-pro', plan: { life: 'lifetime', month: 'monthly', year: 'yearly' }[plan] };
+        track(pro, 'ProInterest', 'rhythms_pro_click', data, true);
+        if (pro.getAttribute('aria-busy') === 'true') return;   // a second press while the first is asking
+        pro.setAttribute('aria-busy', 'true');
+        shop('/checkout', { plan: plan }).then(function (a) {
+          pro.removeAttribute('aria-busy');
+          var to = a && a.status === 200 && String(a.body.url || '');
+          // Only ever on to Stripe's own payment page. Anything else (the checkout isn't switched on, no network): the card.
+          if (!to || to.indexOf('https://checkout.stripe.com/') !== 0) { show('pro'); return; }
+          // InitiateCheckout only now: there is a checkout to start, and the Pixel shouldn't learn from ones that never were.
+          track(pro, 'InitiateCheckout', 'begin_checkout', data);
+          location.href = to;
+        });
         return;
       }
       if (!free) return;
@@ -8110,6 +8168,9 @@
       if (free.tagName === 'A') free.href = url; else location.href = url;
       if (!mod) { mark(); setTimeout(function () { show('download'); }, 0); }   // after the click has run its course: show() rebuilds the card, and the press may have been in it
     }, true);
+
+    var paid = (location.search.match(/[?&]pro=(cs_[A-Za-z0-9_]{10,})/) || [])[1];
+    if (paid && window.HTMLDialogElement) bought(paid, 0);
 
     if (send) {
       // The buttons say what they do here, and one line under the hero button says why.

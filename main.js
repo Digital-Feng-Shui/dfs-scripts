@@ -7385,7 +7385,8 @@
           keyframes: { autoAlpha: [0, 0.4, 0.4, 0] }, onComplete: function () { line.remove(); zipLive--; } });
       })();
     }
-    if (listEl) listEl.appendChild(make('div', 'rhythms-app_beta', '<span>BETA V0.77</span><span class="rhythms-app_beta-link">GIVE FEEDBACK' + ICON.heart + '</span>'));
+    // The app's corner line. Its "Beta v0.77" is left out here (Rim, 12 Dec: "that beta label can be removed"); the feedback link stays.
+    if (listEl) listEl.appendChild(make('div', 'rhythms-app_beta', '<span class="rhythms-app_beta-link">GIVE FEEDBACK' + ICON.heart + '</span>'));
     // Buttons with words roll their letters on hover, like the app
     var newWord = $('[data-app-new] span');
     if (newWord) roll(newWord, newWord.textContent.trim().toUpperCase());

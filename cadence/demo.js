@@ -28,7 +28,8 @@
    Further down the page the same script draws the parts that show Cadence instead of describing it, into
    [data-cadence-show="..."] hosts: "insights" (a board: the per-day chart to hover, "When you work", the projects
    as bars or a donut with their tick list, the All projects table, the Rhythm check), "step-timer" / "step-todo" /
-   "step-insights" (a piece of each pane for How It Works), "fn" and "merge" (two small loops for the problem section).
+   "step-insights" (a piece of each pane for How It Works), "fn" and "merge" (two small loops for the problem section), "menubar" and "rhythms" (Why Cadence: the menu bar
+   close up, and Rhythms closing distractions when the clock starts).
    All names, to-dos and hours are made up (Rim's real projects never go on the page). */
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -793,6 +794,98 @@ function initProblemScenes() {
 }
 // after start() has drawn the hosts (it runs as this module finishes, or on DOMContentLoaded)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initProblemScenes)); else setTimeout(initProblemScenes);
+
+/* ---------- "Why Cadence" (round 7): the menu bar, and Rhythms ([data-cadence-show="menubar" | "rhythms"]) ----------
+   menubar: the top right of the screen, close up, as the Mac draws it: Cadence's item (MenuDot: the diamond in the
+   project's colour, the time in hours and minutes, so it never ticks at you), then the Mac's own items and clock. Once
+   on screen the minute turns over, once: 1:02 becomes 1:03.
+   rhythms: the whole screen, with Rhythms' star in the menu bar. Space presses (the keycap under it, data-cad-press),
+   the clock starts on Client work, and Rhythms' note comes up as the app shows it (Toast.swift: centred, a fifth up from
+   the bottom, 12 points up as it fades in; the DFS star, the rhythm's name in blue, the message in capitals, a blue line
+   that runs down in 10 seconds and fills again while the pointer rests on it). The words are the app's own
+   (Pro.sayWhatChanged + CadenceLink.whileText). Plays once on screen, set back out of sight. Reduced motion: end frames. */
+const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M26.4076 6.40832H33.5932V13.5939L40 20.0007L33.5932 26.4061V33.5932H26.4076L19.9993 40L13.5924 33.5932H6.40832V26.4061L6.40684 26.4076L0 20.0007L6.40684 13.5924L6.40832 13.5939L6.40832 6.40832L13.5924 6.40832L19.9993 0L26.4076 6.40832ZM19.9993 12.8152L15.4699 8.28583V15.4699H8.28436L12.8152 20.0007L8.28288 24.5315H15.4699V31.7142L19.9993 27.1848L24.5315 31.7171V24.5315H31.7156L27.1848 20.0007L31.7142 15.4699H24.5315V8.28288L19.9993 12.8152Z"/></svg>';
+// the Mac's own items on the right of the menu bar: Wi-Fi, battery, Control Centre, then the date and time
+const MAC_ITEMS = '<span class="cd-mb-sys" aria-hidden="true"><svg viewBox="0 0 18 14"><path d="M9 12.6l2.2-2.6a3.2 3.2 0 0 0-4.4 0z" fill="currentColor"/><path d="M4.4 7.6a6.6 6.6 0 0 1 9.2 0M1.8 4.8a10.3 10.3 0 0 1 14.4 0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'
+  + '<svg viewBox="0 0 26 13"><rect x=".8" y=".8" width="21.4" height="11.4" rx="3.2" stroke="currentColor" stroke-width="1.1" fill="none" opacity=".55"/><rect x="2.6" y="2.6" width="14" height="7.8" rx="1.6" fill="currentColor"/><path d="M23.6 4.6v3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>'
+  + '<svg viewBox="0 0 16 14"><rect x=".9" y="1.2" width="14.2" height="4.6" rx="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="12.4" cy="3.5" r="1.3" fill="currentColor"/><rect x=".9" y="8.2" width="14.2" height="4.6" rx="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="3.6" cy="10.5" r="1.3" fill="currentColor"/></svg></span>';
+const mbItem = (p, time) => `<span class="cd-mb-item${p ? ` p-${p}` : ' is-idle'}" data-mb-item><i></i>${time ? `<span class="cd-mb-time" data-mb-time>${time}</span>` : ''}</span>`;
+const RH_TOAST = `<div class="cd-rh-toast" data-rh-toast aria-hidden="true"><span class="cd-rh-star">${STAR}</span><span class="cd-rh-words"><span class="cd-rh-tag">Focus</span><span class="cd-rh-msg">YouTube and X closed while you're on ${P.cw.name}.</span></span><span class="cd-rh-x">${ICON.x}</span><i class="cd-rh-line" data-rh-line></i></div>`;
+Object.assign(VIGNETTE, {
+  menubar: () => `<div class="cd-ps cd-mb is-ticked"><div class="cd-ps-screen"><div class="cd-mb-bar"><span class="cd-mb-apple"></span><b></b><i></i><i></i><i></i><i></i><span class="cd-mb-gap"></span>${mbItem('dfs', '<span class="cd-mb-roll"><span>1:02</span><span>1:03</span></span>')}${MAC_ITEMS}<span class="cd-mb-date">Fri 12 Dec&nbsp;&nbsp;14:32</span></div><div class="cd-mb-win"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(5)}</div></div></div></div>`,
+  rhythms: () => `<div class="cd-ps cd-rh is-on"><div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span><span class="cd-rh-mstar">${STAR}</span>${psItem('0:00')}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div>${RH_TOAST}</div></div>`,
+});
+EXTRA_CSS.push(u(`.cd-mb .cd-ps-screen{background:color-mix(in srgb,var(--line) 50%,var(--sand))}
+.cd-mb-bar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:22u;height:60u;padding:0 30u;background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);font:500 20u/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;white-space:nowrap}
+.cd-mb-apple{flex:none;width:19u;height:22u;border-radius:10u 10u 8u 8u;background:color-mix(in srgb,var(--ink) 70%,transparent)}
+.cd-mb-bar>b{flex:none;width:64u;height:11u;border-radius:6u;background:color-mix(in srgb,var(--ink) 55%,transparent)}
+.cd-mb-bar>i{flex:none;width:46u;height:9u;border-radius:5u;background:color-mix(in srgb,var(--soft) 38%,transparent)}
+.cd-mb-gap{flex:1 1 0}
+.cd-mb-item{display:flex;align-items:center;gap:9u;font-variant-numeric:tabular-nums}
+.cd-mb-item i{flex:none;width:15u;height:15u;border-radius:3.2u;transform:rotate(45deg);background:var(--c)}
+.cd-mb-item.is-idle i{background:none;box-shadow:inset 0 0 0 2.6u var(--ink)}
+.cd-mb-time{display:block;height:1em;overflow:hidden;line-height:1}
+.cd-mb-roll{display:flex;flex-direction:column;transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.cd-mb-roll span{display:block;height:1em;line-height:1}
+.cd-mb.is-ticked .cd-mb-roll{transform:translateY(-1em)}
+.cd-mb-sys{display:flex;align-items:center;gap:22u;opacity:.85}
+.cd-mb-sys svg{display:block;width:auto;height:20u}
+.cd-mb-date{letter-spacing:.01em}
+.cd-mb-win{position:absolute;left:250u;right:-20u;top:124u;bottom:-30u;border-radius:12u;background:var(--card);box-shadow:0 0 0 1px var(--line),0 24u 44u -28u var(--shade)}
+.cd-mb-win .cd-ps-doc-bar{height:40u;padding:0 18u;gap:9u}
+.cd-mb-win .cd-ps-doc-bar i{width:12u;height:12u}
+.cd-mb-win .cd-ps-doc-text{gap:18u;padding:50u 70u 0 120u}
+.cd-mb-win .cd-ps-doc-text b{height:18u}
+.cd-mb-win .cd-ps-doc-text i{height:9u}
+.cd-rh-mstar{display:flex;width:11u;height:11u;color:var(--ink)}
+.cd-rh-mstar svg{width:100%;height:100%}
+.cd-rh-toast{--z:1.45;position:absolute;left:50%;bottom:20%;display:flex;align-items:center;gap:calc(14u*var(--z));padding:calc(16u*var(--z)) calc(10u*var(--z)) calc(16u*var(--z)) calc(18u*var(--z));border-radius:calc(8u*var(--z));background:#fbf7ef;color:#3d3a36;box-shadow:0 0 0 1px #dfd5ca,0 22u 40u -24u rgba(61,58,54,.45);transform:translateX(-50%);white-space:nowrap;overflow:hidden;overflow:clip;font-family:var(--_typography---font-styles--mono,"Space Mono",monospace);text-transform:uppercase;transition:opacity .45s,transform .45s cubic-bezier(.22,1,.36,1)}
+.cd-rh-star{display:flex;width:calc(20u*var(--z));height:calc(20u*var(--z))}
+.cd-rh-star svg{width:100%;height:100%}
+.cd-rh-words{display:flex;flex-direction:column;gap:calc(4u*var(--z));padding-right:calc(6u*var(--z))}
+.cd-rh-tag{font-size:calc(10u*var(--z));line-height:1.2;letter-spacing:calc(1u*var(--z));color:#1a97d7}
+.cd-rh-msg{font-size:calc(13u*var(--z));line-height:1.3;letter-spacing:calc(.4u*var(--z))}
+.cd-rh-x{display:flex;align-items:center;justify-content:center;width:calc(28u*var(--z));height:calc(28u*var(--z));color:rgba(61,58,54,.55)}
+.cd-rh-x svg{width:calc(11u*var(--z));height:calc(11u*var(--z))}
+.cd-rh-line{position:absolute;left:0;bottom:0;width:100%;height:calc(2u*var(--z));background:#1a97d7;transform-origin:0 50%}
+.cd-rh.is-running .cd-rh-line{transform:scaleX(0);transition:transform 10s linear}
+.cd-rh.is-running.is-held .cd-rh-line{transform:none;transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.cd-rh:not(.is-on) .cd-rh-toast{opacity:0;transform:translate(-50%,calc(12u*var(--z)))}
+.cd-mb.is-quiet *,.cd-rh.is-quiet *{transition:none!important}`));
+function initTogetherScenes() {
+  const mb = document.querySelector('[data-cadence-show="menubar"] .cd-mb'), rh = document.querySelector('[data-cadence-show="rhythms"] .cd-rh');
+  if (reduce || !('IntersectionObserver' in window)) return;   // the end frames stay
+  const quiet = (el, fn) => { el.classList.add('is-quiet'); fn(); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-quiet'))); };
+  // seen = mostly on screen; gone = fully off it (then it is set back, out of sight, to play again next time)
+  const watch = (el, play, reset) => {
+    let t = 0, done = false;
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && e.intersectionRatio >= 0.55 && !done && !t) t = setTimeout(() => { t = 0; done = true; play(); }, 700);
+      else if (!e.isIntersecting) { clearTimeout(t); t = 0; if (done) { done = false; reset(); } }
+      else if (e.intersectionRatio < 0.55 && t) { clearTimeout(t); t = 0; }
+    }, { threshold: [0, 0.6] }).observe(el);
+    reset();
+  };
+  if (mb) watch(mb, () => mb.classList.add('is-ticked'), () => quiet(mb, () => mb.classList.remove('is-ticked')));
+  if (rh) {
+    const key = document.querySelector('[data-cad-press="space"]');
+    let item = rh.querySelector('[data-ps-item]'), t = 0;
+    const set = on => { const n = document.createElement('span'); n.innerHTML = psItem(on ? '0:00' : ''); item.replaceWith(n.firstChild); item = rh.querySelector('[data-ps-item]'); };
+    watch(rh, () => {
+      if (key) key.setAttribute('data-down', '');
+      setTimeout(() => {
+        if (key) key.removeAttribute('data-down');
+        set(true);
+        t = setTimeout(() => { rh.classList.add('is-on'); requestAnimationFrame(() => requestAnimationFrame(() => rh.classList.add('is-running'))); }, 450);   // the clock first, then Rhythms answers
+      }, 150);
+    }, () => quiet(rh, () => { clearTimeout(t); rh.classList.remove('is-on', 'is-running', 'is-held'); set(false); }));
+    // the pointer on the note holds it, and its line fills up again (ToastView.hold)
+    const toast = rh.querySelector('[data-rh-toast]');
+    toast.addEventListener('pointerenter', () => rh.classList.add('is-held'));
+    toast.addEventListener('pointerleave', () => rh.classList.remove('is-held'));
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initTogetherScenes)); else setTimeout(initTogetherScenes);
 
 /* ---------- How It Works (round 6): one window, Cadence's panel one pane wide ----------
    [data-cadence-show="how"]: the three panes as the app draws them (the demo's own pane code and sample, so the to-do
@@ -2162,43 +2255,6 @@ function buildDock(host) {
   host.addEventListener('click', e => { if (e.target.closest('[data-dock="cadence"]')) document.dispatchEvent(new CustomEvent('cadence:dock')); });
 }
 
-/* ---------- the reference card in "Smaller on Purpose" (why): keys that press ([data-cad-why]) ----------
-   Page markup only: the card's wrapper carries data-cad-why (and data-cad-reveal), its first row data-cad-why-first.
-   Once the card has faded in AND its first row is in the upper 60% of the screen (not at the bottom edge), the first
-   row's keys press once, in order (fn, fn, 1, space), the way you'd type them: 180ms apart, each down 150ms (base
-   data-down). If the row has left the screen when the press is due, it waits for the row to come back. A row with a
-   "+" (fn + space) is a chord: fn goes down, space 120ms later, both come up together. Pointing at a row presses that
-   row's keys (mouse or trackpad only, after a 120ms rest so a passing pointer presses nothing): the pointer is the
-   cause. One row presses at a time on the whole card. Reduced motion: nothing presses. */
-function initWhyKeys() {
-  if (reduce) return;
-  const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  document.querySelectorAll('[data-cad-why]').forEach(card => {
-    let busy = false;
-    const press = row => {
-      const keys = row ? [...row.querySelectorAll('.cad_base-key')] : [];
-      if (!keys.length || busy) return;
-      busy = true;
-      const down = (k, at, hold) => setTimeout(() => { k.toggleAttribute('data-down', true); setTimeout(() => k.removeAttribute('data-down'), hold); }, at);
-      let end;
-      if (row.querySelector('.cad_why-plus')) { const last = (keys.length - 1) * 120; keys.forEach((k, i) => down(k, i * 120, last - i * 120 + 150)); end = last + 150; }
-      else { keys.forEach((k, i) => down(k, i * 180, 150)); end = (keys.length - 1) * 180 + 150; }
-      setTimeout(() => { busy = false; }, end + 100);
-    };
-    const first = card.querySelector('[data-cad-why-first]');
-    let ready = false, seen = false, done = false, due;
-    const go = () => { if (done || !ready || !seen) return; clearTimeout(due); due = setTimeout(() => { if (done || !seen) return; done = true; io.disconnect(); press(first); }, 200); };
-    const io = new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; go(); }, { rootMargin: '0px 0px -40% 0px' });
-    if (first) io.observe(first);
-    card.addEventListener('cad:in', () => setTimeout(() => { ready = true; go(); }, 950), { once: true });   // after the 0.15s wait and the 0.7s fade
-    if (hover) card.querySelectorAll('.cad_base-row').forEach(row => {
-      let rest;
-      row.addEventListener('pointerenter', () => { clearTimeout(rest); rest = setTimeout(() => press(row), 120); });
-      row.addEventListener('pointerleave', () => clearTimeout(rest));
-    });
-  });
-}
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initWhyKeys); else initWhyKeys();
 
 /* ---------- the page's bar: the burger and its menu ----------
    .cad_nav-end holds button.cad_nav-burger, nav.cad_nav-menu and the blue button (page markup, styled in the page head).

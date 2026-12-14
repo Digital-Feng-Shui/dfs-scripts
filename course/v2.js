@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.25.1/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.26.0/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -28,6 +28,8 @@
    Big screens: the frame stops at FRAME wide and never so wide that the video and Previous / Next leave the screen;
    cards grow their contents with the card.
    Speed tip: on videos of 7+ minutes still playing at 1x, a short bubble over the speed control suggests 1.5x.
+   Volume (Rim, 14 Dec): the mute button grows a slider to its left on hover; drag it for softer or louder, the
+   button still mutes. The level is remembered across lessons and visits.
    The instructor panel in 0.1 Welcome: the photo floats, the dashed circles turn; on desktop it runs the full width.
    Lesson texts: the tag sits top right on the title's line, with the same inset as the text; extra tags (workfile ↓,
    resources ↓) stack under it and glide down to the link boxes below the text. */
@@ -222,6 +224,31 @@ body:has([data-download-src][data-download-state="downloading"]){cursor:progress
 /* the player hides its controls while a video plays; under the tip they stay, so the bubble points at something */
 .bunny-player.v2-tip-on[data-player-status] .bunny-player__interface{opacity:1;transform:translateY(0) rotate(.001deg)}
 @media (prefers-reduced-motion:reduce){.v2-speed-tip,.v2-copy-pop{translate:none;transition:opacity .3s ease}}
+/* volume: a slider that opens to the left of the mute button on hover (and stays open while dragged or focused);
+   as thick as the progress bar, white like the icons. Pointer devices only: a phone has its own volume buttons */
+.v2-vol{display:flex;align-items:center}
+.v2-vol_slide{display:none}
+@media (hover:hover) and (pointer:fine){
+  /* the slider keeps its full width inside a window that opens: at no width it can't sit over the mute button
+     (Safari let a closed slider's knob take the button's clicks) */
+  .v2-vol_slide{display:flex;justify-content:flex-end;align-items:center;flex:none;overflow:hidden;box-sizing:border-box;width:0;height:1.5em;
+    opacity:0;transition:width .28s cubic-bezier(.3,.7,.2,1),opacity .2s ease}
+  .v2-vol:hover .v2-vol_slide,.v2-vol.is-drag .v2-vol_slide,.v2-vol_slide:has(:focus-visible){width:5.4em;opacity:1}
+  .v2-vol_range{display:block;-webkit-appearance:none;appearance:none;flex:none;width:4.5em;height:1.5em;margin:0 .6em 0 .3em;padding:0;border:0;
+    background:none;font-size:inherit;color:inherit;cursor:pointer;outline:none}
+  .v2-vol_range::-webkit-slider-runnable-track{height:.3em;border-radius:1em;
+    background:linear-gradient(90deg,#fff var(--v2-vol,100%),#ffffff47 var(--v2-vol,100%))}
+  .v2-vol_range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:.75em;height:.75em;margin-top:-.225em;border:0;border-radius:50%;
+    background:#fff;transition:box-shadow .2s ease}
+  .v2-vol_range::-moz-range-track{height:.3em;border-radius:1em;background:#ffffff47}
+  .v2-vol_range::-moz-range-progress{height:.3em;border-radius:1em;background:#fff}
+  .v2-vol_range::-moz-range-thumb{width:.75em;height:.75em;border:0;border-radius:50%;background:#fff;transition:box-shadow .2s ease}
+  .v2-vol_range:focus-visible::-webkit-slider-thumb,.v2-vol.is-drag .v2-vol_range::-webkit-slider-thumb{box-shadow:0 0 0 .25em #ffffff40}
+  .v2-vol_range:focus-visible::-moz-range-thumb,.v2-vol.is-drag .v2-vol_range::-moz-range-thumb{box-shadow:0 0 0 .25em #ffffff40}
+  /* the controls stay while it is dragged, also when the pointer leaves the video */
+  .bunny-player:has(.v2-vol.is-drag)[data-player-status] .bunny-player__interface{opacity:1;transform:translateY(0) rotate(.001deg)}
+}
+@media (prefers-reduced-motion:reduce){.v2-vol_slide{transition:opacity .2s ease}}
 html.dfs-night .next_lesson_container.v2-no-video::after{background-color:var(--brand-colors--bage);color:var(--brand-colors--dark_gray);
   background-image:linear-gradient(#ddd8cc12 1px,#0000 1px),linear-gradient(90deg,#ddd8cc12 1px,#0000 1px)}
 @media (min-width:992px){
@@ -695,6 +722,94 @@ document.addEventListener('timeupdate', (e) => {
 }, true);
 document.addEventListener('pause', hideTip, true);
 document.addEventListener('ratechange', (e) => { if (tip && e.target.playbackRate !== 1) hideTip(); }, true);
+
+/* ---------- volume ---------- */
+
+// The player (main.js) only mutes. Here the mute button gets a slider (Rim, 14 Dec: "turn it a little softer or
+// louder"): it and the button share one wrapper, so hovering either keeps the slider open
+// (the slider in a window of its own that opens, see the CSS). A real range input, so it
+// drags, takes the arrow keys when focused and reads out as a slider. Dragged down to nothing it mutes, and unmuting
+// brings back the last level you settled on. The player element is cloned for every lesson: the slider comes along in
+// the clone, and every new video gets the level as soon as it loads or plays (media events, capture phase).
+// iPhone and iPad don't let a page set the volume, so they keep the plain mute button.
+const VOL_KEY = 'dfs-course-volume';
+const volOk = (() => { const v = document.createElement('video'); v.volume = 0.5; return v.volume === 0.5; })();
+let volume = 1;
+try { const v = parseFloat(localStorage.getItem(VOL_KEY)); if (v > 0 && v <= 1) volume = v; } catch (_) {}
+let settled = volume >= 0.1 ? volume : 0.5; // what unmuting returns to after a drag down to nothing
+
+function paintVolume(player, video) {
+  const input = player.querySelector('.v2-vol_range');
+  if (!input) return;
+  const pct = Math.round((video.muted ? 0 : video.volume) * 100);
+  if (+input.value !== pct) input.value = pct;
+  input.style.setProperty('--v2-vol', pct + '%');
+  input.setAttribute('aria-valuetext', pct ? pct + '%' : 'Muted');
+}
+
+function dressVolume(player) {
+  const video = player.querySelector('video');
+  const mute = player.querySelector('[data-player-control="mute"]');
+  if (!video || !mute) return;
+  if (!mute.closest('.v2-vol')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'v2-vol';
+    const input = document.createElement('input');
+    input.type = 'range'; input.min = '0'; input.max = '100'; input.step = '1';
+    input.className = 'v2-vol_range';
+    input.setAttribute('aria-label', 'Volume');
+    const slide = document.createElement('div');
+    slide.className = 'v2-vol_slide';
+    slide.appendChild(input);
+    mute.parentNode.insertBefore(wrap, mute);
+    wrap.append(slide, mute);
+  }
+  if (video.volume !== volume) video.volume = volume;
+  paintVolume(player, video);
+}
+
+if (volOk) {
+  document.querySelectorAll('[data-bunny-player-init]').forEach(dressVolume);
+  ['loadstart', 'play', 'volumechange'].forEach((type) => document.addEventListener(type, (e) => {
+    const video = e.target;
+    const player = video instanceof HTMLVideoElement && video.closest('[data-bunny-player-init]');
+    if (!player) return;
+    if (type === 'volumechange') paintVolume(player, video); // also the mute button's own clicks
+    else dressVolume(player);
+  }, true));
+
+  document.addEventListener('input', (e) => {
+    const input = e.target;
+    if (!input.classList || !input.classList.contains('v2-vol_range')) return;
+    const player = input.closest('[data-bunny-player-init]');
+    const video = player && player.querySelector('video');
+    if (!video) return;
+    const v = input.value / 100;
+    volume = v > 0 ? v : settled;
+    video.volume = volume;
+    video.muted = v === 0;
+    player.setAttribute('data-player-muted', video.muted ? 'true' : 'false'); // the player's own flag: swaps the icon
+    paintVolume(player, video);
+  });
+  // released (or an arrow key): this is the level to keep
+  document.addEventListener('change', (e) => {
+    const input = e.target;
+    if (!input.classList || !input.classList.contains('v2-vol_range')) return;
+    if (input.value >= 10) settled = input.value / 100;
+    try { localStorage.setItem(VOL_KEY, String(volume)); } catch (_) {}
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const input = e.target.closest && e.target.closest('.v2-vol_range');
+    if (!input) return;
+    const wrap = input.closest('.v2-vol');
+    wrap.classList.add('is-drag');
+    const up = () => { wrap.classList.remove('is-drag'); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+  });
+  // the slider pushes the speed control aside as it opens, and the speed tip points at that control: it goes
+  document.addEventListener('pointerover', (e) => { if (tip && e.target.closest && e.target.closest('.v2-vol')) hideTip(); });
+}
 
 /* ---------- copied ---------- */
 

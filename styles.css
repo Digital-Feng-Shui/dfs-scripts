@@ -1799,3 +1799,11 @@ html.dfs-night .rhythms-get_win{box-shadow:0 0 0 1px var(--get-line),0 14px 28px
 @media (min-width:768px) and (max-width:1199px){.rhythms-calm_facts{padding-inline:1.5rem}}   /* the three facts sat on the frame lines */
 @media (max-width:339px){.rhythms-ap_step{gap:4px}.rhythms-ap_step .rhythms-ap_label{width:66px}}   /* Amber, Full settings: the Bedtime + button was cut off */
 @media (max-width:479px){.rhythms-send .rhythms-download_note span{display:block}}   /* two lines in any font, so the window below doesn't move when RM Mono arrives */
+
+/* Video players, site-wide: the big play button grows a little and lights up a touch under the pointer, on a long soft
+   ease both ways; only over the circle itself, not magnetic (Rim, 14 Dec, via the V2 course-page chat) */
+@media (hover:hover) and (pointer:fine){
+  [data-bunny-player-init] .bunny-player__big-btn{transition:transform .7s cubic-bezier(.33,.1,.2,1),background-color .7s ease,border-color .7s ease}
+  [data-bunny-player-init] .bunny-player__big-btn:hover{transform:scale(1.1);background-color:#6464644d;border-color:#ffffff38}
+}
+@media (prefers-reduced-motion:reduce){[data-bunny-player-init] .bunny-player__big-btn:hover{transform:none}}

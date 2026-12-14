@@ -101,26 +101,35 @@ if (toast && gs && !reduce) (function () {
 var tagEl = $('[data-rhythms-toast-tag]', toast), message = $('[data-rhythms-toast-message]', toast);
 var bar = $('.rhythms-toast_bar', toast), close = $('[data-rhythms-toast-close]', toast);
 var CLOSED = ['TikTok', 'YouTube', 'Instagram', 'Netflix', 'Reddit']; // fallback; the live list comes from the app demo above (main.js dfsRhythmsApp)
-var SECONDS = 10, index = 0, drain = null, open = true, seen = true, waiting = false;
+var SECONDS = 10, index = 0, site = 0, drain = null, open = true, seen = true, waiting = false;
 bar.style.animation = 'none';
 function run() { if (drain) drain.kill(); drain = gs.to(bar, { scaleX: 0, duration: SECONDS * gs.getProperty(bar, 'scaleX'), ease: 'none', onComplete: hide, paused: !seen }); }
 function show() {
 if (!seen) { waiting = true; return; } // off screen: the next one waits until the hero is back
 waiting = false;
 open = true;
-tagEl.textContent = 'Evenings'; // like the app: the toast is tagged with the rhythm's name
+// The app has two notes (Engine.swift, Hourglass.swift): something is resting, and an Hourglass has five minutes left.
+// Every third one here is the Hourglass's; the demo puts that rhythm's card at five minutes to match.
+var glass = index % 3 === 1 && window.dfsRhythms && window.dfsRhythms.warn ? window.dfsRhythms.warn() : null;
+if (glass) {
+tagEl.textContent = glass; // like the app: the note is tagged with the rhythm's name
+message.textContent = '5 minutes left today.';
+} else {
+tagEl.textContent = 'Evenings';
 var list = (window.dfsRhythms && window.dfsRhythms.sitesOf('Evenings')) || [];
 if (!list.length) list = CLOSED;
-message.textContent = list[index % list.length] + ' is resting until tomorrow 07:00.';
+message.textContent = list[site++ % list.length] + ' is resting until tomorrow 07:00.';
+}
 gs.set(bar, { scaleX: 1 });
-gs.fromTo(toast, { autoAlpha: 0, x: -14, scale: 0.97 }, { autoAlpha: 1, x: 0, scale: 1, duration: 0.7, ease: 'expo.out' });
+// Like the app (Toast.swift): it rises in a little on a soft curve, and fades when it goes
+gs.fromTo(toast, { autoAlpha: 0, yPercent: 16 }, { autoAlpha: 1, yPercent: 0, duration: 0.45, ease: 'power3.out' });
 run();
 }
 function hide() {
 if (!open) return;
 open = false;
 if (drain) drain.kill();
-gs.to(toast, { autoAlpha: 0, x: -10, scale: 0.97, duration: 0.35, ease: 'power2.in', onComplete: function () { index++; setTimeout(show, 2400); } });
+gs.to(toast, { autoAlpha: 0, duration: 0.4, ease: 'power1.inOut', onComplete: function () { index++; setTimeout(show, 2400); } });
 }
 toast.addEventListener('mouseenter', function () { if (!open) return; if (drain) { drain.kill(); drain = null; } gs.to(bar, { scaleX: 1, duration: 0.4, ease: 'power2.out' }); });
 toast.addEventListener('mouseleave', function () { if (open) run(); });
@@ -146,22 +155,6 @@ var section = el.closest('section') || el;
 if (watched.indexOf(section) < 0) { watched.push(section); io.observe(section); }
 });
 })();
-$$('[data-rhythms-marquee]').forEach(function (marquee) {
-var start = function () {
-var lists = $$('[data-css-marquee-list]', marquee);
-var width = lists.reduce(function (w, l) { return w + l.offsetWidth; }, 0);
-var wide = Math.max(marquee.offsetWidth, window.screen ? screen.width : 0);
-var copies = width ? Math.max(1, Math.ceil(wide / width)) : 1;
-for (var i = 0; i < copies; i++) lists.forEach(function (l) { var c = l.cloneNode(true); c.setAttribute('aria-hidden', 'true'); marquee.appendChild(c); });
-var speed = parseFloat(marquee.getAttribute('data-css-marquee-speed')) || 40;
-var all = $$('[data-css-marquee-list]', marquee);
-all.forEach(function (l) { l.style.animationDuration = l.offsetWidth / speed + 's'; });
-new IntersectionObserver(function (entries) {
-all.forEach(function (l) { l.style.animationPlayState = entries[0].isIntersecting && !reduce ? 'running' : 'paused'; });
-}).observe(marquee);
-};
-document.fonts && document.fonts.ready ? document.fonts.ready.then(start) : start();
-});
 $$('.rhythms-calmpage_star, .rhythms-cta_star').forEach(function (star, i) {
 if (reduce) return;
 var angle = 0;

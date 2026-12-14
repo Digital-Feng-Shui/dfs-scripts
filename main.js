@@ -7691,6 +7691,16 @@
       sitesOf: function (name) {
         var k = order.filter(function (k) { return saved[k].name === name; })[0];
         return k && saved[k].on ? saved[k].sites.slice() : [];
+      },
+      // The heads-up an Hourglass gives (Hourglass.swift: "5 minutes left today.", only for caps over ten
+      // minutes). The first Hourglass that counts today is put at five minutes, so its card and the note
+      // agree; its name comes back for the note's tag. Null when no Hourglass is counting.
+      warn: function () {
+        var k = order.filter(function (k) { var r = saved[k]; return isLimit(r) && r.on && r.limit > 10 && r.left > 0 && !!r.days[dayOf(NOW) % 7]; })[0];
+        if (!k) return null;
+        saved[k].left = 5 * 60;
+        paintCard(k);
+        return saved[k].name;
       }
     };
     // Starts closed, on the list, like the app when you open it (Rim, 30 Nov)
@@ -7701,13 +7711,14 @@
 
   // =========================================================
   // RHYTHMS MARQUEE — /rhythms "Closes what pulls you away"
-  // The label sits above the row; a dashed gate line runs through the middle of it. Chips drift in
-  // from the right, open and colourful, and are wiped closed as they cross the line: whatever part of
-  // a chip is past it is already grey. Two copies of the row run in step: the open one shows right of
-  // the line, a closed copy left of it. The moment a chip's ✕ crosses, it morphs into a lock (GSAP
-  // MorphSVG, loaded here) and the line flashes. Click an open chip to close it early; a closed one
-  // shakes. Hover slows the row down. The page script clones the lists and runs the CSS marquee; this
-  // adds the gate. Without JS the label simply stays on the left.
+  // What it has to say: these are the things that pull you away (their logos, in colour), Rhythms is the
+  // line they cross, and past it they are closed (grey, with a blue lock that arrives as they cross).
+  // The row is Osmo's Wavy Marquee: square logo tiles on a wave, pushed along by scrolling, draggable.
+  // Two copies run in step, the open one right of the dashed line and a closed one left of it, so a tile
+  // is wiped grey as it crosses. Under the line stands the name of what is crossing it. The tiles are
+  // built from the Webflow chips (name + icon), which stay in the page as the source. Designed in
+  // DFS/ideas/rhythms-strip-lab (Rim, 14 Dec: wipe only, no ✕, logos only, square, name under the line).
+  // Without JS or GSAP the plain Webflow row stays.
   // =========================================================
   // Rhythms page: pricing (Rim, 4 Dec; this shape since 9 Dec, designed in DFS/ideas/rhythms-pricing-lab, round 5).
   // Two plans on one tray: Free, and Pro lifted out of it. How you pay for Pro is one switch inside the Pro card:
@@ -8233,195 +8244,187 @@
   }
 
   function dfsRhythmsMarquee() {
-    var marquee = document.querySelector('[data-rhythms-marquee]');
-    var component = marquee.parentNode;
+    var source = document.querySelector('[data-rhythms-marquee]');
+    var component = source.parentNode;
     var label = component.querySelector('.rhythms-marquee_label');
     var gs = window.gsap;
+    if (!gs || !label) return;   // without GSAP the plain Webflow row stays
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var X = 'M6.4 4.3 12 9.9l5.6-5.6 2.1 2.1L14.1 12l5.6 5.6-2.1 2.1L12 14.1l-5.6 5.6-2.1-2.1L9.9 12 4.3 6.4z';
     var LOCK = 'M7 10V8a5 5 0 0 1 10 0v2h1.5A1.5 1.5 0 0 1 20 11.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V8a2.5 2.5 0 0 0-5 0z';
-    var GLYPH = '<svg class="rhythms-chip_glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + X + '"/></svg>';
-    var locked, gate, twins = [], morph = false, tries = 0, lastPulse = 0;
-    var anims = function (layer) {
-      return [].slice.call(layer.querySelectorAll('[data-css-marquee-list]')).map(function (l) { return l.getAnimations ? l.getAnimations()[0] : null; });
-    };
-    // Measured once (and again on resize), so a frame never reads the layout: each list's width and its
-    // animation, each closed twin's ✕ centre and each open chip's right edge, all in the component's own
-    // coordinates without the moving transform. The rows run on their own; a frame only does sums.
-    var openA = [], shutA = [], widths = [], gateX = 0, spots = [], hand = [];
-    var parts = function (chip) {
-      if (!chip._x) { chip._x = chip.querySelector('.rhythms-chip_x'); chip._path = chip._x && chip._x.querySelector('path'); }
-      return chip;
-    };
+    // Rim's settings from the lab (14 Dec): logos only, square tiles, the name under the line
+    var WAVE = reduce ? 0 : 0.55, SPEED = 70, GAP = 12;
+    // Osmo's Wavy Marquee, its numbers kept
+    var scrollSpeed = 0.0075, dragSpeed = 0.5, maxDragSpeed = 75, dragEase = 0.1;
+    var waveBoost = 0.01, itemsPerWave = 10, waveTravel = 0.25, fullCircle = Math.PI * 2;
 
-    // ✕ → lock, in place, with a little pop
-    function lockUp(chip, animate) {
-      parts(chip);
-      if (!chip._path) return;
-      if (!animate || reduce || !gs) { chip._path.setAttribute('d', LOCK); return; }
-      if (morph) gs.fromTo(chip._path, { morphSVG: X }, { morphSVG: LOCK, duration: 0.35, ease: 'power2.inOut', overwrite: true });
-      else chip._path.setAttribute('d', LOCK);
-      gs.fromTo(chip._x, { scale: 1 }, { duration: 0.5, keyframes: { scale: [1.35, 1] }, ease: 'power2.out', clearProps: 'transform' });
-    }
-    function unlock(chip) {
-      parts(chip);
-      if (gs && chip._path) gs.killTweensOf(chip._path);
-      if (chip._path) chip._path.setAttribute('d', X);
+    // What the row shows comes from the Webflow chips: a name, and its icon (or the 18+ badge)
+    var CHIPS = [].map.call((source.querySelector('.rhythms-marquee_list') || source).querySelectorAll('.rhythms-chip'), function (chip) {
+      var name = chip.querySelector('.rhythms-chip_name'), img = chip.querySelector('img'), badge = chip.querySelector('.rhythms-chip_badge');
+      return { name: name ? name.textContent.trim() : '', src: img ? img.getAttribute('src') : '', badge: badge ? badge.textContent.trim() : '' };
+    }).filter(function (c) { return c.name && (c.src || c.badge); });
+    if (!CHIPS.length) return;
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var batch = CHIPS.map(function (c) {
+      var logo = c.src ? '<img class="rhythms-strip_icon" src="' + esc(c.src) + '" alt="" draggable="false" decoding="async">' : '<span class="rhythms-strip_badge">' + esc(c.badge) + '</span>';
+      return '<div class="rhythms-strip_item"><div class="rhythms-strip_tile" title="' + esc(c.name) + '"><span class="rhythms-strip_mark">' + logo +
+        '<span class="rhythms-strip_lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + LOCK + '"/></svg></span></span></div></div>';
+    }).join('');
+
+    var strip = document.createElement('div');
+    strip.className = 'rhythms-strip';
+    strip.setAttribute('role', 'img');
+    strip.setAttribute('aria-label', CHIPS.map(function (c) { return c.name; }).join(', '));
+    strip.innerHTML = '<div class="rhythms-strip_layer is-open"><div class="rhythms-strip_list"></div></div>' +
+      '<div class="rhythms-strip_layer is-shut" aria-hidden="true"><div class="rhythms-strip_list"></div></div>';
+    var said = document.createElement('div');
+    said.className = 'rhythms-strip_said';
+    said.setAttribute('aria-hidden', 'true');
+    // The dashed line can be a Webflow element (so the Designer shows it); otherwise it's made here
+    var gate = component.querySelector('.rhythms-marquee_gate');
+    if (!gate) { gate = document.createElement('div'); gate.className = 'rhythms-marquee_gate'; gate.setAttribute('aria-hidden', 'true'); component.appendChild(gate); }
+    source.parentNode.insertBefore(strip, source.nextSibling);
+    strip.parentNode.insertBefore(said, strip.nextSibling);
+    component.classList.add('is-strip');
+    var openList = strip.querySelector('.is-open .rhythms-strip_list'), shutList = strip.querySelector('.is-shut .rhythms-strip_list');
+    var setOpenX = gs.quickSetter(openList, 'x', 'px'), setShutX = gs.quickSetter(shutList, 'x', 'px');
+
+    var items = [], loopWidth = 0, waveLength = 0, averageWidth = 1, travel = 0, width = 0, gateX = 0;
+    var speed = 1, targetSpeed = 1, direction = -1, dragging = false, quiet = false;
+
+    // Measured here (and again when the width changes), so a frame never reads the layout
+    function build() {
+      openList.innerHTML = batch + batch;
+      var first = openList.children;
+      loopWidth = first[CHIPS.length].offsetLeft - first[0].offsetLeft;
+      width = strip.offsetWidth;
+      if (!loopWidth || !width) return;
+      gateX = width / 2;
+      var html = '', batches = Math.max(2, Math.ceil(width / loopWidth) + 1);
+      for (var b = 0; b < batches; b++) html += batch;
+      openList.innerHTML = html;
+      shutList.innerHTML = html;
+      var open = [].slice.call(openList.children), shut = [].slice.call(shutList.children), sum = 0, tall = 0;
+      shut.forEach(function (s) { s.firstChild.classList.add('is-closed'); });
+      items = open.map(function (el, i) {
+        var box = el.getBoundingClientRect(), spot = el.querySelector('.rhythms-strip_lock').getBoundingClientRect();
+        if (i < CHIPS.length) sum += el.offsetWidth;
+        tall = Math.max(tall, el.offsetHeight);
+        return { name: CHIPS[i % CHIPS.length].name, x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, spotRight: spot.right - box.left,
+          shut: shut[i], lock: shut[i].querySelector('.rhythms-strip_lock'),
+          setOpenY: gs.quickSetter(el, 'y', 'px'), setShutY: gs.quickSetter(shut[i], 'y', 'px'), closed: null, lastX: null };
+      });
+      averageWidth = sum / CHIPS.length;
+      waveLength = Math.max(width, averageWidth * itemsPerWave);
+      // The row is as tall as its tallest wave, plus room for the lock's pop
+      strip.style.height = Math.ceil(tall * (1 + 2 * (WAVE + 0.05)) + 24) + 'px';
+      // The line runs from under the label, through the row, down to the name
+      var top = label.offsetTop + label.offsetHeight + 4;
+      gate.style.top = top + 'px';
+      gate.style.bottom = 'auto';
+      gate.style.height = (strip.offsetTop + strip.offsetHeight - 2 - top) + 'px';
+      quiet = true; render(); quiet = false;
     }
 
+    // The name at the line. It stays in its place; the word changes the way the row moves: out to the side the
+    // chips leave on, in from the side they come from. Names that come too fast to read (a hard drag) just switch.
+    var saying = null, saidAt = 0;
+    function say(text) {
+      if (saying === text && said.firstChild) return;
+      var now = Date.now(), fast = now - saidAt < 320;
+      saying = text; saidAt = now;
+      var old = [].slice.call(said.children);
+      var span = document.createElement('span');
+      span.textContent = text;
+      said.appendChild(span);
+      old.forEach(function (o) { gs.killTweensOf(o); });
+      if (quiet || fast || reduce) { old.forEach(function (o) { o.remove(); }); return; }
+      // One after the other, so two words are never readable on top of each other
+      old.forEach(function (o) { gs.to(o, { x: direction * 10, opacity: 0, duration: 0.14, ease: 'power1.in', onComplete: function () { o.remove(); } }); });
+      gs.fromTo(span, { x: -direction * 10, opacity: 0 }, { x: 0, opacity: 1, duration: 0.26, ease: 'power2.out', delay: 0.13 });
+    }
+
+    var lastPulse = 0;
     function pulse() {
       var now = Date.now();
-      if (!gs || reduce || now - lastPulse < 400) return;
+      if (now - lastPulse < 400) return;
       lastPulse = now;
       gs.fromTo(gate, { opacity: 0.9 }, { opacity: 0.35, duration: 0.8, ease: 'power2.out', overwrite: true });
     }
+    // The blue lock pops onto the greyed logo; dragged back over the line it leaves again
+    function setClosed(it, closed, animate) {
+      it.closed = closed;
+      gs.killTweensOf(it.lock);
+      if (!animate || reduce) gs.set(it.lock, { scale: closed ? 1 : 0 });
+      else if (closed) gs.fromTo(it.lock, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'back.out(2.6)' });
+      else gs.to(it.lock, { scale: 0, duration: 0.25, ease: 'power2.in' });
+      if (closed && animate && !reduce) pulse();
+    }
 
-    // Wait until the page script has cloned the lists, then build the closed copy on top
-    function build() {
-      if (marquee.querySelectorAll('[data-css-marquee-list]').length < 2 && tries++ < 20) { setTimeout(build, 150); return; }
-      [].slice.call(marquee.querySelectorAll('.rhythms-chip_x')).forEach(function (x) { x.innerHTML = GLYPH; });
-      locked = marquee.cloneNode(true);
-      locked.removeAttribute('data-rhythms-marquee');
-      locked.classList.add('is-locked');
-      locked.setAttribute('aria-hidden', 'true');
-      twins = [].slice.call(locked.querySelectorAll('.rhythms-chip'));
-      twins.forEach(function (chip) { chip.classList.add('is-closed'); });
-      component.appendChild(locked);
-      // The dashed line can be a Webflow element (so the Designer shows it); otherwise it's made here
-      gate = component.querySelector('.rhythms-marquee_gate');
-      if (!gate) {
-        gate = document.createElement('div');
-        gate.className = 'rhythms-marquee_gate';
-        component.appendChild(gate);
+    function render() {
+      if (!loopWidth) return;
+      var x = gs.utils.wrap(-loopWidth, 0, travel);
+      var waveY = WAVE ? WAVE + (speed - 1) * waveBoost : 0;
+      var phase = travel / waveLength * fullCircle * waveTravel;
+      setOpenX(x); setShutX(x);
+      var atGate = null;
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i], itemX = it.x + x;
+        if (itemX + it.w < -40 || itemX > width + 40) { it.lastX = null; continue; }
+        var y = Math.sin(itemX / waveLength * fullCircle + phase) * it.h * waveY;
+        it.setOpenY(y); it.setShutY(y);
+        // The lock comes once all of it is past the line, so it never shows cut in half
+        var closed = itemX + it.spotRight < gateX;
+        // A tile that jumped (the loop wrapping, a new width) takes its state without a show
+        var jumped = it.lastX === null || Math.abs(itemX - it.lastX) > 80;
+        if (closed !== it.closed) setClosed(it, closed, !jumped);
+        it.lastX = itemX;
+        if (itemX - GAP / 2 <= gateX && gateX < itemX + it.w + GAP / 2) atGate = it;
       }
-      component.classList.add('is-gate');
-      place();
-      if ('ResizeObserver' in window) new ResizeObserver(place).observe(component);
-      sync();
-      tick();
-      if (!gs) return;
-      if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) { gs.ticker.add(tick); return; }
-        gs.ticker.remove(tick);
-        // Out of sight the closed copy rests too. The page pauses the open row at this same moment, and with the
-        // frame loop gone nothing would pass that on: the copy kept running (and the page kept restyling) for good.
-        shutA.forEach(function (b) { if (b && b.playState === 'running') b.pause(); });
-      }).observe(component);
-      else gs.ticker.add(tick);
-    }
-    // The closed copy covers the open row exactly; the gate runs from under the label through the row
-    function place() {
-      locked.style.top = marquee.offsetTop + 'px';
-      locked.style.left = marquee.offsetLeft + 'px';
-      locked.style.width = marquee.offsetWidth + 'px';
-      locked.style.height = marquee.offsetHeight + 'px';
-      var top = label.offsetTop + label.offsetHeight + 6;
-      gate.style.left = Math.round(marquee.offsetLeft + marquee.offsetWidth / 2) + 'px';
-      gate.style.top = top + 'px';
-      gate.style.height = (marquee.offsetTop + marquee.offsetHeight + 10 - top) + 'px';
-      measure();
-    }
-    function measure() {
-      var lists = [].slice.call(marquee.querySelectorAll('[data-css-marquee-list]'));
-      openA = anims(marquee); shutA = anims(locked);
-      widths = lists.map(function (l) { return l.offsetWidth; });
-      gateX = gate.offsetLeft;
-      spots = [];
-      lists.forEach(function (list, i) {
-        [].slice.call(list.querySelectorAll('.rhythms-chip')).forEach(function (chip) { spots.push({ chip: chip, list: i }); });
-      });
-      spots.forEach(function (s, k) {
-        var twin = twins[k], x = twin && parts(twin)._x;
-        s.twin = twin;
-        s.centre = x ? x.offsetLeft + x.offsetWidth / 2 : null;
-        s.right = s.chip.offsetLeft + s.chip.offsetWidth;
-      });
-    }
-    // How far a list has moved: its animation runs translateX(0 → -100%) over its own width
-    function shift(i) {
-      var a = openA[i];
-      if (!a || !widths[i]) return 0;
-      var d = a.effect && a.effect.getTiming ? parseFloat(a.effect.getTiming().duration) || 0 : 0;
-      if (!d) return 0;
-      return -((a.currentTime || 0) % d) / d * widths[i];
-    }
-    // The closed copy runs on the compositor like the open row; it's only put back in step when it drifts
-    // (the page pauses the open row out of sight, and hover slows it down)
-    function sync() {
-      openA.forEach(function (a, i) {
-        var b = shutA[i];
-        if (!a || !b) return;
-        if (b.playbackRate !== a.playbackRate) b.playbackRate = a.playbackRate;
-        if (a.playState === 'running' && b.playState !== 'running') b.play();
-        if (a.playState === 'paused' && b.playState !== 'paused') b.pause();
-        if (Math.abs((b.currentTime || 0) - (a.currentTime || 0)) > 20) b.currentTime = a.currentTime;
-      });
-    }
-    // Every frame: the closed copy takes the open row's place in the loop, and a ✕ that just crossed
-    // the line turns into a lock. When the loop jumps a list back, its chips simply take their side's state.
-    function tick() {
-      sync();
-      var moved = openA.map(function (a, i) { return shift(i); });
-      spots.forEach(function (s) {
-        var chip = s.twin;
-        if (!chip || s.centre == null) return;
-        var c = s.centre + moved[s.list];
-        var jumped = chip._c === undefined || Math.abs(c - chip._c) > 300;
-        chip._c = c;
-        var past = c < gateX;
-        if (past === chip._past && !jumped) return;
-        chip._past = past;
-        if (!past) unlock(chip);
-        else { lockUp(chip, !jumped); if (!jumped) pulse(); }
-      });
-      // A chip closed by hand opens again once it's well past the line (out of sight on the open side)
-      for (var h = hand.length - 1; h >= 0; h--) {
-        var s = hand[h];
-        if (s.right + moved[s.list] < gateX - 200) { s.chip.classList.remove('is-closed'); unlock(s.chip); hand.splice(h, 1); }
-      }
+      if (atGate) say(atGate.name);
     }
 
-    // MorphSVG comes from Webflow's GSAP folder, same version as the site's GSAP; without it the ✕ just swaps
-    function loadMorph(done) {
-      if (!gs) return done();
-      if (window.MorphSVGPlugin) { gs.registerPlugin(window.MorphSVGPlugin); morph = true; return done(); }
-      var s = document.createElement('script');
-      s.src = 'https://cdn.prod.website-files.com/gsap/' + gs.version + '/MorphSVGPlugin.min.js';
-      s.onload = function () { if (window.MorphSVGPlugin) { gs.registerPlugin(window.MorphSVGPlugin); morph = true; } done(); };
-      s.onerror = done;
-      document.head.appendChild(s);
+    function tick(time, deltaTime) {
+      if (!loopWidth) return;
+      speed += ((targetSpeed !== 1 ? targetSpeed : 1) - speed) * dragEase;
+      if (targetSpeed !== 1) targetSpeed += (1 - targetSpeed) * dragEase;
+      travel += SPEED * speed * direction * Math.min(deltaTime, 100) / 1000;
+      render();
     }
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { loadMorph(function () { setTimeout(build, 0); }); });
 
-    // Click: an open chip closes right away; a closed one (left of the line, or closed by hand) shakes
-    function shake(el) {
-      if (gs && !reduce) gs.fromTo(el, { x: 0 }, { x: 0, duration: 0.4, keyframes: { x: [-4, 4, -2, 2, 0] }, ease: 'power2.out', clearProps: 'transform' });
-    }
-    marquee.addEventListener('click', function (e) {
-      var chip = e.target.closest('.rhythms-chip');
-      if (!chip || !locked) return;
-      var spot = spots.filter(function (s) { return s.chip === chip; })[0];
-      if (!spot) return;
-      var mid = (spot.chip.offsetLeft + spot.chip.offsetWidth / 2) + shift(spot.list);
-      if (mid < gateX) { if (spot.twin) shake(spot.twin); return; }
-      if (chip.classList.contains('is-closed')) { shake(chip); return; }
-      chip.classList.add('is-closed');
-      hand.push(spot);
-      lockUp(chip, true);
+    build();
+    // A new width (a resize, a turned phone) measures again; the row's own height change doesn't
+    var resizing = 0;
+    if ('ResizeObserver' in window) new ResizeObserver(function () {
+      if (strip.offsetWidth === width) return;
+      clearTimeout(resizing);
+      resizing = setTimeout(build, 150);
+    }).observe(component);
+    if (reduce) return;   // a still row: closed left of the line, open right of it
+
+    // Only moves while it's on screen
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) gs.ticker.add(tick); else gs.ticker.remove(tick);
+    }).observe(component);
+    else gs.ticker.add(tick);
+
+    var ST = window.ScrollTrigger;
+    if (!ST) return;
+    // Drag the row either way: it follows, then finds its own pace and direction again
+    if (ST.observe) ST.observe({
+      target: strip, type: 'touch,pointer', lockAxis: true,
+      onChangeX: function (self) {
+        if (!self.deltaX) return;
+        dragging = true; strip.classList.add('is-dragging');
+        direction = self.deltaX > 0 ? 1 : -1;
+        targetSpeed = Math.min(1 + Math.abs(self.deltaX) / averageWidth * 100 * dragSpeed, maxDragSpeed);
+      },
+      onRelease: function () { dragging = false; strip.classList.remove('is-dragging'); direction = -1; }
     });
-
-    // Hover: the row eases down to a crawl, so a chip is easy to catch
-    var rate = { v: 1 };
-    function ease(to) {
-      if (!gs) return;
-      gs.to(rate, { v: to, duration: 0.9, ease: 'power2.out', overwrite: true, onUpdate: function () {
-        openA.concat(shutA).forEach(function (a) { if (a) a.playbackRate = rate.v; });
-      } });
-    }
-    if (window.matchMedia('(hover: hover)').matches) {
-      component.addEventListener('mouseenter', function () { ease(0.2); });
-      component.addEventListener('mouseleave', function () { ease(1); });
-    }
+    // Scrolling the page pushes it along
+    ST.create({
+      trigger: strip, start: 'top bottom', end: 'bottom top',
+      onUpdate: function (self) { if (!dragging) speed = 1 + Math.abs(self.getVelocity()) * scrollSpeed; }
+    });
   }
 
   // =========================================================

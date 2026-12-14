@@ -13,8 +13,6 @@
 @font-face{font-family:"PP Mondwest standin";font-style:normal;src:local("Georgia"),local("Arial"),local("Roboto");size-adjust:86.64%}
 @font-face{font-family:"PP Mondwest standin";font-style:italic;src:local("Georgia Italic"),local("Georgia-Italic"),local("Arial Italic"),local("Arial-ItalicMT"),local("Roboto Italic");size-adjust:84.04%}
 .rhythms-hero_title{font-family:"PP Mondwest","PP Mondwest standin",Georgia,sans-serif}
-.rhythms-toast_bar{animation:rhythms-drain 10s linear infinite}
-@keyframes rhythms-drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .page_side-lines{-webkit-transform:translate3d(0,0,10vw);transform:translate3d(0,0,10vw)}
 .rhythms-menu,.rhythms-browser_bar,.rhythms-browser_start-title{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 /* Grid zips: a thin blue line runs down the grid now and then */
@@ -83,10 +81,10 @@ html.dfs-night .rhythms-menu_star{background-color:rgba(255,255,255,.16)}
 html.dfs-night .rhythms-menu_list{background-color:rgba(32,42,66,.92);box-shadow:0 0 0 .5px rgba(255,255,255,.14),0 22px 44px -14px rgba(0,0,0,.7)}
 html.dfs-night .rhythms-menu_label{color:rgba(236,235,232,.5)}
 html.dfs-night .rhythms-menu_divider{background-color:rgba(255,255,255,.1)}
-html.dfs-night .rhythms-toast,html.dfs-night .rhythms-unlock_card{box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
+html.dfs-night .rhythms-unlock_card{box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
 html.dfs-night .rhythms-chip,html.dfs-night .rhythms-review,html.dfs-night .rhythms-unlock_field textarea{background-color:#172138}
 html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 34px -14px rgba(0,0,0,.7)}
-@media (prefers-reduced-motion:reduce){.rhythms-toast_bar,.rhythms-calmpage_breath,[data-rhythms-caret],.rhythms-download_shine,[data-rhythms-reviews] .rhythms-reviews_track{animation:none}.w-mod-js [data-rhythms-intro-title]{visibility:visible;animation:none}}
+@media (prefers-reduced-motion:reduce){.rhythms-calmpage_breath,[data-rhythms-caret],.rhythms-download_shine,[data-rhythms-reviews] .rhythms-reviews_track{animation:none}.w-mod-js [data-rhythms-intro-title]{visibility:visible;animation:none}}
 /* ---- 7 Dec round: the pieces added in Webflow after the audit ---- */
 /* Closing band after the FAQ */
 .rhythms-close_component .rhythms-section_sub{margin-top:1.25rem}
@@ -164,7 +162,6 @@ section[id]{scroll-margin-top:4rem}
 /* 7 Dec, third pass (the testers' list for v1.7.151) */
 @media (min-width:480px) and (max-width:699px){.rhythms-table_pro{left:50%;top:calc(50% + 1.3125rem);transform:translate(-50%,-50%);padding:.125rem .25rem;font-size:.5625rem;letter-spacing:.06em}}   /* the chip was cut by the narrow Rhythms column: under the check, as at 320 */
 @media (hover:none) and (pointer:coarse) and (max-width:479px){html:not(.rhythms-send) .rhythms-download_note::before,html:not(.rhythms-send) .rhythms-download_note::after{display:block;margin-left:0}}
-@media (min-width:768px) and (max-width:991px){.rhythms-hero_visual .rhythms-toast_layer{transform:scale(.72);transform-origin:50% 100%}}   /* the window is small here; the full-size toast covered its last row */
 /* Firefox froze these two headings on other words than Chrome and Safari (SplitText's first split); a width in em pins the break */
 @media (min-width:992px){[data-rhythms-amber] .rhythms-heading{max-width:7.2em;text-wrap:wrap}.section_rhythms-pricing .rhythms-heading{max-width:11em;text-wrap:wrap}}
 /* The other apps' PRO chips (Rim, 7 Dec: "do the same for Opal"): ink, like their ticks; blue stays ours */
@@ -187,9 +184,6 @@ section[id]{scroll-margin-top:4rem}
 [data-rhythms-also]>.padding-global{padding-top:6rem}
 [data-rhythms-also] .rhythms-section_head{margin:0 auto}
 @media (max-width:767px){[data-rhythms-also]>.padding-global{padding-top:4.5rem}}
-/* The note sits where the app puts it (Toast.swift: centred, low on the screen): centred on the window, across
-   its bottom edge, so it covers almost nothing of the window (Rim, 14 Dec). Phones already had it centred. */
-@media (min-width:768px){.rhythms-hero_visual .rhythms-toast_layer{left:0;right:0;bottom:-.25rem;display:flex;justify-content:center;pointer-events:none}.rhythms-toast_layer .rhythms-toast{pointer-events:auto}}
 /* The strip belongs to the hero: no divider between them, the strip right under the window on the faded grid (Rim, 14 Dec) */
 .section_rhythms-hero .rhythms-hero_component{padding-bottom:1.5rem}
 .section_rhythms-marquee .rhythms-marquee_component{padding-top:4.5rem;padding-bottom:4.5rem}

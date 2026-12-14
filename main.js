@@ -4713,7 +4713,7 @@
   //   added can go again (it was never part of the saved rhythm).
   // - "All day, every day" folds the times away; Sealed can't be all day, every day
   // Icons come from the marquee chips further down the page; names, domains and the "all at once"
-  // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) for the toast.
+  // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) and warn() for the note (dfsRhythmsToast).
   // =========================================================
   // =========================================================
   // RHYTHMS KIT — the two controls Type to unlock got on 1 Dec (Rhythms 4eb4be8), shared by the Rhythms
@@ -8429,6 +8429,65 @@
   }
 
   // =========================================================
+  // RHYTHMS NOTE — the app's note on the Rhythms window (/rhythms hero, the Fundamentals V2 page's Rhythms section)
+  // Like Toast.swift: centred, low, ten seconds with a draining bar, hover holds it, ✕ closes it; it rises in a
+  // little and fades when it goes. The app has two notes (Engine.swift, Hourglass.swift): an Hourglass has five
+  // minutes left, and something is resting. The Hourglass's comes first and then every other time (Rim, 14 Dec:
+  // "I find these hourglass pop-ups a lot more useful"); the Webflow text of the note is that one too. What rests
+  // is read from the app demo on the page (dfsRhythms), which also keeps the Hourglass's card at five minutes.
+  // Without motion the note just stands.
+  // =========================================================
+  function dfsRhythmsToast() {
+    var gs = window.gsap;
+    if (!gs || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    [].forEach.call(document.querySelectorAll('[data-rhythms-toast]'), function (toast) {
+      var tagEl = toast.querySelector('[data-rhythms-toast-tag]'), message = toast.querySelector('[data-rhythms-toast-message]');
+      var bar = toast.querySelector('.rhythms-toast_bar'), close = toast.querySelector('[data-rhythms-toast-close]');
+      if (!tagEl || !message || !bar) return;
+      var CLOSED = ['TikTok', 'YouTube', 'Instagram', 'Netflix', 'Reddit'];   // fallback; the live list comes from the app demo
+      var SECONDS = 10, index = 0, site = 0, drain = null, open = true, seen = true, waiting = false;
+      bar.style.animation = 'none';
+      function run() { if (drain) drain.kill(); drain = gs.to(bar, { scaleX: 0, duration: SECONDS * gs.getProperty(bar, 'scaleX'), ease: 'none', onComplete: hide, paused: !seen }); }
+      function show() {
+        if (!seen) { waiting = true; return; }   // off screen: the next one waits until the window is back
+        waiting = false;
+        open = true;
+        var glass = index % 2 === 0 && window.dfsRhythms && window.dfsRhythms.warn ? window.dfsRhythms.warn() : null;
+        if (glass) {
+          tagEl.textContent = glass;   // like the app: the note is tagged with the rhythm's name
+          message.textContent = '5 minutes left today.';
+        } else {
+          tagEl.textContent = 'Evenings';
+          var list = (window.dfsRhythms && window.dfsRhythms.sitesOf('Evenings')) || [];
+          if (!list.length) list = CLOSED;
+          message.textContent = list[site++ % list.length] + ' is resting until tomorrow 07:00.';
+        }
+        gs.set(bar, { scaleX: 1 });
+        gs.fromTo(toast, { autoAlpha: 0, yPercent: 16 }, { autoAlpha: 1, yPercent: 0, duration: 0.45, ease: 'power3.out' });
+        run();
+      }
+      function hide() {
+        if (!open) return;
+        open = false;
+        if (drain) drain.kill();
+        gs.to(toast, { autoAlpha: 0, duration: 0.4, ease: 'power1.inOut', onComplete: function () { index++; setTimeout(show, 2400); } });
+      }
+      toast.addEventListener('mouseenter', function () { if (!open) return; if (drain) { drain.kill(); drain = null; } gs.to(bar, { scaleX: 1, duration: 0.4, ease: 'power2.out' }); });
+      toast.addEventListener('mouseleave', function () { if (open) run(); });
+      if (close) close.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); hide(); });
+      run();
+      // Nothing ticks while the window is off screen
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
+        seen = entries[0].isIntersecting;
+        if (!seen) { if (drain) drain.pause(); }
+        else if (waiting) show();
+        else if (open && drain) drain.resume();
+        else if (open && !toast.matches(':hover')) run();
+      }).observe(toast.closest('section') || toast);
+    });
+  }
+
+  // =========================================================
   // HELP MAIL — a mailto link with data-help-mail="<subject>" opens a ready-made email: the subject,
   // a short message, and the email address the visitor already typed on the page (Memberstack's
   // email field), so we know which account it is. Used for "Trouble logging in?" on /login.
@@ -10657,6 +10716,7 @@
     if (document.querySelector('[data-rhythms-pricing]')) dfsRhythmsPricing();
     if (document.querySelector('[data-rhythms-download], [data-rhythms-pro]')) dfsRhythmsDownload();   // after the pricing cards exist
     if (document.querySelector('[data-rhythms-marquee]')) dfsRhythmsMarquee();
+    if (document.querySelector('[data-rhythms-toast]')) dfsRhythmsToast();
     if (document.querySelector('[data-tinko-gate], [data-lesson-stage], [data-tinko-show]')) dfsTinko();
     if (document.querySelector('[data-tinko-mascot]')) dfsTinkoMascot();
     if (document.querySelector('[data-helper-copy]')) dfsHelperCopy();

@@ -931,6 +931,20 @@ html.dfs-night .rhythms-app_peaks::after{content:"";position:absolute;inset:0;ba
 [data-no-select],.button,.w-button,.rhythms-app,.rhythms-menu,.rhythms-toast,.rhythms-browser,.rhythms-effort_chip,[data-rhythms-step]{-webkit-user-select:none;user-select:none}
 .rhythms-app [contenteditable="true"]{-webkit-user-select:text;user-select:text}
 
+/* The app's note on the Rhythms window (main.js dfsRhythmsToast; /rhythms hero and the V2 page's Rhythms section).
+   It sits where the app puts it (Toast.swift: centred, low on the screen): centred on the window, across its bottom
+   edge, so it covers almost nothing of the window (Rim, 14 Dec). On phones Webflow's own rule centres it under
+   the window. The bar drains by CSS until the script takes over. */
+.rhythms-toast_bar{animation:rhythms-drain 10s linear infinite}
+@keyframes rhythms-drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+html.dfs-night .rhythms-toast{box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
+@media (prefers-reduced-motion:reduce){.rhythms-toast_bar{animation:none}}
+@media (min-width:768px){.rhythms-hero_visual .rhythms-toast_layer,.sales-rhythms_visual .rhythms-toast_layer{left:0;right:0;bottom:-.25rem;display:flex;justify-content:center;pointer-events:none}.rhythms-toast_layer .rhythms-toast{pointer-events:auto}}
+@media (min-width:768px) and (max-width:991px){.rhythms-hero_visual .rhythms-toast_layer,.sales-rhythms_visual .rhythms-toast_layer{transform:scale(.72);transform-origin:50% 100%}}   /* the window is small here; the full-size note covered its last row */
+/* Fundamentals V2, Rhythms section: no 3D layer lifts the note there, so it is set across the window's bottom edge by
+   hand, with room for it above the strip; the three points sit as close under the strip as the window sits above it */
+@media (min-width:992px){.sales-rhythms_wrap .sales-rhythms_visual .rhythms-toast_layer{bottom:-2.25rem}.rhythms-marquee_component.sales-rhythms_chips{padding-top:4rem}}
+.sales-rhythms_wrap .rhythms-calm_facts{margin-top:0}
 /* Closes what pulls you away (main.js dfsRhythmsMarquee; designed in DFS/ideas/rhythms-strip-lab, Rim 14 Dec).
    Square logo tiles ride a wave across a dashed line. Right of the line the open row shows, left of it a closed
    copy (grey, a blue lock on each), so a tile is wiped closed as it crosses. Under the line: the name of what is
@@ -1449,6 +1463,9 @@ html.dfs-night .rhythms-table_row:not(.is-head):hover{background-color:transpare
 /* Rhythms page marquee: the site's grid behind it, fading out to every side */
 .section_rhythms-marquee::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to right,rgba(0,0,0,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(rgba(0,0,0,.06) 0 1px,transparent 1px 32px);-webkit-mask-image:radial-gradient(ellipse 70% 80% at 50% 50%,#000 25%,transparent 100%);mask-image:radial-gradient(ellipse 70% 80% at 50% 50%,#000 25%,transparent 100%)}
 html.dfs-night .section_rhythms-marquee::before{background:repeating-linear-gradient(to right,rgba(255,255,255,.04) 0 1px,transparent 1px 32px),repeating-linear-gradient(rgba(255,255,255,.04) 0 1px,transparent 1px 32px)}
+/* The same faded grid behind the strip on the Fundamentals V2 page (its Rhythms section has no section of its own for it) */
+.sales-rhythms_chips::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to right,rgba(0,0,0,.06) 0 1px,transparent 1px 32px),repeating-linear-gradient(rgba(0,0,0,.06) 0 1px,transparent 1px 32px);-webkit-mask-image:radial-gradient(ellipse 70% 80% at 50% 50%,#000 25%,transparent 100%);mask-image:radial-gradient(ellipse 70% 80% at 50% 50%,#000 25%,transparent 100%)}
+html.dfs-night .sales-rhythms_chips::before{background:repeating-linear-gradient(to right,rgba(255,255,255,.04) 0 1px,transparent 1px 32px),repeating-linear-gradient(rgba(255,255,255,.04) 0 1px,transparent 1px 32px)}
 /* Rhythms kit: the effort slider and typing over the text (the app's EffortSlider and UnlockView, 1 Dec).
    Sized in em, so the page's own section (16px) and the app window (smaller) share them. */
 .rhythms-rk{--rk-calm:var(--brand-colors--blue);--rk-warning:#b6863c;--rk-danger:#b5503f;--rk-danger-soft:#f6e2df;--rk-warning-soft:#f6ebdc;--rk-ink:var(--brand-colors--dark_gray);--rk-soft:#7d776f;--rk-sand:var(--brand-colors--bage);--rk-line:var(--brand-colors--dark-bage);font-family:var(--_typography---font-styles--mono);color:var(--rk-ink);text-transform:none;letter-spacing:0}

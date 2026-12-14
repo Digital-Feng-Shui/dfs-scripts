@@ -96,55 +96,6 @@ if (gs && !reduce) gs.fromTo(tilt, { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1
 else tilt.style.visibility = 'visible';
 });
 }
-var toast = $('[data-rhythms-toast]');
-if (toast && gs && !reduce) (function () {
-var tagEl = $('[data-rhythms-toast-tag]', toast), message = $('[data-rhythms-toast-message]', toast);
-var bar = $('.rhythms-toast_bar', toast), close = $('[data-rhythms-toast-close]', toast);
-var CLOSED = ['TikTok', 'YouTube', 'Instagram', 'Netflix', 'Reddit']; // fallback; the live list comes from the app demo above (main.js dfsRhythmsApp)
-var SECONDS = 10, index = 0, site = 0, drain = null, open = true, seen = true, waiting = false;
-bar.style.animation = 'none';
-function run() { if (drain) drain.kill(); drain = gs.to(bar, { scaleX: 0, duration: SECONDS * gs.getProperty(bar, 'scaleX'), ease: 'none', onComplete: hide, paused: !seen }); }
-function show() {
-if (!seen) { waiting = true; return; } // off screen: the next one waits until the hero is back
-waiting = false;
-open = true;
-// The app has two notes (Engine.swift, Hourglass.swift): something is resting, and an Hourglass has five minutes left.
-// The Hourglass's comes first and then every other time (Rim, 14 Dec: "I find these hourglass pop-ups a lot more
-// useful"); the page's own first note is that one too. The demo keeps that rhythm's card at five minutes to match.
-var glass = index % 2 === 0 && window.dfsRhythms && window.dfsRhythms.warn ? window.dfsRhythms.warn() : null;
-if (glass) {
-tagEl.textContent = glass; // like the app: the note is tagged with the rhythm's name
-message.textContent = '5 minutes left today.';
-} else {
-tagEl.textContent = 'Evenings';
-var list = (window.dfsRhythms && window.dfsRhythms.sitesOf('Evenings')) || [];
-if (!list.length) list = CLOSED;
-message.textContent = list[site++ % list.length] + ' is resting until tomorrow 07:00.';
-}
-gs.set(bar, { scaleX: 1 });
-// Like the app (Toast.swift): it rises in a little on a soft curve, and fades when it goes
-gs.fromTo(toast, { autoAlpha: 0, yPercent: 16 }, { autoAlpha: 1, yPercent: 0, duration: 0.45, ease: 'power3.out' });
-run();
-}
-function hide() {
-if (!open) return;
-open = false;
-if (drain) drain.kill();
-gs.to(toast, { autoAlpha: 0, duration: 0.4, ease: 'power1.inOut', onComplete: function () { index++; setTimeout(show, 2400); } });
-}
-toast.addEventListener('mouseenter', function () { if (!open) return; if (drain) { drain.kill(); drain = null; } gs.to(bar, { scaleX: 1, duration: 0.4, ease: 'power2.out' }); });
-toast.addEventListener('mouseleave', function () { if (open) run(); });
-close.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); hide(); });
-run();
-// Nothing ticks while the hero is off screen
-if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
-seen = entries[0].isIntersecting;
-if (!seen) { if (drain) drain.pause(); }
-else if (waiting) show();
-else if (open && drain) drain.resume();
-else if (open && !toast.matches(':hover')) run();
-}).observe(toast.closest('section') || toast);
-})();
 // The CSS loops (button shine, testimonials, the calm page's breath, typing carets) rest while their section is off screen
 if ('IntersectionObserver' in window) (function () {
 var io = new IntersectionObserver(function (entries) {

@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.27.0/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.28.0/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -28,7 +28,6 @@
    Big screens: the frame stops at FRAME wide and never so wide that the video and Previous / Next leave the screen;
    cards grow their contents with the card.
    Speed tip: on videos of 7+ minutes still playing at 1x, a short bubble over the speed control suggests 1.5x.
-   Big play button (Rim, 14 Dec): grows a little under the pointer on a soft ease; not magnetic (too lively).
    Volume (Rim, 14 Dec): the mute button grows a slider to its left on hover; drag it for softer or louder, the
    button still mutes. The level is remembered across lessons and visits.
    The instructor panel in 0.1 Welcome: the photo floats, the dashed circles turn; on desktop it runs the full width.
@@ -225,13 +224,6 @@ body:has([data-download-src][data-download-state="downloading"]){cursor:progress
 /* the player hides its controls while a video plays; under the tip they stay, so the bubble points at something */
 .bunny-player.v2-tip-on[data-player-status] .bunny-player__interface{opacity:1;transform:translateY(0) rotate(.001deg)}
 @media (prefers-reduced-motion:reduce){.v2-speed-tip,.v2-copy-pop{translate:none;transition:opacity .3s ease}}
-/* the big play button: static until now. Under the pointer the circle grows a little and lights up a touch, on a
-   long soft ease both ways; only the circle itself asks for it, not the whole video (which is one big play area) */
-@media (hover:hover) and (pointer:fine){
-  [data-bunny-player-init] .bunny-player__big-btn{transition:transform .7s cubic-bezier(.33,.1,.2,1),background-color .7s ease,border-color .7s ease}
-  [data-bunny-player-init] .bunny-player__big-btn:hover{transform:scale(1.1);background-color:#6464644d;border-color:#ffffff38}
-}
-@media (prefers-reduced-motion:reduce){[data-bunny-player-init] .bunny-player__big-btn:hover{transform:none}}
 /* volume: a slider that opens to the left of the mute button on hover (and stays open while dragged or focused);
    as thick as the progress bar, white like the icons. Pointer devices only: a phone has its own volume buttons */
 .v2-vol{display:flex;align-items:center}

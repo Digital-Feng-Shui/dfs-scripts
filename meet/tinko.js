@@ -383,7 +383,14 @@ function initStage(host) {
   let started = false, shown = false, introOn = false;
   tinko.sleep(); screen.classList.add('is-hidden');
   const r0 = win.getBoundingClientRect();
-  if (!reduce && scrollY < 40 && !location.hash && r0.top < innerHeight * .92 && r0.bottom > 0) { started = shown = true; heroTitle.reset(); queueMicrotask(() => intro()); }   // once the rest below is set up (the title hidden again, if the page's safety net already showed it)
+  // His window as a section further down a page (the V2 sales page), not the page's first screen: no intro there.
+  // The intro waits for you to stop scrolling and draws him large in the middle of the screen, which further down
+  // a page means an empty window when you scroll past and Tinko on top of other things when you do stop (Rim,
+  // 14 Dec: "it's like he does not load in. Or now he's loading in on the wrong spot"). There his window is up
+  // before you reach it and he wakes in his own place as it comes into view.
+  const deep = r0.top + scrollY > innerHeight * 1.5;
+  if (deep) heroTitle.play(0, true);
+  else if (!reduce && scrollY < 40 && !location.hash && r0.top < innerHeight * .92 && r0.bottom > 0) { started = shown = true; heroTitle.reset(); queueMicrotask(() => intro()); }   // once the rest below is set up (the title hidden again, if the page's safety net already showed it)
   else if (reduce) heroTitle.play(120);
   let idle = 0;
   const later = () => {   // once the scrolling has stopped, with his window well in view
@@ -394,7 +401,7 @@ function initStage(host) {
       started = shown = true; heroTitle.reset(); intro();
     }, 300);
   };
-  if (!started && !reduce) addEventListener('scroll', () => { if (!started) later(); }, { passive: true });
+  if (!started && !reduce && !deep) addEventListener('scroll', () => { if (!started) later(); }, { passive: true });
   const born = performance.now();
   function appear() {
     if (shown) return; shown = true;
@@ -472,15 +479,17 @@ function initStage(host) {
 
   async function start() {
     started = true; appear();
-    await new Promise(r => setTimeout(r, reduce ? 0 : Math.max(450, 1300 - (performance.now() - born))));
+    await new Promise(r => setTimeout(r, reduce ? 0 : deep ? 150 : Math.max(450, 1300 - (performance.now() - born))));
     await tinko.wakeUp(1, ARRIVE);
     screen.classList.remove('is-hidden');
   }
   new IntersectionObserver(([e]) => {
     tinko.show(e.isIntersecting);
     if (e.isIntersecting && (reduce || started)) appear();   // (a later intro opens the window itself)
-    if (e.isIntersecting && e.intersectionRatio > .35 && !started) reduce ? start() : later();
+    if (e.isIntersecting && e.intersectionRatio > .35 && !started) reduce || deep ? start() : later();
   }, { threshold: [0, .01, .35] }).observe(win);
+  // further down a page: his window is drawn while it's still most of a screen away, so you never scroll into an empty box
+  if (deep) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); appear(); } }, { rootMargin: '80% 0px' }).observe(win);
   document.addEventListener('visibilitychange', () => tinko.show(document.visibilityState === 'visible' && inView()));
   const inView = () => { const r = win.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
 

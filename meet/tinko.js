@@ -10,6 +10,9 @@
    him and the title rises (any scroll, click or key skips it). Further down the page he wakes when he's seen.
    Space (or the button) is his "Take a look": he cheers and the page moves on. The moon / sun in his toolbar
    is the site's own day/night switch.
+   data-tinko-corner="night" on the [data-tinko-stage] element: the button in his corner is that moon / sun again and
+   there is no Settings drawer (the V2 sales page; Rim, 14 Dec: "it opening the settings without any settings feels a
+   bit wrong. Then I'd rather have the night dark mode toggle back there"). Without it: the cog and its drawer.
    [data-tinko-title]: the hero title's lines rise in; [data-tinko-intro] follow.
    [data-tinko-mess]: the opener after the hero. The homepage's file storm drifting behind "Years Of Clutter.",
    pulled into the Bin beside Tinko as you scroll, then the result card with its firework (example figures).
@@ -343,13 +346,14 @@ const roll = t => `<span class="tkh-roll">${[...t.toUpperCase()].map(c => `<b>${
 function initStage(host) {
   // His window as the app has it now (Rim, 30 Nov: "its style has changed"): a strip on each side with its mark
   // (hotkeys left, stages right; for the look only), the cog in his corner, and the cog's drawer of settings beside him
-  host.innerHTML = `<div class="tkh"><div class="tkh-tilt"><div class="tkh-pair">
+  const nightCorner = host.getAttribute('data-tinko-corner') === 'night';
+  host.innerHTML = `<div class="tkh"><div class="tkh-tilt"><div class="tkh-pair">${nightCorner ? '' : `
   <div class="tkh-drawer" aria-hidden="true">
     <div class="tkh-dbar">Settings<button type="button" class="tkh-dclose" aria-label="Close">${CROSS}</button></div>
     <div class="tkh-cell"><b>Appearance</b><div class="tkh-chips" role="group" aria-label="Appearance">
       <button type="button" data-look="day"><span>${SUN}</span>Light</button><button type="button" data-look="night"><span>${MOON}</span>Dark</button><button type="button" data-look="system">System</button></div></div>
     <div class="tkh-dfoot">Light, dark, or as your Mac has it</div>
-  </div>${host.hasAttribute('data-tinko-stages') ? `
+  </div>`}${host.hasAttribute('data-tinko-stages') ? `
   <div class="tkh-drawer tkh-stages" aria-hidden="true">
     <div class="tkh-dbar tkh-sbar"><span>Stages</span><span class="tkh-snote">0 of ${STAGES.length} done</span><button type="button" class="tkh-dclose" aria-label="Close">${CROSS}</button></div>
     ${STAGES.map((st, i) => `<button type="button" class="tkh-scell" data-stage="${i}"><span class="tkh-snum">0${i + 1}</span><span class="tkh-sbody"><b>${st.name}</b><span class="tkh-swhat">${st.what}</span><span class="tkh-sgo">Go${ARROW}</span></span></button>`).join('')}
@@ -361,7 +365,7 @@ function initStage(host) {
     <div class="tkh-strip is-left" aria-hidden="true">${KEYB}</div>
     <div class="tkh-strip is-right" aria-hidden="true">${MENU}</div>
     <div class="tkh-col">
-      <div class="tkh-tools"><button type="button" class="tkh-tool" data-tkh="cog" aria-expanded="false" aria-label="Settings" title="Settings"><span class="tkh-cog">${COG}</span><span class="tkh-cross">${CROSS}</span></button></div>
+      <div class="tkh-tools">${nightCorner ? `<button type="button" class="tkh-tool is-theme" data-tkh="theme"><span class="tkh-moon">${MOON}</span><span class="tkh-sun">${SUN}</span></button>` : `<button type="button" class="tkh-tool" data-tkh="cog" aria-expanded="false" aria-label="Settings" title="Settings"><span class="tkh-cog">${COG}</span><span class="tkh-cross">${CROSS}</span></button>`}</div>
       <div class="tkh-stage">
         <div class="tkh-tinko" role="img" aria-label="Tinko, a white pixel creature with two eyes. Click him."></div>
         <div class="tkh-screen">
@@ -514,10 +518,12 @@ function initStage(host) {
   btn.addEventListener('click', look);
   // The cog: his settings come out beside him and he steps aside, as in the app. Appearance is the site's own day /
   // night (Light and Dark are remembered as the nav's moon remembers them; System forgets the choice and follows the Mac)
-  const pair = host.querySelector('.tkh-pair'), cog = host.querySelector('[data-tkh="cog"]'), drawer = host.querySelector('.tkh-drawer');
+  const pair = host.querySelector('.tkh-pair'), cog = host.querySelector('[data-tkh="cog"]'), drawer = host.querySelector('.tkh-drawer:not(.tkh-stages)');
+  let openDrawer = () => {};
+  if (cog) {
   const saved = () => { try { return localStorage.getItem('dfs-theme'); } catch (e) { return null; } };
   const mark = () => { const m = saved() === 'night' ? 'night' : saved() === 'day' ? 'day' : 'system'; drawer.querySelectorAll('[data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === m)); };
-  const openDrawer = on => { pair.classList.toggle('is-drawer', on); cog.setAttribute('aria-expanded', on); cog.title = on ? 'Close' : 'Settings'; cog.setAttribute('aria-label', cog.title); drawer.setAttribute('aria-hidden', !on); drawer.inert = !on; };
+  openDrawer = on => { pair.classList.toggle('is-drawer', on); cog.setAttribute('aria-expanded', on); cog.title = on ? 'Close' : 'Settings'; cog.setAttribute('aria-label', cog.title); drawer.setAttribute('aria-hidden', !on); drawer.inert = !on; };
   drawer.inert = true; mark();
   new MutationObserver(mark).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   cog.addEventListener('click', () => { if (stages?.out()) stages.put(false); openDrawer(!pair.classList.contains('is-drawer')); });   // the settings take over from the stages
@@ -530,6 +536,18 @@ function initStage(host) {
     try { if (b.dataset.look === 'system') localStorage.removeItem('dfs-theme'); else localStorage.setItem('dfs-theme', want ? 'night' : 'day'); } catch (x) {}
     mark();
   });
+  } else {
+    // his corner is the site's own day / night switch (so the choice is remembered), and he blinks at the change
+    const themeBtn = host.querySelector('[data-tkh="theme"]');
+    const label = () => { const t = isNight() ? 'Switch to day mode' : 'Switch to night mode'; themeBtn.title = t; themeBtn.setAttribute('aria-label', t); };
+    label(); new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    themeBtn.addEventListener('click', () => {
+      const site = document.querySelector('.dfs-night-toggle');
+      if (site) site.click(); else if (window.dfsNight) window.dfsNight.set(!isNight()); else document.documentElement.classList.toggle('dfs-night');
+      tinko.bwoop();
+    });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && stages?.out()) stages.put(false); });
+  }
   // (the strips are part of his window's look; they don't link anywhere: Rim, 30 Nov, a click jumped him down the page)
   // ...except on a page with his Stages drawer: there the ☰ on his right edge is its handle, as in the app
   const sdrawer = host.querySelector('.tkh-stages');
@@ -2625,6 +2643,8 @@ function injectCSS() {
 .tkh-tools svg{width:48%;height:48%;display:block;color:var(--c-ink)}
 .tkh-tool{position:relative}.tkh-cog,.tkh-cross{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .35s cubic-bezier(.33,1,.68,1),transform .5s cubic-bezier(.625,.05,0,1)}
 .tkh-cross{opacity:0;transform:rotate(-90deg) scale(.6)}.tkh-tool[aria-expanded="true"] .tkh-cog{opacity:0;transform:rotate(90deg) scale(.6)}.tkh-tool[aria-expanded="true"] .tkh-cross{opacity:1;transform:none}
+.tkh-moon,.tkh-sun{width:100%;height:100%;place-items:center}.tkh-moon{display:grid}.tkh-sun{display:none}.dfs-night .tkh-moon{display:none}.dfs-night .tkh-sun{display:grid}
+.tkh-tool.is-theme svg{width:36%;height:36%;fill:var(--c-ink)}
 .tkh-pair{position:relative;transition:transform .75s cubic-bezier(.3,.9,.25,1);--dw:min(18rem,34cqw)}
 .tkh-win.is-home{--side:clamp(26px,5.6cqw,60px);z-index:1}
 .tkh-win.is-home .tkh-col{left:var(--side);right:var(--side)}

@@ -10631,8 +10631,10 @@
       host.addEventListener('focusout', function () { held = false; last = -1; });
       var frame = function () {
         raf = 0; if (!on) return;
-        var vh = innerHeight, top = host.getBoundingClientRect().top;
-        var p = held ? 1 : Math.max(0, Math.min(vh, vh - top)) / vh;
+        // the reveal runs over the footer's own height when it's shorter than the screen (phones, Rim 14 Dec:
+        // no empty stretch), so it's fully drawn when the page ends
+        var vh = innerHeight, top = host.getBoundingClientRect().top, span = Math.min(vh, host.offsetHeight) || vh;
+        var p = held ? 1 : Math.max(0, Math.min(span, vh - top)) / span;
         if (Math.abs(p - last) > .0005) { last = p; draw(p); }
         raf = requestAnimationFrame(frame);
       };

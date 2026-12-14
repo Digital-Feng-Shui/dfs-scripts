@@ -6371,7 +6371,8 @@
         sites: [], adult: true, lock: 'type', len: 500 }
     };
     // An Hourglass: open until its time a day is used, then it rests until midnight (Hourglass.swift)
-    saved.shows = { name: 'Shows', on: true, always: false, windows: blankTimes(), limit: 45, days: EVERY.slice(), left: 32 * 60 + 10,
+    // It stands at five minutes: the moment the app's heads-up comes, which is the note the hero opens with (Rim, 14 Dec)
+    saved.shows = { name: 'Shows', on: true, always: false, windows: blankTimes(), limit: 45, days: EVERY.slice(), left: 5 * 60,
       sites: ['Netflix'], adult: false, lock: 'none', len: 300 };
     var order = ['deep', 'evenings', 'sundays', 'peace', 'shows'];
     var isLimit = function (r) { return r.limit != null; };

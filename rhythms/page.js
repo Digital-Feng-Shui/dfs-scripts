@@ -109,8 +109,9 @@ if (!seen) { waiting = true; return; } // off screen: the next one waits until t
 waiting = false;
 open = true;
 // The app has two notes (Engine.swift, Hourglass.swift): something is resting, and an Hourglass has five minutes left.
-// Every third one here is the Hourglass's; the demo puts that rhythm's card at five minutes to match.
-var glass = index % 3 === 1 && window.dfsRhythms && window.dfsRhythms.warn ? window.dfsRhythms.warn() : null;
+// The Hourglass's comes first and then every other time (Rim, 14 Dec: "I find these hourglass pop-ups a lot more
+// useful"); the page's own first note is that one too. The demo keeps that rhythm's card at five minutes to match.
+var glass = index % 2 === 0 && window.dfsRhythms && window.dfsRhythms.warn ? window.dfsRhythms.warn() : null;
 if (glass) {
 tagEl.textContent = glass; // like the app: the note is tagged with the rhythm's name
 message.textContent = '5 minutes left today.';

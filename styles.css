@@ -1818,14 +1818,17 @@ html.dfs-night .rhythms-get_win{box-shadow:0 0 0 1px var(--get-line),0 14px 28px
   .foot_col:not(.is-brand){padding:.85rem 0}
   .foot_title{padding-top:.45rem}
   .foot_links{grid-row-gap:0;padding-top:0;align-items:stretch}
-  .foot_link{display:block;padding:.6rem 0}
+  .foot_link{display:block;padding:.8rem 0}   /* 44px rows: Tinko / Rhythms / Cadence get air, every row is a full thumb */
   .foot_link::after{inset:0 -1rem 0 -1.25rem}
   .foot_links>.foot_link:only-child::after{inset:-.85rem -1rem -.85rem -1.25rem}
-  .foot_base{display:grid;grid-template-columns:auto 1fr auto;row-gap:1.1rem;column-gap:.75rem;left:2.5vw;right:2.5vw;padding:0 1rem;font-size:.58rem;letter-spacing:.05em;align-items:center;white-space:nowrap}
+  .foot_base{display:grid;grid-template-columns:auto 1fr auto;row-gap:1.4rem;column-gap:.75rem;left:2.5vw;right:2.5vw;padding:0 1rem;font-size:.6rem;letter-spacing:.06em;align-items:center;white-space:nowrap}
   .foot_base>:nth-child(2){grid-area:1/1/2/2;justify-self:start}
   .foot_base>:nth-child(3){grid-area:1/2/2/3;justify-self:center}
   .foot_base>:nth-child(4){grid-area:1/3/2/4;justify-self:end}
   .foot_base>:nth-child(1){grid-area:2/1/3/3;justify-self:start}
   .foot_base>:nth-child(5){grid-area:2/2/3/4;justify-self:end}
-  .foot_base-link::after{inset:-.55rem -.375rem}
+  .foot_base-link::after{inset:-.7rem -.375rem}
+  /* data-short on a link (set in the Designer) = its phone label: "Terms", "Cookies"; the full words stay for screen readers */
+  .foot_base-link[data-short]{font-size:0;letter-spacing:0}
+  .foot_base-link[data-short]::before{content:attr(data-short);content:attr(data-short) / "";font-size:.6rem;letter-spacing:.06em}
 }

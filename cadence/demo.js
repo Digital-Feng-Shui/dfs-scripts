@@ -810,7 +810,7 @@ const MAC_ITEMS = '<span class="cd-mb-sys" aria-hidden="true"><svg viewBox="0 0 
   + '<svg viewBox="0 0 26 13"><rect x=".8" y=".8" width="21.4" height="11.4" rx="3.2" stroke="currentColor" stroke-width="1.1" fill="none" opacity=".55"/><rect x="2.6" y="2.6" width="14" height="7.8" rx="1.6" fill="currentColor"/><path d="M23.6 4.6v3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>'
   + '<svg viewBox="0 0 16 14"><rect x=".9" y="1.2" width="14.2" height="4.6" rx="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="12.4" cy="3.5" r="1.3" fill="currentColor"/><rect x=".9" y="8.2" width="14.2" height="4.6" rx="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="3.6" cy="10.5" r="1.3" fill="currentColor"/></svg></span>';
 const mbItem = (p, time) => `<span class="cd-mb-item${p ? ` p-${p}` : ' is-idle'}" data-mb-item><i></i>${time ? `<span class="cd-mb-time" data-mb-time>${time}</span>` : ''}</span>`;
-const rhToast = msg => `<div class="cd-rh-toast${msg.length > 56 ? ' is-wide' : ''}" data-rh-toast aria-hidden="true"><span class="cd-rh-star">${STAR}</span><span class="cd-rh-words"><span class="cd-rh-tag">Focus</span><span class="cd-rh-msg">${msg}</span></span><span class="cd-rh-x">${ICON.x}</span><i class="cd-rh-line" data-rh-line></i></div>`;
+const rhToast = (msg, tag = 'Focus') => `<div class="cd-rh-toast${msg.length > 56 ? ' is-wide' : ''}" data-rh-toast aria-hidden="true"><span class="cd-rh-star">${STAR}</span><span class="cd-rh-words"><span class="cd-rh-tag">${tag}</span><span class="cd-rh-msg">${msg}</span></span><span class="cd-rh-x">${ICON.x}</span><i class="cd-rh-line" data-rh-line></i></div>`;
 // The app's own words (Pro.sayWhatChanged, Pulls.count / Pulls.what): on start, and on stop with the session summed up
 const RH_START = `YouTube and X closed while you're on ${P.cw.name}.`, RH_STOP = 'Open again: the clock stopped. 3 pulls in 1h 12m: YouTube ×2, X.';
 Object.assign(VIGNETTE, {
@@ -895,11 +895,218 @@ function initTogetherScenes() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initTogetherScenes)); else setTimeout(initTogetherScenes);
 
+/* ---------- Works With Rhythms (round 9): the Rhythms window, making a Cadence rhythm ----------
+   [data-cadence-rhythms]: the Rhythms app as the site draws it on /rhythms (the same rhythms-app_* classes from the
+   Designer and styles.css, so it looks exactly like that window, day and night), but drawn and run here: main.js's own
+   window code isn't used (no data-rhythms-app). It shows what only Cadence adds: a third kind, Cadence ("Closed while
+   your Cadence clock runs"), its projects as chips in their Cadence colours, the rhythms it switches on, and the
+   Digital Feng Shui way. Once in view it plays: the pointer picks Cadence, the name is typed, Client work and two
+   rhythms are picked, Add rhythm. Then the clock starts (the Cadence item above the window): the new card's diamond
+   lights, Rhythms' blue becomes Client work's green (Colourways) and Rhythms' note says what switched on. Words are
+   the app's own (RhythmEditor, Cadence.swift, Pro.swift). Everything can be clicked too: the kinds, the chips, Add.
+   The first click of yours stops the play. Off screen it starts over. Reduced motion: the end, still.
+   Phone: only the editor half shows (the window slides left), at a size you can read. */
+const RA = {"kbd": "<svg aria-hidden=\"true\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-width=\"1.6\" stroke=\"currentColor\" fill=\"none\" height=\"16\" width=\"16\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><rect rx=\"2\" height=\"12\" width=\"18\" y=\"6\" x=\"3\"></rect><path d=\"M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8\"></path></svg>", "sealed": "<svg aria-hidden=\"true\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-width=\"1.6\" stroke=\"currentColor\" fill=\"none\" height=\"16\" width=\"16\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><rect fill=\"currentColor\" rx=\"2\" height=\"10\" width=\"14\" y=\"11\" x=\"5\"></rect><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"></path></svg>", "open": "<svg aria-hidden=\"true\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-width=\"1.6\" stroke=\"currentColor\" fill=\"none\" height=\"16\" width=\"16\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><rect rx=\"2\" height=\"10\" width=\"14\" y=\"11\" x=\"5\"></rect><path d=\"M8 11V8a4 4 0 0 1 7.6-1.7\"></path></svg>", "info": "<svg aria-hidden=\"true\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-width=\"1.6\" stroke=\"currentColor\" fill=\"none\" height=\"11\" width=\"11\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"9\" cy=\"12\" cx=\"12\"></circle><path d=\"M12 11v5M12 8h.01\"></path></svg>", "x": "<svg viewBox=\"0 0 24 24\" width=\"11\" height=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"></path></svg>", "gear": "<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10.57 1.14A10.95 10.95 0 0 1 13.43 1.14L14.62 4.18A8.25 8.25 0 0 1 15.68 4.62L18.67 3.31A10.95 10.95 0 0 1 20.69 5.33L19.38 8.32A8.25 8.25 0 0 1 19.82 9.38L22.86 10.57A10.95 10.95 0 0 1 22.86 13.43L19.82 14.62A8.25 8.25 0 0 1 19.38 15.68L20.69 18.67A10.95 10.95 0 0 1 18.67 20.69L15.68 19.38A8.25 8.25 0 0 1 14.62 19.82L13.43 22.86A10.95 10.95 0 0 1 10.57 22.86L9.38 19.82A8.25 8.25 0 0 1 8.32 19.38L5.33 20.69A10.95 10.95 0 0 1 3.31 18.67L4.62 15.68A8.25 8.25 0 0 1 4.18 14.62L1.14 13.43A10.95 10.95 0 0 1 1.14 10.57L4.18 9.38A8.25 8.25 0 0 1 4.62 8.32L3.31 5.33A10.95 10.95 0 0 1 5.33 3.31L8.32 4.62A8.25 8.25 0 0 1 9.38 4.18Z\"></path><circle cx=\"12\" cy=\"12\" r=\"3.4\"></circle></svg>", "plus": "<svg aria-hidden=\"true\" stroke-linejoin=\"round\" stroke-linecap=\"round\" stroke-width=\"1.8\" stroke=\"currentColor\" fill=\"none\" height=\"12\" width=\"12\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 5v14M5 12h14\"></path></svg>", "cal": "<svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"15\" rx=\"2.5\"></rect><path d=\"M3.5 9.5h17M8 3v4M16 3v4\"></path><path d=\"M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01\" stroke-width=\"2.2\"></path></svg>", "glass": "<svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.5 3h11M6.5 21h11M7.5 3v2.5a4.5 4.5 0 0 0 2 3.7L12 11l2.5-1.8a4.5 4.5 0 0 0 2-3.7V3M7.5 21v-2.5a4.5 4.5 0 0 1 2-3.7L12 13l2.5 1.8a4.5 4.5 0 0 1 2 3.7V21\"></path><path d=\"M9.5 18.5h5\" stroke-width=\"2\"></path></svg>", "tipstar": "<svg aria-hidden=\"true\" fill=\"currentColor\" height=\"26\" width=\"26\" viewBox=\"0 0 40 40\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M26.4076 6.40832H33.5932V13.5939L40 20.0007L33.5932 26.4061V33.5932H26.4076L19.9993 40L13.5924 33.5932H6.40832V26.4061L6.40684 26.4076L0 20.0007L6.40684 13.5924L6.40832 13.5939L6.40832 6.40832L13.5924 6.40832L19.9993 0L26.4076 6.40832ZM19.9993 12.8152L15.4699 8.28583V15.4699H8.28436L12.8152 20.0007L8.28288 24.5315H15.4699V31.7142L19.9993 27.1848L24.5315 31.7171V24.5315H31.7156L27.1848 20.0007L31.7142 15.4699H24.5315V8.28288L19.9993 12.8152Z\"></path></svg>"};
+RA.diamond = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 20.8 12 12 20.8 3.2 12Z"/></svg>';
+RA.diamondOn = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 3.2 20.8 12 12 20.8 3.2 12Z"/></svg>';
+RA.pointer = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 3l13.5 9.2-6.3 1.1 3.7 6.6-2.6 1.4-3.7-6.6L5 19.5z" fill="#fff" stroke="#3d3a36" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const RA_PROJECTS = [['dfs', 'Digital Feng Shui', 'sky'], ['cw', 'Client work', 'mint'], ['adm', 'Admin', 'marigold'], ['lea', 'Learning', 'violet']];
+const RA_RHYTHMS = [['deep', 'Deep work', 'kbd', '<b>M</b><b>T</b><b>W</b><b>T</b><b>F</b>SS&nbsp;&nbsp;<i>09:00 – 12:30</i>'], ['eve', 'Evenings', 'sealed', '<b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>&nbsp;&nbsp;<i>21:30 – 07:00</i>'], ['peace', 'Peace of mind', 'kbd', '<b>ALL DAY, EVERY DAY</b>']];
+const raCard = (key, name, icon, meta, extra = '', stack = '') => `<div class="rhythms-app_card${extra}" data-ra-card="${key}"><div class="rhythms-app_card-icon">${RA[icon]}</div><div class="rhythms-app_card-body"><div class="rhythms-app_card-name">${name}</div><div class="rhythms-app_card-meta">${meta}</div></div>${stack ? `<div class="rhythms-app_card-stack">${stack}</div>` : ''}<div class="rhythms-app_toggle"><div class="rhythms-app_toggle-knob"></div></div></div>`;
+const raKind = (k, icon, title, detail) => `<div class="rhythms-app_lock rhythms-app_kind" data-ra-kind="${k}" role="button"><div class="rhythms-app_lock-icon">${RA[icon]}</div><div><div class="rhythms-app_kind-title">${title}</div><div class="rhythms-app_kind-detail">${detail}</div></div></div>`;
+const raChip = (attr, key, inner) => `<div class="rhythms-app_group cd-ra-chip" ${attr}="${key}" role="button">${inner}</div>`;
+const raIcon = (f, alt) => `<img class="cd-ra-icon" src="${HERE}dock/${f}.webp" alt="${alt}" width="96" height="96" loading="lazy" decoding="async">`;
+const RA_HTML = () => `<div class="cd-ra-pair">${raIcon('cadence', 'Cadence')}<span class="cd-ra-plus" aria-hidden="true"></span>${raIcon('rhythms', 'Rhythms')}</div>
+<div class="cd-ra-stage"><div class="cd-ra-clock" aria-hidden="true"><span class="cd-ra-clock-dia"></span><span data-ra-time>0:00</span></div>
+<div class="rhythms-window cd-ra-window"><div class="rhythms-app_frame cd-ra-frame"><div class="rhythms-app cd-ra-app" aria-hidden="true">
+<div class="rhythms-app_titlebar"><div class="rhythms-app_dot"></div><div class="rhythms-app_dot is-yellow"></div><div class="rhythms-app_dot is-green"></div></div>
+<div class="rhythms-app_body">
+ <div class="rhythms-app_list"><div class="rhythms-app_peaks"><i></i><i></i><i></i></div>
+  <div class="rhythms-app_head is-lockup"><div class="rhythms-app_lockup"><span class="rhythms-app_lockup-star">${STAR}</span><div class="rhythms-app_title">Rhythms</div></div>
+   <div class="rhythms-app_tools"><div class="rhythms-app_icon-btn">${RA.gear}</div><div class="rhythms-app_new">${RA.plus}<span>NEW RHYTHM</span></div></div></div>
+  <div class="rhythms-app_rule"></div>
+  <div class="rhythms-app_cards"><div class="rhythms-app_kind-label">SET HOURS</div>${RA_RHYTHMS.map(r => raCard(...r)).join('')}
+   <div class="cd-ra-new"><div class="rhythms-app_kind-label is-limit">CADENCE</div>${raCard('cadence', 'Client focus', 'diamond', `<b>WHILE YOU'RE ON CLIENT WORK</b>`, ' cd-ra-card', 'DEEP WORK · PEACE OF MIND')}</div></div>
+ </div>
+ <div class="rhythms-app_edit"><div class="rhythms-app_icon-btn rhythms-app_close">${RA.x}</div>
+  <div class="rhythms-app_edit-scroll">
+   <div class="rhythms-app_edit-name" data-ra-name data-placeholder="Give it a name"></div><div class="rhythms-app_edit-status">NEW RHYTHM</div>
+   <div class="rhythms-app_label">KIND</div><div class="rhythms-app_kinds cd-ra-kinds">${raKind('hours', 'cal', 'Set hours', 'Closed at the times you choose')}${raKind('limit', 'glass', 'Hourglass', 'Max time a day, then closed')}${raKind('cadence', 'diamond', 'Cadence', 'Closed while your Cadence clock runs')}</div>
+   <div class="cd-ra-pane" data-ra-pane="hours"><div class="rhythms-app_label">WHEN${RA.info}</div><div class="rhythms-app_box rhythms-app_allday"><div>All day, every day</div><div class="rhythms-app_toggle is-off"><div class="rhythms-app_toggle-knob"></div></div></div>
+    <div class="rhythms-app_box">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => `<div class="rhythms-app_chart-row"><div class="rhythms-app_chart-day">${d}</div><div class="rhythms-app_chart-track">${i < 5 ? '<div class="rhythms-app_chart-seg" style="left:37.5%;width:33.33%"></div>' : ''}</div></div>`).join('')}</div></div>
+   <div class="cd-ra-pane" data-ra-pane="limit"><div class="rhythms-app_label">HOURGLASS${RA.info}</div><div class="rhythms-app_box cd-ra-glass"><b>1h</b><span>A DAY, EVERY DAY</span></div><p class="cd-ra-note">Once today's hour is used, it closes until 04:00.</p></div>
+   <div class="cd-ra-pane" data-ra-pane="cadence"><div class="rhythms-app_label">WHEN${RA.info}</div><div class="rhythms-app_groups">${raChip('data-ra-any', 'any', 'Any project')}${RA_PROJECTS.map(([k, n, c]) => raChip('data-ra-project', k, `<span class="cd-ra-dia" style="--c:var(--ra-${c})"></span>${n}`)).join('')}</div><p class="cd-ra-note" data-ra-when></p>
+    <div class="rhythms-app_label">WHAT SWITCHES ON${RA.info}</div><div class="rhythms-app_groups">${RA_RHYTHMS.map(([k, n]) => raChip('data-ra-rhythm', k, `${RA.cal}${n}`)).join('')}</div><p class="cd-ra-note" data-ra-what></p>
+    <div class="rhythms-app_tip"><div class="rhythms-app_tip-star">${RA.tipstar}</div><div class="rhythms-app_tip-body"><div>Starting the clock is the ritual. You step into deep work on purpose, and the door closes behind you.</div><div class="rhythms-app_tip-label">THE DIGITAL FENG SHUI WAY</div></div></div></div>
+  </div>
+  <div class="rhythms-app_foot"><div class="rhythms-app_saved">SAVED</div><div class="rhythms-app_save" data-ra-add role="button">ADD RHYTHM</div></div>
+ </div>
+</div></div>
+<div class="cd-ra-toastbox">${rhToast(`Deep work and Peace of mind switched on while you're on ${P.cw.name}.`, 'Client focus')}</div>
+<span class="cd-ra-pointer" aria-hidden="true">${RA.pointer}</span>
+</div></div></div>`;
+EXTRA_CSS.push(u(`
+[data-cadence-rhythms]{max-width:1000px;margin:3rem auto 0;--ra-sky:#2a9fd6;--ra-mint:#1c9e83;--ra-marigold:#e5a532;--ra-violet:#7b52de}
+html.dfs-night [data-cadence-rhythms]{--ra-sky:#2c9dd4;--ra-mint:#22a288;--ra-marigold:#be891f;--ra-violet:#9270ee}
+.cd-ra-pair{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:10px}
+.cd-ra-icon{width:72px;height:72px;display:block}
+.cd-ra-plus{position:relative;width:14px;height:14px}
+.cd-ra-plus::before,.cd-ra-plus::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:1.5px;background:var(--brand-colors--light-gray);transform:translate(-50%,-50%)}
+.cd-ra-plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.cd-ra-stage{position:relative;padding-top:46px}
+.cd-ra-frame{--s:1;aspect-ratio:928/700}
+.cd-ra-app{height:700px}
+.cd-ra-app{transform:scale(var(--s))}
+.cd-ra-app .rhythms-app_edit-scroll{overflow:hidden}
+.cd-ra-kinds{grid-template-columns:1fr 1fr 1fr}
+.cd-ra-kinds .rhythms-app_kind[data-ra-kind="cadence"]{position:relative}
+.cd-ra-pane{display:none}
+.cd-ra-app[data-kind="hours"] [data-ra-pane="hours"],.cd-ra-app[data-kind="limit"] [data-ra-pane="limit"],.cd-ra-app[data-kind="cadence"] [data-ra-pane="cadence"]{display:block;animation:cd-ra-in .35s cubic-bezier(.22,1,.36,1)}
+@keyframes cd-ra-in{from{opacity:0;transform:translateY(6px)}}
+.cd-ra-note{margin:9px 0 0;font-size:9.5px;line-height:1.5;color:var(--brand-colors--light-gray)}
+.cd-ra-glass{display:flex;align-items:baseline;gap:10px;font-size:9px;letter-spacing:.14em;color:var(--brand-colors--light-gray)}
+.cd-ra-glass b{font-weight:400;font-size:22px;letter-spacing:0;color:var(--brand-colors--dark_gray)}
+.cd-ra-chip{background-color:var(--brand-colors--light-bage);color:var(--brand-colors--dark_gray)}
+.cd-ra-chip svg{width:11px;height:11px;flex:none}
+.cd-ra-chip.is-on{background-color:var(--brand-colors--blue);border-color:var(--brand-colors--blue);color:#fff}
+.cd-ra-chip.is-on:hover{background-color:var(--brand-colors--blue);filter:brightness(1.05)}
+.cd-ra-dia{flex:none;width:7px;height:7px;margin:0 1px;background:var(--c);transform:rotate(45deg)}
+.cd-ra-chip.is-on .cd-ra-dia{box-shadow:0 0 0 1px rgba(255,255,255,.8)}
+.cd-ra-app .rhythms-app_kind,.cd-ra-chip,.cd-ra-app [data-ra-add]{cursor:pointer}
+.cd-ra-app .rhythms-app_save.is-disabled{opacity:.4}
+.cd-ra-app .rhythms-app_saved.is-shown{opacity:1}
+.cd-ra-new{display:none;flex-direction:column;row-gap:9px}
+.cd-ra-app.is-added .cd-ra-new{display:flex;animation:cd-ra-in .45s cubic-bezier(.22,1,.36,1)}
+.cd-ra-card .rhythms-app_card-icon{background-color:var(--brand-colors--light-bage);color:var(--brand-colors--light-gray);box-shadow:inset 0 0 0 1px var(--brand-colors--dark-bage);transition:background-color .5s,color .5s,box-shadow .5s}
+.cd-ra-app.is-session .cd-ra-card .rhythms-app_card-icon{background-color:var(--brand-colors--blue);color:#fff;box-shadow:none}
+.cd-ra-card .rhythms-app_card-stack{display:block}
+/* Colourways: while the clock runs on Client work, Rhythms' blue is Client work's green */
+.cd-ra-app.is-session{--brand-colors--blue:var(--ra-mint);--brand-colors--light-bleu:color-mix(in srgb,var(--ra-mint) 14%,var(--brand-colors--light-bage))}
+.cd-ra-app :is(.rhythms-app_label,.rhythms-app_kind-label,.rhythms-app_toggle,.rhythms-app_lock,.rhythms-app_lock-icon,.rhythms-app_tip,.cd-ra-chip,.rhythms-app_tip-body){transition:background-color .8s,border-color .8s,color .8s,box-shadow .8s}
+/* the Cadence item over the window: Cadence's menu bar diamond and its clock */
+.cd-ra-clock{position:absolute;top:0;right:24px;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:6px;background:var(--brand-colors--light-bage);box-shadow:0 0 0 1px var(--brand-colors--dark-bage);font-family:var(--_typography---font-styles--mono);font-size:12px;letter-spacing:.04em;color:var(--brand-colors--dark_gray);opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s cubic-bezier(.22,1,.36,1)}
+.cd-ra-clock::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:16px;background:var(--brand-colors--dark-bage)}
+.cd-ra-clock-dia{width:8px;height:8px;background:var(--ra-mint);transform:rotate(45deg)}
+[data-cadence-rhythms].is-clock .cd-ra-clock{opacity:1;transform:none}
+/* Rhythms' note (Toast.swift), at the app's size */
+.cd-ra-window{overflow:hidden}
+.cd-ra-toastbox{--u:calc(var(--s)*.8px);position:absolute;inset:0;pointer-events:none;font-family:"Space Mono",ui-monospace,Menlo,monospace;text-transform:uppercase}
+.cd-ra-toastbox .cd-rh-toast{--z:1;bottom:7%;pointer-events:auto;transition:opacity .45s,transform .45s cubic-bezier(.22,1,.36,1)}
+[data-cadence-rhythms]:not(.is-toast) .cd-rh-toast{opacity:0;transform:translate(-50%,calc(12u*var(--z)))}
+[data-cadence-rhythms].is-running .cd-rh-line{transform:scaleX(0);transition:transform 10s linear}
+[data-cadence-rhythms].is-running.is-held .cd-rh-line{transform:none;transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.cd-ra-pointer{position:absolute;left:0;top:0;z-index:3;display:flex;pointer-events:none;opacity:0;transition:transform .7s cubic-bezier(.45,0,.2,1),opacity .3s;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}
+.cd-ra-pointer.is-shown{opacity:1}
+.cd-ra-pointer.is-down svg{transform:scale(.86)}
+.cd-ra-pointer svg{transition:transform .12s}
+[data-cadence-rhythms].is-quiet *{transition:none!important;animation:none!important}
+/* phone: the editor half only, the window slid left */
+@media (max-width:599px){
+ .cd-ra-icon{width:56px;height:56px}
+ .cd-ra-frame{aspect-ratio:408/700}
+ .cd-ra-app{transform:scale(var(--s)) translateX(-520px)}
+ .cd-ra-clock{right:12px}
+}`));
+function initRhythmsApp() {
+  const host = document.querySelector('[data-cadence-rhythms]');
+  if (!host) return;
+  host.innerHTML = RA_HTML();
+  const $ = s => host.querySelector(s), $$ = s => [...host.querySelectorAll(s)];
+  const app = $('.cd-ra-app'), frame = $('.cd-ra-frame'), name = $('[data-ra-name]'), add = $('[data-ra-add]'), saved = $('.rhythms-app_saved'), ptr = $('.cd-ra-pointer'), time = $('[data-ra-time]');
+  const phone = () => matchMedia('(max-width:599px)').matches;
+  const fit = () => frame.style.setProperty('--s', frame.clientWidth / (phone() ? 408 : 928));
+  fit(); if ('ResizeObserver' in window) new ResizeObserver(fit).observe(frame);
+  const st = { kind: 'hours', projects: new Set(), rhythms: new Set(), added: false };
+  function paint() {
+    app.dataset.kind = st.kind;
+    $$('[data-ra-kind]').forEach(t => t.classList.toggle('is-on', t.dataset.raKind === st.kind));
+    $$('[data-ra-project]').forEach(c => c.classList.toggle('is-on', st.projects.has(c.dataset.raProject)));
+    $('[data-ra-any]').classList.toggle('is-on', !st.projects.size);
+    $$('[data-ra-rhythm]').forEach(c => c.classList.toggle('is-on', st.rhythms.has(c.dataset.raRhythm)));
+    const names = RA_PROJECTS.filter(p => st.projects.has(p[0])).map(p => p[1]);   // CadenceLink.describe
+    $('[data-ra-when]').textContent = (!names.length ? 'While the clock runs' : `While you're on ${names.length > 2 ? names.slice(0, 2).join(', ') + ' +' + (names.length - 2) : names.join(' or ')}`) + '.';
+    const n = st.rhythms.size;   // CadenceRhythmPicker
+    $('[data-ra-what]').textContent = n === 0 ? 'Pick the rhythms you want on while you work.' : n === 1 ? 'This rhythm switches on while the clock runs.' : `These ${n} rhythms switch on while the clock runs.`;
+    add.classList.toggle('is-disabled', !name.textContent);
+    app.classList.toggle('is-added', st.added);
+  }
+  let timers = [], playing = false, tick = 0, gone = 0;
+  const away = () => { if (host.classList.contains('is-held')) gone = setTimeout(away, 2000); else host.classList.remove('is-toast', 'is-running'); };
+  const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+  const stop = () => { timers.forEach(clearTimeout); timers = []; playing = false; ptr.classList.remove('is-shown'); };
+  function reset() {
+    stop(); clearInterval(tick); clearTimeout(gone);
+    host.classList.add('is-quiet');
+    Object.assign(st, { kind: 'hours', projects: new Set(), rhythms: new Set(), added: false });
+    name.textContent = ''; saved.classList.remove('is-shown');
+    app.classList.remove('is-session'); host.classList.remove('is-clock', 'is-toast', 'is-running', 'is-held'); time.textContent = '0:00';
+    paint();
+    requestAnimationFrame(() => requestAnimationFrame(() => host.classList.remove('is-quiet')));
+  }
+  function end() {   // the finished picture: reduced motion, or after the play
+    Object.assign(st, { kind: 'cadence', projects: new Set(['cw']), rhythms: new Set(['deep', 'peace']), added: true });
+    name.textContent = 'Client focus'; paint(); session();
+  }
+  function session() {   // Cadence's clock starts on Client work: the diamond lights, the blue turns green, Rhythms says so
+    host.classList.add('is-clock'); app.classList.add('is-session');
+    host.classList.add('is-toast'); requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add('is-running')));
+    clearTimeout(gone); if (!reduce) gone = setTimeout(away, 10400);   // the note's line runs out, as in the app (Toast.swift)
+    let m = 0; clearInterval(tick); if (!reduce) tick = setInterval(() => { time.textContent = `0:0${Math.min(9, ++m)}`; if (m >= 9) clearInterval(tick); }, 2400);
+  }
+  // the pointer, over an element of the app, in the frame's own coordinates
+  function point(el, ms, click) {
+    const h = frame.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!r.width) return;
+    ptr.style.transform = `translate(${r.left - h.left + r.width * .55}px,${r.top - h.top + r.height * .55}px)`;
+    ptr.classList.add('is-shown');
+    if (click) later(ms, () => { ptr.classList.add('is-down'); setTimeout(() => { ptr.classList.remove('is-down'); click(); }, 140); });
+  }
+  function play() {
+    stop(); playing = true;
+    const cad = $('[data-ra-kind="cadence"]');
+    const h = frame.getBoundingClientRect(), r = cad.getBoundingClientRect();
+    ptr.style.transition = 'none'; ptr.style.transform = `translate(${r.left - h.left + r.width * .5}px,${r.bottom - h.top + 120}px)`;
+    requestAnimationFrame(() => { ptr.style.transition = ''; point(cad, 800, () => { st.kind = 'cadence'; paint(); }); });
+    const word = 'Client focus';
+    later(1500, () => { ptr.classList.remove('is-shown'); [...word].forEach((c, i) => later(i * 70, () => { name.textContent = word.slice(0, i + 1); paint(); })); });
+    later(2700, () => point($('[data-ra-project="cw"]'), 750, () => { st.projects.add('cw'); paint(); }));
+    later(3700, () => point($('[data-ra-rhythm="deep"]'), 750, () => { st.rhythms.add('deep'); paint(); }));
+    later(4700, () => point($('[data-ra-rhythm="peace"]'), 750, () => { st.rhythms.add('peace'); paint(); }));
+    later(5800, () => point(add, 800, () => { st.added = true; paint(); saved.classList.add('is-shown'); }));
+    later(7300, () => { ptr.classList.remove('is-shown'); playing = false; session(); });
+  }
+  // yours to click: the first click stops the play where it is
+  const mine = fn => e => { if (playing) stop(); fn(e); paint(); };
+  $$('[data-ra-kind]').forEach(t => t.addEventListener('click', mine(() => { st.kind = t.dataset.raKind; })));
+  $$('[data-ra-project]').forEach(c => c.addEventListener('click', mine(() => { const k = c.dataset.raProject; st.projects.has(k) ? st.projects.delete(k) : st.projects.add(k); })));
+  $('[data-ra-any]').addEventListener('click', mine(() => st.projects.clear()));
+  $$('[data-ra-rhythm]').forEach(c => c.addEventListener('click', mine(() => { const k = c.dataset.raRhythm; st.rhythms.has(k) ? st.rhythms.delete(k) : st.rhythms.add(k); })));
+  add.addEventListener('click', mine(() => {
+    if (!name.textContent) name.textContent = 'Client focus';
+    if (st.kind !== 'cadence') { st.kind = 'cadence'; return; }   // here, adding is about the Cadence kind
+    if (!st.projects.size) st.projects.add('cw');
+    if (!st.rhythms.size) { st.rhythms.add('deep'); st.rhythms.add('peace'); }
+    st.added = true; saved.classList.add('is-shown'); setTimeout(session, 600);
+  }));
+  const toast = $('[data-rh-toast]');
+  toast.addEventListener('pointerenter', () => host.classList.add('is-held'));
+  toast.addEventListener('pointerleave', () => host.classList.remove('is-held'));
+  reset();
+  if (reduce || !('IntersectionObserver' in window)) { end(); return; }
+  let t = 0, done = false;
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && e.intersectionRatio >= 0.5 && !done && !t) t = setTimeout(() => { t = 0; done = true; play(); }, 600);
+    else if (!e.isIntersecting) { clearTimeout(t); t = 0; if (done) { done = false; reset(); } }
+    else if (e.intersectionRatio < 0.5 && t) { clearTimeout(t); t = 0; }
+  }, { threshold: [0, 0.5] }).observe(frame);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initRhythmsApp)); else setTimeout(initRhythmsApp);
+
 /* ---------- How It Works (round 6): one window, Cadence's panel one pane wide ----------
    [data-cadence-show="how"]: the three panes as the app draws them (the demo's own pane code and sample, so the to-do
    on the clock in the timer is the one framed in To do), side by side behind one pane-wide window. The section's steps
    ([data-cad-step="0|1|2"], links) drive it, as on /rhythms: 5.5s a step while its blue line fills, then the tab key
-   under the window ([data-cad-key="tab"]) presses and the next pane slides in from the right (from Insights, tab
+   under the window ([data-cad-key="tab"]; it can be clicked, and the tab key works while the window shows) presses and the next pane slides in from the right (from Insights, tab
    closes the panes as in the app: the timer comes back from the left). A click on a step slides there, no key.
    Insights' columns grow in each time it opens, as in the app. Pauses off screen and in a hidden tab; reduced motion:
    the timer, still, no autoplay, a click switches at once. */
@@ -984,6 +1191,16 @@ function initHow() {
     if (L && typeof L.scrollTo === 'function') L.scrollTo(y, { immediate: reduce }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
   }
   steps.forEach((s, k) => s.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(k); bring(); }));   // not on to Webflow's anchor scroll
+  // the tab key under the window works too (Rim, 16 Dec: "I was pressing tab"): click it, or press tab while the
+  // window is on screen and nothing on the page has focus (tabbing through links keeps working once one has it)
+  const next = () => { if (tab) { tab.setAttribute('data-down', ''); setTimeout(() => tab.removeAttribute('data-down'), 150); } go((at + 1) % panes.length); };
+  if (tab) { tab.setAttribute('role', 'button'); tab.setAttribute('aria-label', 'Next pane'); tab.style.cursor = 'pointer'; tab.addEventListener('click', next); }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || !seen) return;
+    const a = document.activeElement;
+    if (a && a !== document.body && a !== document.documentElement) return;
+    e.preventDefault(); next();
+  });
   show(0);
   new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; run(); } }, { threshold: 0.35 }).observe(win);
   document.addEventListener('visibilitychange', run);

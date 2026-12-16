@@ -10151,6 +10151,30 @@
   }
 
   // =========================================================
+  // FUNDAMENTALS TICKET — under every blog article ([data-ticket], Rim 16 Dec, after the pass on his own site)
+  // The look is on Webflow's ticket_* classes. Here: the route from "Now" to "One afternoon later" fills when the
+  // ticket scrolls in (is-set, then is-in; styles.css), and the stub's clock shows the time in Amsterdam.
+  // =========================================================
+  function dfsTicket() {
+    document.querySelectorAll('[data-ticket]').forEach(function (ticket) {
+      var clock = ticket.querySelector('[data-ticket-clock]');
+      if (clock) {
+        var tell = function () {
+          clock.textContent = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+        };
+        tell(); setInterval(tell, 15000);
+      }
+      if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      ticket.classList.add('is-set');
+      var io = new IntersectionObserver(function (es) {
+        if (!es[es.length - 1].isIntersecting) return;
+        io.disconnect(); ticket.classList.add('is-in');
+      }, { rootMargin: '0px 0px -20% 0px', threshold: .6 });
+      io.observe(ticket.querySelector('.ticket_route') || ticket); // the row itself: on a phone the ticket is taller than the screen
+    });
+  }
+
+  // =========================================================
   // BLOG: CARD LINKS — every article card ([data-blog-slug], bound to the article's Slug field)
   // The Webflow connector can't set a card's link to "Current Article" (it writes a literal href like "slug"), so the
   // card carries its slug and gets its address here. Once a card's link is set to Current Article in the Designer its
@@ -10436,33 +10460,6 @@
       return v * (1 - s.gone);
     } };
 
-    // The Fundamentals block under every article: loose tiles on a dusty floor find their place, left to right, until
-    // the whole room is in order (Rim 16 Dec). It starts in the mess when it scrolls in; without motion it's just tidy.
-    M.settle = { pal: 'sea', frame: function (s) {
-      if (s.t0 == null) s.t0 = s.t;
-      var P = 8, tau = s.still ? 4 : fr((s.t - s.t0) * 1.8 / P) * P, g = .17, rows = 4; // at rest: in order after 4 s, loose again at 11, round in 13
-      var cols = Math.max(3, Math.min(9, Math.floor((2 * s.A - .12) / g))), n = cols * rows, sum = 0;
-      s.q = [];
-      for (var i = 0; i < n; i++) {
-        var c = i % cols, r = (i - c) / cols, k = i * 7.3 + 2;
-        var go = .45 + 1.5 * c / cols + .35 * h1(k), back = 7.1 + .3 * h1(k + 1);
-        var p = ss(go, go + .55, tau) * (1 - ss(back, back + .5, tau));
-        var lx = (fr(i * .7549 + .3) - .5) * 2 * (s.A - .08) + .012 * Math.sin(s.t * 1.7 + k), ly = (fr(i * .5698 + .1) - .5) * .82 + .012 * Math.cos(s.t * 1.3 + k);
-        var a = (h1(k + 4) - .5) * 2.6 * (1 - p);
-        s.q.push({ x: lx + ((c - (cols - 1) / 2) * g - lx) * p, y: ly + ((r - (rows - 1) / 2) * g - ly) * p,
-          c: Math.cos(a), s: Math.sin(a), v: .22 + .5 * h1(k + 5) + (.78 - .5 * h1(k + 5)) * p });
-        sum += p;
-      }
-      s.dust = .05 * (1 - sum / n);
-    }, px: function (X, Y, s) {
-      for (var i = s.q.length - 1; i >= 0; i--) {
-        var q = s.q[i], dx = X - q.x, dy = Y - q.y;
-        if (dx > .085 || dx < -.085 || dy > .085 || dy < -.085) continue;
-        if (box(dx * q.c + dy * q.s, dy * q.c - dx * q.s, .058, .058, .012) < 0) return q.v;
-      }
-      return s.dust;
-    } };
-
     function rgba(hex) { // as one 32-bit pixel (little-endian ABGR)
       var n = parseInt(hex.slice(1), 16);
       return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0;
@@ -10478,7 +10475,7 @@
       cv.style.imageRendering = 'pixelated';
       host.appendChild(cv);
       var ctx = cv.getContext('2d'), img = null, px = null, W = 0, H = 0, cell = o.reduce ? fine : coarse, drawn = '';
-      var s = { t: h1(name.length * 9.7 + (o.seed || 0)) * 40, still: !!o.reduce }, speed = rest, target = rest, seen = false, inView = false, live = false, raf = 0, last = 0, f0 = 0;
+      var s = { t: h1(name.length * 9.7 + (o.seed || 0)) * 40 }, speed = rest, target = rest, seen = false, inView = false, live = false, raf = 0, last = 0, f0 = 0;
 
       function size() {
         var r = host.getBoundingClientRect(); W = r.width; H = r.height;
@@ -10755,6 +10752,7 @@
     dfsTinkoClaim();                                                          // Tinko's Connect (?tinko-claim=…)
     if (document.querySelector('[data-toc-wrap]')) dfsToc();                 // blog article: On this page
     if (document.querySelector('[data-filter-group]')) dfsFilter();          // /resources: topic filter
+    if (document.querySelector('[data-ticket]')) dfsTicket();                // blog article: the Fundamentals ticket
     if (document.querySelector('[data-blog-slug]')) dfsBlogLinks();          // blog cards: their article's address
     if (document.querySelector('[data-blog-more]')) dfsBlogMore();           // blog article: Recommended
     if (document.querySelector('[data-foot]')) dfsFooter();                  // the new footer (component)

@@ -1103,8 +1103,45 @@ html.dfs-night .tk_copy:hover{background-color:#c2baa7}
 .post_section .toc-layout>*{animation:dfs-post-up .7s cubic-bezier(.215,.61,.355,1) .7s both}
 .post_section .toc-layout>.toc-sidebar{animation-delay:.85s}
 @media (prefers-reduced-motion:reduce){.post_head>*,.post_section .toc-layout>*{animation:none}}
-/* Blog article: the dither scene in the Fundamentals block (its canvas is drawn by dfsBlogArt; the look is on post_cta-*) */
-.post_cta-visual canvas{position:absolute;top:0;left:0;display:block;image-rendering:pixelated;pointer-events:none}
+/* FUNDAMENTALS TICKET (blog articles, Rim 16 Dec; after the pass on his own site). The look is on Webflow's ticket_*
+   classes, in fixed paper colours: a ticket stays paper at night. Here the motion: the route fills as it scrolls in,
+   and on hover the stub leans off its perforation, a scanner runs over the barcode and the diamonds turn blue. */
+.ticket_section.is-set .ticket_fill{clip-path:inset(0 100% 0 0);transition:clip-path 2.4s cubic-bezier(.45,0,.2,1) .3s}
+.ticket_section.is-set .ticket_dot{left:0;transition:left 2.4s cubic-bezier(.45,0,.2,1) .3s}
+.ticket_section.is-in .ticket_fill{clip-path:inset(0)}
+.ticket_section.is-in .ticket_dot{left:100%}
+.ticket_scan::after{content:"";position:absolute;top:14px;left:0;width:1px;height:2.75rem;background:#0297db;opacity:0}
+.ticket_gem{transition:background-color .25s ease,opacity .25s ease,transform .6s cubic-bezier(.625,.05,0,1)}
+.ticket_gem:nth-child(4n+2){transition-delay:40ms}.ticket_gem:nth-child(4n+3){transition-delay:80ms}.ticket_gem:nth-child(4n){transition-delay:120ms}
+.ticket_stub:is(:hover,:has(:focus-visible)) .ticket_gem{background-color:#0297db;opacity:1;transform:rotate(135deg)}
+.ticket_btn:is(:hover,:focus-visible) .ticket_arrow{transform:translateX(.3rem)}
+.ticket_btn:focus-visible{outline:2px solid #0297db;outline-offset:3px}
+@media (hover:hover){.ticket_stub:hover .ticket_scan::after{opacity:1;animation:dfs-ticket-scan 1.6s cubic-bezier(.45,0,.55,1) infinite alternate}}
+@keyframes dfs-ticket-scan{to{left:calc(100% - 1px)}}
+@media (prefers-reduced-motion:reduce){.ticket_stub,.ticket_gem,.ticket_arrow{transition:none}.ticket_stub:hover{transform:none}.ticket_stub:hover .ticket_scan::after{animation:none}}
+/* BLOG CARDS V2 (overview page, Rim 16 Dec; after the cards on his own site): a framed picture in a paper card. The look
+   is on Webflow's card_* classes; here what happens on hover: the minutes and the arrow fold in from the corners, the
+   summary slides up over the picture and the diamonds turn. Without hover the minutes and arrow are just there. */
+.card_body{--card-e:cubic-bezier(.625,.05,0,1)}
+.card_img{transition:transform .9s var(--card-e)}
+.card_panel-in{transition:transform .5s var(--card-e)}
+.card_sum{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease}
+.card_time,.card_arrow{transition:transform .4s var(--card-e)}
+.card_arrow-sign{transition:transform .25s ease,opacity .2s ease}
+.card_gem{transition:background-color .25s ease,opacity .25s ease,transform .6s var(--card-e)}
+.card_gem:nth-child(2){transition-delay:45ms}.card_gem:nth-child(3){transition-delay:90ms}.card_gem:nth-child(4){transition-delay:135ms}.card_gem:nth-child(5){transition-delay:180ms}.card_gem:nth-child(6){transition-delay:225ms}.card_gem:nth-child(7){transition-delay:270ms}.card_gem:nth-child(8){transition-delay:315ms}
+.card_topics>.w-dyn-item{display:flex;column-gap:.5rem}
+.card_topics>.w-dyn-item+.w-dyn-item::before{content:"\00B7";color:var(--brand-colors--light-gray)}
+.card_body:has(.card_link:is(:hover,:focus-visible)) .card_img{transform:scale(1.03)}
+.card_body:has(.card_link:is(:hover,:focus-visible)) .card_panel-in{transform:none;transition-duration:.7s}
+.card_body:has(.card_link:is(:hover,:focus-visible)) .card_sum{opacity:1;transform:none;transition:opacity .4s ease .18s,transform .6s var(--card-e) .12s}
+.card_body:has(.card_link:is(:hover,:focus-visible)) :is(.card_time,.card_arrow){transform:none;transition:transform .65s var(--card-e) .05s}
+.card_body:has(.card_link:is(:hover,:focus-visible)) .card_arrow-sign{transform:none;opacity:1;transition:transform .6s var(--card-e) .16s,opacity .3s ease .16s}
+.card_body:has(.card_link:is(:hover,:focus-visible)) .card_gem{background-color:var(--brand-colors--blue);opacity:1;transform:rotate(135deg)}
+.card_link:focus-visible{outline:2px solid var(--brand-colors--blue);outline-offset:-5px}
+@media (hover:none){.card_panel{display:none}.card_time,.card_arrow,.card_arrow-sign{transform:none}.card_arrow-sign{opacity:1}}
+@supports (animation-timeline:view()){.card_item .card_shadow{animation:dfs-card-in linear backwards;animation-timeline:view();animation-range:entry 0% entry 45%}@keyframes dfs-card-in{from{opacity:0;transform:translateY(32px)}}}
+@media (prefers-reduced-motion:reduce){.card_item .card_shadow{animation:none}.card_img,.card_panel-in,.card_sum,.card_time,.card_arrow,.card_arrow-sign,.card_gem{transition:none!important}}
 /* Legal pages' opening (Rim 27 Nov): the footer's misty mountains behind the title, the opening stays put and the text
    section slides up over it like a sheet of paper. The date sits in the homepage's blue tag, with a thin blue outline. */
 .terms_conditions:has(.hero){position:sticky;top:4rem;z-index:0;min-height:28rem;display:flex;align-items:center;overflow:hidden}

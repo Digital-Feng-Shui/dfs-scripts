@@ -28,8 +28,8 @@
    Further down the page the same script draws the parts that show Cadence instead of describing it, into
    [data-cadence-show="..."] hosts: "insights" (a board: the per-day chart to hover, "When you work", the projects
    as bars or a donut with their tick list, the All projects table, the Rhythm check), "step-timer" / "step-todo" /
-   "step-insights" (a piece of each pane for How It Works), "fn" and "merge" (two small loops for the problem section), "menubar" and "rhythms" (Why Cadence: the menu bar
-   close up, and Rhythms closing distractions when the clock starts).
+   "step-insights" (a piece of each pane for How It Works), "fn" and "merge" (two small loops for the problem section), "menubar" (Why Cadence: the menu bar close up), "rhythms" and
+   "rhythms-stop" (Works With Rhythms: the clock starts and Rhythms closes distractions; it stops and they open again).
    All names, to-dos and hours are made up (Rim's real projects never go on the page). */
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -810,10 +810,13 @@ const MAC_ITEMS = '<span class="cd-mb-sys" aria-hidden="true"><svg viewBox="0 0 
   + '<svg viewBox="0 0 26 13"><rect x=".8" y=".8" width="21.4" height="11.4" rx="3.2" stroke="currentColor" stroke-width="1.1" fill="none" opacity=".55"/><rect x="2.6" y="2.6" width="14" height="7.8" rx="1.6" fill="currentColor"/><path d="M23.6 4.6v3.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/></svg>'
   + '<svg viewBox="0 0 16 14"><rect x=".9" y="1.2" width="14.2" height="4.6" rx="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="12.4" cy="3.5" r="1.3" fill="currentColor"/><rect x=".9" y="8.2" width="14.2" height="4.6" rx="2.3" stroke="currentColor" stroke-width="1.2" fill="none"/><circle cx="3.6" cy="10.5" r="1.3" fill="currentColor"/></svg></span>';
 const mbItem = (p, time) => `<span class="cd-mb-item${p ? ` p-${p}` : ' is-idle'}" data-mb-item><i></i>${time ? `<span class="cd-mb-time" data-mb-time>${time}</span>` : ''}</span>`;
-const RH_TOAST = `<div class="cd-rh-toast" data-rh-toast aria-hidden="true"><span class="cd-rh-star">${STAR}</span><span class="cd-rh-words"><span class="cd-rh-tag">Focus</span><span class="cd-rh-msg">YouTube and X closed while you're on ${P.cw.name}.</span></span><span class="cd-rh-x">${ICON.x}</span><i class="cd-rh-line" data-rh-line></i></div>`;
+const rhToast = msg => `<div class="cd-rh-toast${msg.length > 56 ? ' is-wide' : ''}" data-rh-toast aria-hidden="true"><span class="cd-rh-star">${STAR}</span><span class="cd-rh-words"><span class="cd-rh-tag">Focus</span><span class="cd-rh-msg">${msg}</span></span><span class="cd-rh-x">${ICON.x}</span><i class="cd-rh-line" data-rh-line></i></div>`;
+// The app's own words (Pro.sayWhatChanged, Pulls.count / Pulls.what): on start, and on stop with the session summed up
+const RH_START = `YouTube and X closed while you're on ${P.cw.name}.`, RH_STOP = 'Open again: the clock stopped. 3 pulls in 1h 12m: YouTube ×2, X.';
 Object.assign(VIGNETTE, {
   menubar: () => `<div class="cd-ps cd-mb is-ticked"><div class="cd-ps-screen"><div class="cd-mb-bar"><span class="cd-mb-apple"></span><b></b><i></i><i></i><i></i><i></i><span class="cd-mb-gap"></span>${mbItem('dfs', '<span class="cd-mb-roll"><span>1:02</span><span>1:03</span></span>')}${MAC_ITEMS}<span class="cd-mb-date">Fri 12 Dec&nbsp;&nbsp;14:32</span></div><div class="cd-mb-win"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(5)}</div></div></div></div>`,
-  rhythms: () => `<div class="cd-ps cd-rh is-on"><div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span><span class="cd-rh-mstar">${STAR}</span>${psItem('0:00')}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div>${RH_TOAST}</div></div>`,
+  rhythms: () => `<div class="cd-ps cd-rh is-on"><div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span><span class="cd-rh-mstar">${STAR}</span>${psItem('0:00')}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div>${rhToast(RH_START)}</div></div>`,
+  'rhythms-stop': () => `<div class="cd-ps cd-rh is-on" data-rh-stop><div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span><span class="cd-rh-mstar">${STAR}</span>${psItem('')}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div>${rhToast(RH_STOP)}</div></div>`,
 });
 EXTRA_CSS.push(u(`.cd-mb .cd-ps-screen{background:color-mix(in srgb,var(--line) 50%,var(--sand))}
 .cd-mb-bar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:22u;height:60u;padding:0 30u;background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);font:500 20u/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;white-space:nowrap}
@@ -845,6 +848,8 @@ EXTRA_CSS.push(u(`.cd-mb .cd-ps-screen{background:color-mix(in srgb,var(--line) 
 .cd-rh-words{display:flex;flex-direction:column;gap:calc(4u*var(--z));padding-right:calc(6u*var(--z))}
 .cd-rh-tag{font-size:calc(10u*var(--z));line-height:1.2;letter-spacing:calc(1u*var(--z));color:#1a97d7}
 .cd-rh-msg{font-size:calc(13u*var(--z));line-height:1.3;letter-spacing:calc(.4u*var(--z))}
+.cd-rh-toast.is-wide{width:calc(460u*var(--z));white-space:normal}
+.cd-rh-toast.is-wide .cd-rh-words{flex:1 1 auto;min-width:0}
 .cd-rh-x{display:flex;align-items:center;justify-content:center;width:calc(28u*var(--z));height:calc(28u*var(--z));color:rgba(61,58,54,.55)}
 .cd-rh-x svg{width:calc(11u*var(--z));height:calc(11u*var(--z))}
 .cd-rh-line{position:absolute;left:0;bottom:0;width:100%;height:calc(2u*var(--z));background:#1a97d7;transform-origin:0 50%}
@@ -853,7 +858,7 @@ EXTRA_CSS.push(u(`.cd-mb .cd-ps-screen{background:color-mix(in srgb,var(--line) 
 .cd-rh:not(.is-on) .cd-rh-toast{opacity:0;transform:translate(-50%,calc(12u*var(--z)))}
 .cd-mb.is-quiet *,.cd-rh.is-quiet *{transition:none!important}`));
 function initTogetherScenes() {
-  const mb = document.querySelector('[data-cadence-show="menubar"] .cd-mb'), rh = document.querySelector('[data-cadence-show="rhythms"] .cd-rh');
+  const mb = document.querySelector('[data-cadence-show="menubar"] .cd-mb');
   if (reduce || !('IntersectionObserver' in window)) return;   // the end frames stay
   const quiet = (el, fn) => { el.classList.add('is-quiet'); fn(); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-quiet'))); };
   // seen = mostly on screen; gone = fully off it (then it is set back, out of sight, to play again next time)
@@ -867,23 +872,26 @@ function initTogetherScenes() {
     reset();
   };
   if (mb) watch(mb, () => mb.classList.add('is-ticked'), () => quiet(mb, () => mb.classList.remove('is-ticked')));
-  if (rh) {
-    const key = document.querySelector('[data-cad-press="space"]');
+  // start: the clock is off, space starts it on Client work, then Rhythms' note comes up.
+  // stop (data-rh-stop): the clock runs at 1:12, space stops it, then the note says what opened and what pulled.
+  document.querySelectorAll('.cd-rh').forEach(rh => {
+    const stop = rh.hasAttribute('data-rh-stop');
+    const key = rh.closest('.cad_problem-half')?.querySelector('[data-cad-press]');
     let item = rh.querySelector('[data-ps-item]'), t = 0;
-    const set = on => { const n = document.createElement('span'); n.innerHTML = psItem(on ? '0:00' : ''); item.replaceWith(n.firstChild); item = rh.querySelector('[data-ps-item]'); };
+    const set = on => { const n = document.createElement('span'); n.innerHTML = psItem(on ? (stop ? '1:12' : '0:00') : ''); item.replaceWith(n.firstChild); item = rh.querySelector('[data-ps-item]'); };
     watch(rh, () => {
       if (key) key.setAttribute('data-down', '');
       setTimeout(() => {
         if (key) key.removeAttribute('data-down');
-        set(true);
+        set(!stop);
         t = setTimeout(() => { rh.classList.add('is-on'); requestAnimationFrame(() => requestAnimationFrame(() => rh.classList.add('is-running'))); }, 450);   // the clock first, then Rhythms answers
       }, 150);
-    }, () => quiet(rh, () => { clearTimeout(t); rh.classList.remove('is-on', 'is-running', 'is-held'); set(false); }));
+    }, () => quiet(rh, () => { clearTimeout(t); rh.classList.remove('is-on', 'is-running', 'is-held'); set(stop); }));
     // the pointer on the note holds it, and its line fills up again (ToastView.hold)
     const toast = rh.querySelector('[data-rh-toast]');
     toast.addEventListener('pointerenter', () => rh.classList.add('is-held'));
     toast.addEventListener('pointerleave', () => rh.classList.remove('is-held'));
-  }
+  });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initTogetherScenes)); else setTimeout(initTogetherScenes);
 

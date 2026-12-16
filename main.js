@@ -10282,6 +10282,9 @@
         };
         tell(); setInterval(tell, 15000);
       }
+      section.querySelectorAll('[data-ticket-date]').forEach(function (el) { // the stamp: today, on both halves
+        el.textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      });
 
       var ticket = section.querySelector('.ticket'), stub = one('stub'), btn = one('btn');
       var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -10336,23 +10339,16 @@
       });
 
       if (!window.IntersectionObserver || still) return;
-      var route = one('route'), line = one('line'), fill = one('fill'), dot = one('dot'), ran = false;
+      var route = one('route'), line = one('line'), fill = one('fill'), dot = one('dot');
+      if (!route || !line || !fill || !dot) return;
       section.classList.add('is-set');
-      var io = new IntersectionObserver(function (es) {
-        if (!es[es.length - 1].isIntersecting) return;
-        io.disconnect(); section.classList.add('is-in');
-        setTimeout(function () { ran = true; }, 2800);
-      }, { rootMargin: '0px 0px -20% 0px', threshold: .6 });
-      io.observe(route || ticket); // the row itself: on a phone the ticket is taller than the screen
 
-      var TILT = 4.5, DEPTH = 10, FLAT = .1, PEAK = .85;
+      var TILT = 4.5, FLAT = .1, PEAK = .85;
       var fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      var rake = one('rake'), rings = one('rings'), stamp = one('stamp'), emboss = one('emboss'), foil = one('foil'), scan = one('scan');
-      var pics = [one('img'), one('lines'), foil].filter(Boolean), gems = [].slice.call(section.querySelectorAll('.ticket_gem'));
+      var foil = one('foil'), scan = one('scan'), gems = [].slice.call(section.querySelectorAll('.ticket_gem'));
       var on = false, raf = 0, mx = 0, my = 0, seen = false, inside = false;
-      var tx = 0, ty = 0, x = 0, y = 0, near = 0, run = 1; // lean (target, now), how close the diamonds are drawn, the route
+      var tx = 0, ty = 0, x = 0, y = 0, near = 0, run = 0; // lean (target, now), how close the diamonds are drawn, how far the route is
       var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-      var shift = function (el, a, b, more) { if (el) el.style.transform = 'translate(' + a.toFixed(2) + 'px,' + b.toFixed(2) + 'px)' + (more || ''); };
 
       new IntersectionObserver(function (es) { on = es[es.length - 1].isIntersecting; wake(); }, { threshold: 0 }).observe(ticket);
       wake = function () { if (!raf && on && !torn && !document.hidden) raf = requestAnimationFrame(draw); };
@@ -10369,44 +10365,34 @@
           foil.style.backgroundPosition = (50 + x * 50).toFixed(2) + '% ' + (50 + y * 50).toFixed(2) + '%';
           foil.style.opacity = (FLAT + (PEAK - FLAT) * Math.pow(Math.min(1, Math.hypot(x, y)), 1.3)).toFixed(3);
         }
+        // The route goes with the scroll, there and back; with the mouse on that row the diamond comes to the mouse instead
+        var R = route.getBoundingClientRect(), L = line.getBoundingClientRect();
+        var hold = seen && mx > R.left && mx < R.right && my > R.top && my < R.bottom;
+        var to = clamp(hold ? (mx - L.left) / L.width : (innerHeight * .92 - R.top) / (innerHeight * .5), 0, 1);
         if (fine) {
-          // measure first, then write
-          var T = ticket.getBoundingClientRect(), S = scan && scan.getBoundingClientRect(), L = line && line.getBoundingClientRect();
-          var R = route && route.getBoundingClientRect(), B = btn.getBoundingClientRect(), G = gems.length && gems[0].parentNode.getBoundingClientRect();
+          // Only the sheet leans. What is printed or stamped on it stays where it is (Rim, 17 Dec)
+          var T = ticket.getBoundingClientRect(), S = scan && scan.getBoundingClientRect();
+          var B = btn.getBoundingClientRect(), G = gems.length && gems[0].parentNode.getBoundingClientRect();
           inside = seen && mx > T.left && mx < T.right && my > T.top && my < T.bottom;
           // the stub counts from where it hangs at rest, so it can't lean out from under the mouse and flicker
           var up = inside && (stub.offsetTop > 10 ? my > T.top + T.height * stub.offsetTop / ticket.offsetHeight : mx > T.left + T.width * stub.offsetLeft / ticket.offsetWidth);
 
           ticket.style.transform = 'perspective(1600px) rotateX(' + (-y * TILT).toFixed(3) + 'deg) rotateY(' + (x * TILT).toFixed(3) + 'deg)';
-          var dx = x * DEPTH, dy = y * DEPTH;
-          shift(rake, -dx, -dy);
-          shift(rings, -dx * 1.4, -dy * 1.4);
-          shift(stamp, dx * .5, dy * .5, ' rotate(' + (-14 + x * 3).toFixed(2) + 'deg)');
-          shift(emboss, dx * .3, dy * .3);
-          pics.forEach(function (el) { shift(el, -dx * .5, -dy * .5, ' scale(1.05)'); });
-
           ticket.classList.toggle('is-up', up);
           near += ((up ? 1 : 0) - near) * .14;
           if (up && S) scan.style.setProperty('--scan', (clamp((mx - S.left) / S.width, 0, 1) * (S.width - 1)).toFixed(1) + 'px');
-          shift(btn, clamp((mx - B.left - B.width / 2) * .05, -6, 6) * near, clamp((my - B.top - B.height / 2) * .03, -4, 4) * near);
+          btn.style.transform = 'translate(' + (clamp((mx - B.left - B.width / 2) * .05, -6, 6) * near).toFixed(2) + 'px,' + (clamp((my - B.top - B.height / 2) * .03, -4, 4) * near).toFixed(2) + 'px)';
           if (G) gems.forEach(function (g) {
             var d = Math.hypot(mx - G.left - g.offsetLeft - 2.5, my - G.top - g.offsetTop - 2.5);
             g.style.scale = (1 + near * .65 * Math.max(0, 1 - d / 190)).toFixed(3);
           });
           if (near > .004 && near < .996) busy = true;
-
-          if (ran && L) {
-            var hold = inside && mx > R.left && mx < R.right && my > R.top && my < R.bottom, to = hold ? clamp((mx - L.left) / L.width, 0, 1) : 1;
-            if (hold || run < .999) {
-              section.classList.add('is-free');
-              run += (to - run) * (hold ? .2 : .07);
-              if (!hold && run > .998) run = 1;
-              dot.style.left = (run * 100).toFixed(2) + '%';
-              fill.style.clipPath = 'inset(0 ' + ((1 - run) * 100).toFixed(2) + '% 0 0)';
-              if (Math.abs(to - run) > .001) busy = true;
-            }
-          }
         }
+        run += (to - run) * .16;
+        if (Math.abs(to - run) < .001) run = to; else busy = true;
+        dot.style.left = (run * 100).toFixed(2) + '%';
+        fill.style.clipPath = 'inset(0 ' + ((1 - run) * 100).toFixed(2) + '% 0 0)';
+        section.classList.toggle('is-there', run > .97);
         if (busy) wake();
       }
 

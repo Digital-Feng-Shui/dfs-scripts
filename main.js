@@ -33,6 +33,116 @@
     })();
   }
 
+  // =========================================================
+  // LOGGED IN OR NOT — every page. html.dfs-member is set in the head from the token (night-early.js);
+  // where Memberstack is on the page, its answer has the last word (an expired login, logging in or out right here).
+  // =========================================================
+  function dfsMember() {
+    var root = document.documentElement;
+    var mark = function (yes) { if (root.classList.contains('dfs-member') !== yes) { root.classList.toggle('dfs-member', yes); window.dispatchEvent(new Event('dfs:member')); } };
+    var token = function () {
+      try { if (localStorage.getItem('_ms-mid')) return true; } catch (e) {}
+      return /(?:^|;\s*)_ms-mid=[^;]/.test(document.cookie);
+    };
+    addEventListener('pageshow', function (e) { if (e.persisted) mark(token()); });   // back to a page from before the login
+    if (!window.$memberstackDom && !document.querySelector('script[data-memberstack-app]')) return;
+    whenMemberstackReady(function () {
+      var ms = window.$memberstackDom;
+      ms.getCurrentMember().then(function (r) { mark(!!(r && r.data)); }).catch(function () {});
+      if (ms.onAuthChange) ms.onAuthChange(function (member) { mark(!!(member && (member.id || member.data))); });
+    });
+  }
+
+  // =========================================================
+  // THE SITE MENU — component "Site Menu" ([data-menu]) in every top bar. Looks: Designer classes + styles.css.
+  // Links, tags and columns are plain elements in the component: add or remove one and the rest follows.
+  // =========================================================
+  function dfsSiteMenu() {
+    [].slice.call(document.querySelectorAll('[data-menu]')).forEach(function (menu) {
+      var burger = menu.querySelector('[data-menu-burger]'), panel = menu.querySelector('[data-menu-panel]');
+      if (!burger || !panel) return;
+      var bar = menu.closest('.navbar_container') || menu.parentNode, nav = menu.closest('.navbar_component') || bar;
+      var cols = [].slice.call(panel.querySelectorAll('.site-menu_col')), isOpen = false, width = innerWidth, stopped = false;
+
+      // the order things come in: from the top left outwards
+      var links = cols.map(function (c) { return [].slice.call(c.querySelectorAll('.site-menu_link')); });
+      var longest = Math.max.apply(null, links.map(function (l) { return l.length; }).concat(1));
+      panel.style.setProperty('--n', longest);
+      cols.forEach(function (c, a) {
+        c.style.setProperty('--i', a * 1.5);
+        links[a].forEach(function (l, b) { l.style.setProperty('--i', (a * 1.5 + (b + 1) * 6 / longest).toFixed(2)); });
+      });
+      var foot = panel.querySelector('.site-menu_foot');
+      if (foot) foot.style.setProperty('--i', 6);
+
+      // The pattern has a line every 8px, counted from the panel's right edge. The button after the burger gets the few
+      // pixels that put the burger's edges on it too.
+      var fit = function () {
+        var last = null, el = menu;
+        while ((el = el.nextElementSibling)) { el.style.minWidth = ''; el.style.maxWidth = ''; if (el.getClientRects().length) last = el; }
+        var gap = function () { return bar.getBoundingClientRect().right - burger.getBoundingClientRect().right - 1; };
+        var rest = ((gap() % 8) + 8) % 8;
+        if (last && rest > .05 && rest < 7.95) { last.style.minWidth = last.style.maxWidth = (last.getBoundingClientRect().width + 8 - rest).toFixed(3) + 'px'; rest = ((gap() % 8) + 8) % 8; }
+        burger.style.setProperty('--off', (rest > 7.95 ? 0 : rest).toFixed(2) + 'px');
+      };
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      addEventListener('dfs:member', fit);
+
+      // While it's open the page stays where it is; the menu itself can scroll
+      var hold = function (e) { if (!panel.contains(e.target) || panel.scrollHeight <= panel.clientHeight) e.preventDefault(); };
+      var set = function (on) {
+        if (on === isOpen) return;
+        isOpen = on;
+        if (on) nav.style.setProperty('--menu-top', Math.round(bar.getBoundingClientRect().bottom) + 'px');
+        menu.classList.toggle('is-open', on);
+        nav.classList.toggle('is-menu-open', on);
+        burger.setAttribute('aria-expanded', on ? 'true' : 'false');
+        var act = on ? 'addEventListener' : 'removeEventListener';
+        document[act]('touchmove', hold, { passive: false });
+        document[act]('wheel', hold, { passive: false });
+        var l = window.lenis;
+        if (on && l && l.stop && !l.isStopped) { l.stop(); stopped = true; }
+        if (!on && stopped) { stopped = false; if (l && l.start) l.start(); }
+        if (on) panel.scrollTop = 0;
+      };
+      burger.addEventListener('click', function () { set(!isOpen); burger.focus({ preventScroll: true }); });   // Safari doesn't focus a clicked button
+      document.addEventListener('pointerdown', function (e) { if (isOpen && !menu.contains(e.target)) set(false); }, true);
+      menu.addEventListener('focusout', function (e) { if (isOpen && e.relatedTarget && !menu.contains(e.relatedTarget)) set(false); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || !isOpen) return;
+        e.preventDefault(); e.stopPropagation(); set(false); burger.focus({ preventScroll: true });
+      }, true);
+      // a new width can swap the layout; a phone's address bar only changes the height, and that must not close it
+      addEventListener('resize', function () { if (innerWidth === width) return; width = innerWidth; set(false); fit(); });
+      addEventListener('pageshow', function (e) { if (e.persisted) set(false); });
+
+      // a link that stays on this page (or opens the mail app) closes the menu
+      panel.addEventListener('click', function (e) {
+        var a = e.target.closest('a.site-menu_link');
+        if (a && (a.protocol === 'mailto:' || (a.origin === location.origin && a.pathname === location.pathname))) set(false);
+      });
+
+      // hover: which side of the field the pointer crossed
+      var side = function (k, e) {
+        var r = k.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, m = Math.min(x, 1 - x, y, 1 - y);
+        var v = m === y ? ['0', '-104%'] : m === 1 - y ? ['0', '104%'] : m === x ? ['-104%', '0'] : ['104%', '0'];
+        k.style.setProperty('--x', v[0]); k.style.setProperty('--y', v[1]);
+      };
+      panel.addEventListener('pointerover', function (e) {
+        var k = e.target.closest('a.site-menu_link');
+        if (e.pointerType === 'touch' || !k || k.contains(e.relatedTarget)) return;
+        k.classList.add('is-jump'); side(k, e); void getComputedStyle(k, '::before').transform;
+        k.classList.remove('is-jump'); k.classList.add('is-on');
+      });
+      panel.addEventListener('pointerout', function (e) {
+        var k = e.target.closest('a.site-menu_link');
+        if (!k || k.contains(e.relatedTarget)) return;
+        side(k, e); k.classList.remove('is-on');
+      });
+    });
+  }
+
   // Rolls the three number wheels inside [data-progress-numbers="<course>"] to a percentage.
   function animateProgressNumbers(courseName, percent, duration) {
     const container = document.querySelector(`[data-progress-numbers="${courseName}"]`);
@@ -10895,6 +11005,8 @@
     if (document.querySelector('[data-ticket]')) dfsTicket();                // blog article: the Fundamentals ticket
     if (document.querySelector('[data-blog-slug]')) dfsBlogLinks();          // blog cards: their article's address
     if (document.querySelector('[data-blog-more]')) dfsBlogMore();           // blog article: Recommended
+    dfsMember();                                                              // Login or My Courses, on every page
+    if (document.querySelector('[data-menu]')) dfsSiteMenu();                // the site menu (component)
     if (document.querySelector('[data-foot]')) dfsFooter();                  // the new footer (component)
     if (document.querySelector('[data-art]')) dfsBlogArt(); // blog covers: drawn dither scenes
     // /fundamentals-v2-sales (Rim, 7 Dec): the V2 sales page carries V1's dinosaur section, reviews and checkout

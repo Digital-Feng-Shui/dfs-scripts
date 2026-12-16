@@ -326,41 +326,7 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
 @media (prefers-reduced-motion:reduce){
   .cad_faq-mail{transition:none}
 }
-/* the bar: this page's own (like /rhythms): section links in the middle, a burger with the site's pages, one blue button.
-   The burger opens from aria-expanded, which cadence/demo.js sets (initNav) */
+/* the bar: this page's own (like /rhythms): section links in the middle, the site menu (component) and one blue button */
 @media screen and (min-width:1280px){.navbar_component.is-rhythms .rhythms-nav_links{position:absolute;left:50%;transform:translateX(-50%)}}
-.cad_nav-end{position:relative;display:flex;align-items:center;height:4rem}
-.cad_nav-burger{-webkit-appearance:none;appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;row-gap:4px;flex:none;width:4rem;height:4rem;margin:0;padding:0;border:0;border-left:1px solid var(--brand-colors--dark-bage);border-top:1px solid var(--brand-colors--dark-bage);border-radius:0;background-color:transparent;color:var(--brand-colors--dark_gray);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s,color .2s}
-.cad_nav-burger-line{display:block;width:18px;height:2px;background-color:currentColor}
-.cad_nav-burger[aria-expanded="true"]{background-color:var(--brand-colors--bage);color:var(--brand-colors--blue)}
-.cad_nav-burger:focus-visible,.cad_nav-link:focus-visible{outline:1px solid var(--brand-colors--blue);outline-offset:-4px}
-.cad_nav-menu{position:absolute;top:100%;left:0;right:0;z-index:1;max-height:calc(100vh - 4rem);max-height:calc(100svh - 4rem);overflow-y:auto;border:1px solid var(--brand-colors--dark-bage);border-top:0;background-color:var(--brand-colors--bage);visibility:hidden;clip-path:inset(0 0 100% 0);transition:clip-path .25s cubic-bezier(.625,.05,0,1),visibility 0s linear .25s}
-.cad_nav-burger[aria-expanded="true"]+.cad_nav-menu{visibility:visible;clip-path:inset(0);transition:clip-path .35s cubic-bezier(.625,.05,0,1),visibility 0s}
-.cad_nav-list{margin:0;padding:0;list-style:none}
-.cad_nav-list[data-nav="page"]{display:none}
-.cad_nav-item{margin:0;padding:0}
-.cad_nav-item+.cad_nav-item{border-top:1px dashed var(--brand-colors--dark-bage)}
-.cad_nav-link{display:flex;align-items:center;min-height:3rem;padding:0 1.25rem;font-family:var(--_typography---font-styles--mono);font-size:.75rem;line-height:1.3;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--brand-colors--dark_gray);transition:background-color .2s,color .2s}
-.cad_nav-end .rhythms-nav_download{white-space:nowrap}
-@media (hover:hover) and (pointer:fine){
-  .cad_nav-burger:hover{color:var(--brand-colors--blue)}
-  .cad_nav-link:hover{background-color:var(--brand-colors--light-bleu);color:var(--brand-colors--blue)}
-}
-@media screen and (max-width:991px){
-  .cad_nav-list[data-nav="page"]{display:block}
-  .cad_nav-list[data-nav="site"]{border-top:1px solid var(--brand-colors--dark-bage)}
-}
-@media screen and (max-width:767px){
-  .cad_nav-end{position:static}
-  .cad_nav-menu{top:calc(100% + 1px);left:-1px;max-height:calc(100vh - 4rem - 1px);max-height:calc(100svh - 4rem - 1px)}
-  .cad_nav-link{min-height:3.25rem}
-}
-@media screen and (max-width:479px){
-  .cad_nav-burger{width:3rem}
-  .cad_nav-burger-line{width:16px}
-  .cad_nav-end .rhythms-nav_download{padding-left:1rem;padding-right:1rem}
-  .cad_nav-link{padding-left:1rem;padding-right:1rem}
-}
-@media (prefers-reduced-motion:reduce){
-  .cad_nav-burger,.cad_nav-link,.cad_nav-menu,.cad_nav-burger[aria-expanded="true"]+.cad_nav-menu{transition:none}
-}
+.navbar_account .rhythms-nav_download{white-space:nowrap}
+@media screen and (max-width:479px){.navbar_account .rhythms-nav_download{padding-left:1rem;padding-right:1rem}}

@@ -1883,3 +1883,75 @@ html.dfs-night .rhythms-get_win{box-shadow:0 0 0 1px var(--get-line),0 14px 28px
   .foot_base-link[data-short]{font-size:0;letter-spacing:0}
   .foot_base-link[data-short]::before{content:attr(data-short);content:attr(data-short) / "";font-size:.6rem;letter-spacing:.06em}
 }
+
+/* ---------- The site menu (component "Site Menu", in every top bar) ----------
+   Layout, type and colours are Designer classes (site-menu_*). Here: the line pattern, the drawn lines, open/closed,
+   hover, and day/night. JS: main.js dfsSiteMenu sets is-open, --i (the order things come in), --n (the longest column),
+   --off (keeps the burger's lines on the panel's) and --menu-top. Design: DFS/ideas/menu-lab, round 11 (Rim, 17 Dec). */
+html:not(.dfs-staging) .site-menu{display:none}
+.site-menu{--menu-e:cubic-bezier(.625,.05,0,1);--menu-out:cubic-bezier(.22,1,.36,1);--menu-line:var(--brand-colors--dark-bage);
+ --menu-lines:repeating-linear-gradient(270deg,transparent 0,transparent 7px,var(--menu-line) 7px,var(--menu-line) 8px)}
+.site-menu.is-pushed,.dfs-night-toggle+.site-menu.is-pushed{margin-left:0}
+.site-menu_burger{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.site-menu_burger:focus-visible,.site-menu_link:focus-visible,.site-menu_mode:focus-visible{outline:1px solid var(--brand-colors--blue);outline-offset:-4px}
+/* the bar takes the menu's colour while it's open, the page behind fades */
+.navbar_component .navbar_container{transition:background-color .4s ease}
+.navbar_component.is-menu-open .navbar_container{background-color:var(--brand-colors--bage)}
+.navbar_component:has(.site-menu)::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:var(--menu-top,0);bottom:0;background-color:var(--brand-colors--light-bage);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
+.navbar_component.is-menu-open::before{opacity:.72;visibility:visible;transition:opacity .7s ease,visibility 0s}
+/* the burger: the pattern comes in while the line under its cell fades out, one move from the click on */
+.site-menu_burger::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background-color:var(--brand-colors--bage);opacity:0;transition:opacity .15s ease .3s}
+.site-menu_burger::before{content:"";position:absolute;z-index:1;top:1px;bottom:0;left:0;right:calc(var(--off,0px)*-1);background:var(--menu-lines);clip-path:inset(0 var(--off,0px) 0 0);opacity:0;transition:opacity .2s ease}
+.site-menu.is-open .site-menu_burger::after,.site-menu.is-open .site-menu_burger::before{opacity:1;transition:opacity .4s ease}
+.site-menu_x{transition:background-color .3s ease}
+.site-menu.is-open .site-menu_x{background-color:var(--menu-line)}
+.site-menu_x-line{transition:transform .5s var(--menu-e)}
+.site-menu_x-line:nth-child(1){transform:translateY(-6px)}
+.site-menu_x-line:nth-child(3){transform:translateY(6px)}
+.site-menu.is-open .site-menu_x-line:nth-child(1){transform:rotate(45deg) scaleX(.8)}
+.site-menu.is-open .site-menu_x-line:nth-child(2){transform:scaleX(0)}
+.site-menu.is-open .site-menu_x-line:nth-child(3){transform:rotate(-45deg) scaleX(.8)}
+/* the panel (display:none in the Designer, so it doesn't lie over the page there) slides down from under the bar */
+.site-menu .site-menu_panel{display:block;max-height:calc(100vh - var(--menu-top,4rem));max-height:calc(100dvh - var(--menu-top,4rem));overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;clip-path:inset(0 0 100% 0);visibility:hidden;transition:clip-path .5s var(--menu-e),visibility 0s .5s}
+.site-menu_panel::-webkit-scrollbar{display:none}
+.site-menu.is-open .site-menu_panel{clip-path:inset(0);visibility:visible;transition:clip-path .8s var(--menu-e),visibility 0s}
+/* the label strip is one pattern over all the columns; a shorter column ends in a dashed line and the pattern */
+.site-menu_grid::before{content:"";position:absolute;left:0;right:0;top:0;height:2.5rem;background:var(--menu-lines)}
+.site-menu_col::before{content:"";order:1;flex:1;background:repeating-linear-gradient(90deg,var(--menu-line) 0,var(--menu-line) 3px,transparent 3px,transparent 6px) 0 0/100% 1px no-repeat,var(--menu-lines)}
+/* the lines draw in from the left and the top */
+.site-menu_link::after,.site-menu_col+.site-menu_col::after{content:"";position:absolute;z-index:1;left:0;top:0;pointer-events:none;transition:clip-path .3s var(--menu-e)}
+.site-menu_link::after{right:0;border-top:1px dashed var(--menu-line);clip-path:inset(0 100% 0 0)}
+.site-menu_col+.site-menu_col::after{bottom:0;border-left:1px solid var(--menu-line);clip-path:inset(0 0 100% 0)}
+.site-menu.is-open .site-menu_link::after,.site-menu.is-open .site-menu_col+.site-menu_col::after{clip-path:inset(0);transition:clip-path 1s var(--menu-e) calc(.2s + var(--i,0)*.06s)}
+/* names and tags settle in */
+.site-menu_tag,.site-menu_word,.site-menu_badge{opacity:0;transform:translateY(-8px);transition:opacity .2s ease,transform .4s var(--menu-e)}
+.site-menu.is-open :is(.site-menu_tag,.site-menu_word,.site-menu_badge){opacity:1;transform:none;transition:opacity .6s ease calc(.24s + var(--i,0)*.05s),transform .8s var(--menu-e) calc(.14s + var(--i,0)*.05s)}
+/* hover: the field fills from the side the pointer comes in, the name makes room for one line under it */
+a.site-menu_link::before{content:"";position:absolute;inset:0;background-color:var(--menu-line);transform:translate(var(--x,0),var(--y,104%));transition:transform .5s var(--menu-out)}
+a.site-menu_link.is-jump::before{transition:none}
+a.site-menu_link.is-on::before,a.site-menu_link:focus-visible::before{transform:none}
+.site-menu_name{transition:transform .45s var(--menu-out)}
+.site-menu_text{pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .15s ease,transform .45s var(--menu-out)}
+.site-menu_link:is(.is-on,:focus-visible)>.site-menu_text{opacity:1;transform:none;transition:opacity .3s ease .08s,transform .45s var(--menu-out) .04s}
+html.dfs-night .site-menu_badge:not(.is-soon){background-color:color-mix(in srgb,var(--brand-colors--blue) 18%,var(--brand-colors--light-bleu))}
+.site-menu_icon .dfs-morph{display:block;width:100%;height:100%;overflow:visible;shape-rendering:crispEdges}
+@media screen and (min-width:768px){
+ .site-menu_link{max-height:max(3.5rem,calc((100vh - var(--menu-top,104px) - 4.5rem)/var(--n,5)))}
+ .site-menu_link:is(.is-on,:focus-visible)>.site-menu_name:has(+.site-menu_text){transform:translateY(-.6rem)}
+}
+@media screen and (min-width:992px) and (max-width:1180px){.site-menu_badge-more{display:none}}
+@media screen and (max-width:767px){
+ html.dfs-staging .dfs-night-toggle.is-in-menu{display:none}   /* its place is at the end of the menu now */
+ html.dfs-staging .dfs-night-toggle.is-in-menu.is-pushed+.site-menu{margin-left:auto}
+ .site-menu_grid::before,.site-menu_col::before{content:none}
+ .site-menu_label,.site-menu_foot{background:var(--menu-lines)}
+ .site-menu_col+.site-menu_col::after{right:0;bottom:auto;border-left:0;border-top:1px solid var(--menu-line);clip-path:inset(0 100% 0 0)}
+}
+@media (prefers-reduced-motion:reduce){
+ .site-menu,.site-menu *,.site-menu *::before,.site-menu *::after,.navbar_component:has(.site-menu)::before,.navbar_container{transition-duration:.01s!important;transition-delay:0s!important}
+}
+
+/* ---------- Login or My Courses: the bar decides by itself (html.dfs-member, night-early.js + main.js dfsMember) ----------
+   Put data-ms-content="members" / "!members" on a bar button, as always; it works on every page, also without Memberstack. */
+html:not(.dfs-member) .navbar_component [data-ms-content="members"],
+html.dfs-member .navbar_component [data-ms-content="!members"]{display:none!important}

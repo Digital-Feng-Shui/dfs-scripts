@@ -1104,21 +1104,33 @@ html.dfs-night .tk_copy:hover{background-color:#c2baa7}
 .post_section .toc-layout>.toc-sidebar{animation-delay:.85s}
 @media (prefers-reduced-motion:reduce){.post_head>*,.post_section .toc-layout>*{animation:none}}
 /* FUNDAMENTALS TICKET (blog articles, Rim 16 Dec; after the pass on his own site). The look is on Webflow's ticket_*
-   classes, in fixed paper colours: a ticket stays paper at night. Here the motion: the route fills as it scrolls in,
-   and on hover the stub leans off its perforation, a scanner runs over the barcode and the diamonds turn blue. */
+   classes, in fixed paper colours: a ticket stays paper at night. Here the states; dfsTicket in main.js does the mouse.
+   is-set / is-in: the route fills as it scrolls in. is-up (on the ticket): the mouse is on the stub, which is one big
+   button, so it leans off its perforation, the scanner shows on the barcode, the diamonds and the button turn blue.
+   is-live: there is a mouse, so is-up takes over from the Designer's own :hover. is-torn: clicked, the stub falls. */
 .ticket_section.is-set .ticket_fill{clip-path:inset(0 100% 0 0);transition:clip-path 2.4s cubic-bezier(.45,0,.2,1) .3s}
 .ticket_section.is-set .ticket_dot{left:0;transition:left 2.4s cubic-bezier(.45,0,.2,1) .3s}
+.ticket_section.is-set .ticket_then{opacity:.5;transition:opacity .6s ease 2.4s}
 .ticket_section.is-in .ticket_fill{clip-path:inset(0)}
 .ticket_section.is-in .ticket_dot{left:100%}
-.ticket_scan::after{content:"";position:absolute;top:14px;left:0;width:1px;height:2.75rem;background:#0297db;opacity:0}
+.ticket_section.is-in .ticket_then{opacity:1}
+.ticket_section.is-free :is(.ticket_fill,.ticket_dot){transition:none}
+.ticket_scan::after{content:"";position:absolute;top:10px;left:0;width:1px;height:calc(2.75rem + 8px);background:#0297db;box-shadow:0 0 6px 1px rgba(2,151,219,.45);opacity:0;transform:translateX(var(--scan,0));transition:opacity .25s ease}
 .ticket_gem{transition:background-color .25s ease,opacity .25s ease,transform .6s cubic-bezier(.625,.05,0,1)}
 .ticket_gem:nth-child(4n+2){transition-delay:40ms}.ticket_gem:nth-child(4n+3){transition-delay:80ms}.ticket_gem:nth-child(4n){transition-delay:120ms}
-.ticket_stub:is(:hover,:has(:focus-visible)) .ticket_gem{background-color:#0297db;opacity:1;transform:rotate(135deg)}
-.ticket_btn:is(:hover,:focus-visible) .ticket_arrow{transform:translateX(.3rem)}
+.ticket_section.is-live .ticket_stub{transform:none}
+.ticket_section.is-live .ticket.is-up{cursor:pointer}
+.ticket_section.is-live .ticket.is-up .ticket_stub{transform:translate(.5rem,0) rotate(1.1deg)}
+.ticket.is-up .ticket_scan::after{opacity:1}
+:is(.ticket.is-up,.ticket_stub:has(:focus-visible)) .ticket_gem{background-color:#0297db;opacity:1;transform:rotate(135deg)}
+:is(.ticket.is-up,.ticket_stub:has(:focus-visible)) .ticket_btn{background-color:#0297db}
+:is(.ticket.is-up,.ticket_stub:has(:focus-visible)) .ticket_arrow{transform:translateX(.3rem)}
 .ticket_btn:focus-visible{outline:2px solid #0297db;outline-offset:3px}
-@media (hover:hover){.ticket_stub:hover .ticket_scan::after{opacity:1;animation:dfs-ticket-scan 1.6s cubic-bezier(.45,0,.55,1) infinite alternate}}
-@keyframes dfs-ticket-scan{to{left:calc(100% - 1px)}}
-@media (prefers-reduced-motion:reduce){.ticket_stub,.ticket_gem,.ticket_arrow{transition:none}.ticket_stub:hover{transform:none}.ticket_stub:hover .ticket_scan::after{animation:none}}
+.ticket_bit{position:absolute;z-index:4;margin:-2px;background:#d6cab2;pointer-events:none}
+.ticket_section.is-torn{z-index:111}                    /* over the footer, and its inside over the strip below it */
+.ticket_section.is-torn>.padding-global{position:relative;z-index:9}
+@media (max-width:991px){.ticket_section.is-live .ticket.is-up .ticket_stub{transform:translate(0,.4rem) rotate(.5deg)}}
+@media (prefers-reduced-motion:reduce){.ticket_stub,.ticket_gem,.ticket_arrow{transition:none}.ticket_stub:hover{transform:none}}
 /* BLOG CARDS V2 (overview page, Rim 16 Dec; after the cards on his own site): a framed picture in a paper card. The look
    is on Webflow's card_* classes; here what happens on hover: the minutes and the arrow fold in from the corners, the
    summary slides up over the picture and the diamonds turn. Without hover the minutes and arrow are just there. */

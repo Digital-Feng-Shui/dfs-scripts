@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.0/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.1/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -648,6 +648,15 @@ if (note && noteField && noteSend) {
   const thanks = document.querySelector('[data-midway-thanks]');
   const word = noteSend.value;
   let sending = false;
+  // Webflow greys the button out until its own spam check is done; this form doesn't use that check
+  const free = () => {
+    if (noteSend.disabled) noteSend.disabled = false;
+    if (noteSend.classList.contains('w-form-loading')) noteSend.classList.remove('w-form-loading');
+  };
+  free();
+  new MutationObserver(free).observe(noteSend, { attributes: true, attributeFilter: ['disabled', 'class'] });
+  const noteLabel = note.querySelector('label');
+  if (noteLabel) noteLabel.htmlFor = noteField.id;   // Webflow drops this link
   const send = async () => {
     const text = noteField.value.trim();
     if (sending) return;

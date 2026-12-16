@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.28.0/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.0/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -27,6 +27,7 @@
    Copy (the old install line, hidden now): a bubble over the button says it's on the clipboard.
    Big screens: the frame stops at FRAME wide and never so wide that the video and Previous / Next leave the screen;
    cards grow their contents with the card.
+   Midway note (2.6): one field, sent to Airtable; the thank-you takes the form's place.
    Speed tip: on videos of 7+ minutes still playing at 1x, a short bubble over the speed control suggests 1.5x.
    Volume (Rim, 14 Dec): the mute button grows a slider to its left on hover; drag it for softer or louder, the
    button still mutes. The level is remembered across lessons and visits.
@@ -110,6 +111,9 @@ const css = `
 :root.dfs-v2 .course_content .heading-style-h3{margin-bottom:.75rem}
 :root.dfs-v2 .v2-welcome_flow>.heading-style-h3{margin-bottom:1.25rem}
 :root.dfs-v2 .course_content .p_course{line-height:1.85}
+.v2-note.is-sent{display:none}
+.v2-note_error.is-shown{display:block}
+.v2-note_thanks.is-shown{display:flex}
 :root.dfs-v2 .course_content .hero_tag.is-template,:root.dfs-v2 .course_content .hero_tag.is-work{cursor:pointer}
 .v2-text_links .v2-link{min-height:7.5rem}
 
@@ -629,6 +633,46 @@ if (panel && menu) {
   addEventListener('resize', widen);
   addEventListener('load', widen);
   if (document.fonts) document.fonts.ready.then(widen); // the text above it settles, and with it where it starts
+}
+
+/* ---------- the midway note (2.6) ---------- */
+
+// One field in the 2.6 card. Webflow's own form handling never hears about it: the note goes to the site's form endpoint
+// as a "feedback" answer, so it lands in Airtable: Feedback > Fundamentals, Segment "Midway note", text in "Anything else".
+const NOTE_HOOK = 'https://dfs-cart.thomas-aukema.workers.dev/forms';
+const note = document.querySelector('form[data-midway-form]');
+const noteField = note && note.querySelector('textarea');
+const noteSend = note && note.querySelector('input[type="submit"]');
+if (note && noteField && noteSend) {
+  const error = note.querySelector('[data-midway-error]');
+  const thanks = document.querySelector('[data-midway-thanks]');
+  const word = noteSend.value;
+  let sending = false;
+  const send = async () => {
+    const text = noteField.value.trim();
+    if (sending) return;
+    if (!text) { noteField.focus(); return; }
+    sending = true;
+    noteSend.value = 'Sending';
+    if (error) error.classList.remove('is-shown');
+    let member = {};
+    try { member = (await window.$memberstackDom.getCurrentMember()).data || {}; } catch (_) { /* signed out: the note still goes */ }
+    let ok = false;
+    try {
+      ok = (await fetch(NOTE_HOOK, { method: 'POST', body: new URLSearchParams({
+        formType: 'feedback', segment: 'Midway note', 'wishes-ideas': text, memberId: member.id || '',
+        email: (member.auth && member.auth.email) || '', firstName: (member.customFields && member.customFields['first-name']) || '',
+      }) })).ok;
+    } catch (_) { /* offline */ }
+    sending = false;
+    noteSend.value = word;
+    if (!ok) { if (error) error.classList.add('is-shown'); return; }   // the text stays in the field
+    noteField.value = '';
+    note.classList.add('is-sent');
+    if (thanks) thanks.classList.add('is-shown');
+  };
+  // on the window, in the capture phase: before Webflow's listener on the document
+  addEventListener('submit', (e) => { if (e.target === note) { e.preventDefault(); e.stopImmediatePropagation(); send(); } }, true);
 }
 
 /* ---------- lesson tags ---------- */

@@ -1893,7 +1893,7 @@ html:not(.dfs-staging) .site-menu{display:none}
 .site-menu_burger:focus-visible,.site-menu_link:focus-visible,.site-menu_mode:focus-visible{outline:1px solid var(--brand-colors--blue);outline-offset:-4px}
 /* the bar takes the menu's colour while it's open, the page behind fades */
 .navbar_component .navbar_container{transition:background-color .4s ease}
-.navbar_component.is-menu-open .navbar_container{background-color:var(--brand-colors--bage)}
+.navbar_component.is-menu-open .navbar_container,html.dfs-night .navbar_component.is-rhythms.is-menu-open .navbar_container{background-color:var(--brand-colors--bage)}
 .navbar_component:has(.site-menu)::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:var(--menu-top,0);bottom:0;background-color:var(--brand-colors--light-bage);opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
 .navbar_component.is-menu-open::before{opacity:.72;visibility:visible;transition:opacity .7s ease,visibility 0s}
 /* the burger: the pattern comes in while the line under its cell fades out, one move from the click on */
@@ -1949,6 +1949,7 @@ html.dfs-night .site-menu_badge:not(.is-soon){background-color:color-mix(in srgb
 }
 
 /* ---------- Login or My Courses: the bar decides by itself (html.dfs-member, night-early.js + main.js dfsMember) ----------
-   Put data-ms-content="members" / "!members" on a bar button, as always; it works on every page, also without Memberstack. */
-html:not(.dfs-member) .navbar_component [data-ms-content="members"],
-html.dfs-member .navbar_component [data-ms-content="!members"]{display:none!important}
+   Put data-ms-content="members" / "!members" on a bar button, as always; it works on every page, also without Memberstack.
+   main.js turns it into data-dfs-content before Memberstack starts, so both buttons stay in the page. */
+html:not(.dfs-member) .navbar_component :is([data-ms-content="members"],[data-dfs-content="members"]),
+html.dfs-member .navbar_component :is([data-ms-content="!members"],[data-dfs-content="!members"]){display:none!important}

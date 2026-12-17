@@ -37,6 +37,12 @@
   // LOGGED IN OR NOT — every page. html.dfs-member is set in the head from the token (night-early.js);
   // where Memberstack is on the page, its answer has the last word (an expired login, logging in or out right here).
   // =========================================================
+  // The bar's Login and My Courses get our own attribute before Memberstack starts (it's deferred, this script isn't).
+  // It takes the button that doesn't apply out of the page, and then Back after a login had no button left to show.
+  [].slice.call(document.querySelectorAll('.navbar_component [data-ms-content="members"], .navbar_component [data-ms-content="!members"]')).forEach(function (el) {
+    el.setAttribute('data-dfs-content', el.getAttribute('data-ms-content'));
+    el.removeAttribute('data-ms-content');
+  });
   function dfsMember() {
     var root = document.documentElement;
     var mark = function (yes) { if (root.classList.contains('dfs-member') !== yes) { root.classList.toggle('dfs-member', yes); window.dispatchEvent(new Event('dfs:member')); } };
@@ -80,9 +86,11 @@
       var fit = function () {
         var last = null, el = menu;
         while ((el = el.nextElementSibling)) { el.style.minWidth = ''; el.style.maxWidth = ''; if (el.getClientRects().length) last = el; }
+        if (!burger.getClientRects().length) return;   // the menu is hidden here: the bar stays as it was
         var gap = function () { return bar.getBoundingClientRect().right - burger.getBoundingClientRect().right - 1; };
         var rest = ((gap() % 8) + 8) % 8;
-        if (last && rest > .05 && rest < 7.95) { last.style.minWidth = last.style.maxWidth = (last.getBoundingClientRect().width + 8 - rest).toFixed(3) + 'px'; rest = ((gap() % 8) + 8) % 8; }
+        // not on the smallest phones: the logo needs those pixels, and --off lines the pattern up there
+        if (innerWidth >= 360 && last && rest > .05 && rest < 7.95) { last.style.minWidth = last.style.maxWidth = (last.getBoundingClientRect().width + 8 - rest).toFixed(3) + 'px'; rest = ((gap() % 8) + 8) % 8; }
         burger.style.setProperty('--off', (rest > 7.95 ? 0 : rest).toFixed(2) + 'px');
       };
       fit();
@@ -105,12 +113,22 @@
         if (on && l && l.stop && !l.isStopped) { l.stop(); stopped = true; }
         if (!on && stopped) { stopped = false; if (l && l.start) l.start(); }
         if (on) panel.scrollTop = 0;
+        else if (panel.contains(document.activeElement)) burger.focus({ preventScroll: true });   // not left on a hidden link
       };
+      // The moon in the bar belongs with the menu: it stays open and changes colour with the page
+      var inside = function (el) { return menu.contains(el) || !!(el.closest && el.closest('.dfs-night-toggle')); };
+      // During the day/night wipe the browser says <html> was hit, whatever is under the finger
+      var wiping = function (el) { return el === document.documentElement && el.classList.contains('dfs-wiping'); };
       burger.addEventListener('click', function () { set(!isOpen); burger.focus({ preventScroll: true }); });   // Safari doesn't focus a clicked button
-      document.addEventListener('pointerdown', function (e) { if (isOpen && !menu.contains(e.target)) set(false); }, true);
-      menu.addEventListener('focusout', function (e) { if (isOpen && e.relatedTarget && !menu.contains(e.relatedTarget)) set(false); });
+      document.addEventListener('pointerdown', function (e) { if (isOpen && !inside(e.target) && !wiping(e.target)) set(false); }, true);
+      menu.addEventListener('focusout', function (e) { if (isOpen && e.relatedTarget && !inside(e.relatedTarget)) set(false); });
       document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape' || !isOpen) return;
+        if (!isOpen) return;
+        // the keys that scroll: they move the menu, never the page behind it
+        var h = panel.clientHeight * .9;
+        var by = { ArrowDown: 40, ArrowUp: -40, PageDown: h, PageUp: -h, End: 1e5, Home: -1e5, ' ': e.shiftKey ? -h : h }[e.key];
+        if (by && !(e.key === ' ' && e.target.closest && e.target.closest('button'))) { e.preventDefault(); panel.scrollTop += by; return; }
+        if (e.key !== 'Escape') return;
         e.preventDefault(); e.stopPropagation(); set(false); burger.focus({ preventScroll: true });
       }, true);
       // a new width can swap the layout; a phone's address bar only changes the height, and that must not close it

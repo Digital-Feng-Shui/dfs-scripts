@@ -120,6 +120,7 @@
   else if (lone) { btn.classList.add('is-pushed'); lone.parentNode.insertBefore(btn, lone); }
   else { btn.classList.add('is-floating'); document.body.appendChild(btn); }
 
+  var wipe = null;   // the last wipe: an older one that is cut short leaves the classes to it
   function set(night) {
     if (night === isNight()) return;
     var flip = function () { root.classList.toggle('dfs-night', night); applyImages(night); label(); };
@@ -129,8 +130,10 @@
     morphAll(night, true);
     if (document.startViewTransition) {
       root.classList.toggle('dfs-dawn', !night);
+      root.classList.add('dfs-wiping');   // the open site menu ignores clicks meanwhile (main.js)
       var vt = document.startViewTransition(flip);
-      var done = function () { root.classList.remove('dfs-dawn'); };
+      var done = function () { if (vt === wipe) root.classList.remove('dfs-dawn', 'dfs-wiping'); };
+      wipe = vt;
       // A transition can be cut short (double click, tab hidden): the flip still
       // happens, so just tidy up quietly.
       vt.ready.catch(function () {});

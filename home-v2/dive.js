@@ -3,7 +3,7 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.3.0/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.4.0/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
@@ -14,6 +14,7 @@
      - v0.3.0 (17 Dec): the whole page again (Rim: "I don't mind you copying the whole page"): mission, our
        solutions (its demos from dive/solutions.js, unchanged) and the rest, as on V1; the side lines start at
        Our Solutions, as on V1
+     - v0.4.0 (17 Dec): the mission's disc of dots is a glittery pixel Earth (see initMission; its map: globe-map.js)
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
@@ -893,13 +894,17 @@ function initStand(root) {
 
 /* =========================================================
    Section 4 — the mission
-   A pixel world: one dot per million people (about 8,240 of them), the ones online lit, the rest dim. Five beats:
-     1 the online ones light up                 "Six Billion Of Us Live Online."
-     2 they turn orange and restless            "Over Six Hours A Day, On Average."
-     3 the restlessness pulls harder            "And Nobody Ever Taught Us How."
-     4 one dot in the middle turns blue, and a ripple from it turns every dot it passes steady blue
-                                                "We Want To Be The Guiding Voice."
-     5 the whole world calm and blue, not one dot switched off   "Working With Technology, Not Against It."
+   A glittery pixel Earth (V2 only, Rim, 17 Dec 2026: "use the world globe", after two references: the pixel grid stands
+   still, the Earth turns behind it, and the pixels glitter as the land passes). Land sparkles, most where most people
+   live; about a quarter of it stays dim (offline). The scroll turns it along. Five beats:
+     1 the world grows out of a few pixels and its lights come on   "Six Billion Of Us Live Online."
+     2 the lights turn orange, the world turns faster               "Over Six Hours A Day, On Average."
+     3 faster still, restless                                       "And Nobody Ever Taught Us How."
+     4 one pixel in the middle turns blue; its ripple turns every light it passes steady blue and slows the world down
+                                                                    "We Want To Be The Guiding Voice."
+     5 a calm blue world, turned home, a rare glint                 "Working With Technology, Not Against It."
+   (V1 has a flat disc of 8,240 dots. Its empty bands came from shuffling with sort(() => random - .5): how well that
+   mixes depends on the browser. Here every place has its own fixed random number, so no shuffle.)
    Figures: DataReportal, Digital 2026 (6.04 bn online, 2.2 bn offline, 6 h 38 min a day for adults 16 to 64).
    Webflow (the time story's classes, its own attributes):
      [data-mission]              section (height = scroll length, e.g. 520vh)
@@ -931,17 +936,34 @@ function initMission(root) {
   const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const rgb = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
 
-  // the world: a disc of dots; about 6.04 of every 8.24 online; the one in the middle always is (the voice starts there)
-  const MD = 104, MR = 51.3, c0 = (MD - 1) / 2, world = [];
-  for (let y = 0; y < MD; y++) for (let x = 0; x < MD; x++) { const d = Math.hypot(x - c0, y - c0); if (d <= MR) world.push({ x, y, r: d / MR }); }
-  { let s2 = 11; const r2 = () => { s2 = (s2 * 16807) % 2147483647; return (s2 - 1) / 2147483646; };
-    const idx = world.map((_, i) => i).sort(() => r2() - .5), onN = Math.round(world.length * 6.04 / 8.24);
-    idx.forEach((i, n) => { const c = world[i]; c.on = n < onN || c.r < .02; c.t = r2(); c.ph = r2() * 6.28; c.sp = 2 + r2() * 5; c.o = r2(); }); }
+  // the grid: N×N pixels that never move; each knows its distance from the middle and has its own glitter rhythm
+  const N = 72, c0 = (N - 1) / 2, R = N / 2 - .3, px = [];
+  const hash = (a, b) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.hypot(x - c0, y - c0), i = y * N + x;
+    if (d <= R) px.push({ x, y, i, r: d / R, sp: 1.2 + hash(i, 1) * 2.6, ph: hash(i, 2) * 9, o: hash(i, 3), row: -1, lon: 0, rim: 0 });
+  }
+  // which place on Earth a pixel looks at (seen from a little north, the axis leaning), for a world k times full size
+  const DEG = Math.PI / 180, VIEW = 18 * DEG, LEAN = -14 * DEG;
+  let map = null, aimed = -1;
+  function aim(k) {
+    if (k === aimed || !map) return; aimed = k;
+    const rk = R * k, sv = Math.sin(VIEW), cv = Math.cos(VIEW), sl = Math.sin(LEAN), cl = Math.cos(LEAN);
+    for (const c of px) {
+      const X = (c.x - c0) / rk, Y = (c0 - c.y) / rk, q = X * X + Y * Y;
+      if (q > 1) { c.row = -1; continue; }
+      const x = X * cl - Y * sl, y = X * sl + Y * cl, z = Math.sqrt(1 - q);
+      c.row = Math.min(map.H - 1, Math.floor((.5 - Math.asin(Math.max(-1, Math.min(1, z * sv + y * cv))) / Math.PI) * map.H));
+      c.lon = Math.atan2(x, z * cv - y * sv) / DEG;
+      c.rim = c.r * R > rk - 1.15 ? 1 : 0;
+    }
+  }
+  arrived.then(() => import(`./globe-map${MIN}.js`)).then(m => { map = m; aimed = -1; }).catch(e => console.warn('[mission] the world did not load', e));
 
   const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'display:block;width:100%;height:100%';
   host.append(cv);
   const g = cv.getContext('2d');
-  let visible = false, size = 0;
+  let visible = false, size = 0, last = 0, turn = 0, clock = 0, home = false;   // turn: degrees turned by time; clock: the glitter's own time
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(root);
   const progress = () => { const r = root.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))); };
   const win = (p, a, b) => p < a ? 'pre' : p < b ? 'in' : 'out';
@@ -956,23 +978,55 @@ function initMission(root) {
       const W = host.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
       if (W && W !== size) { size = W; cv.width = cv.height = Math.round(W * dpr); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-      // whole device pixels per dot, so the rows stay even
-      const up = Math.max(2, Math.floor(cv.width / MD)), s = Math.max(1, Math.round(up * .78)), o0 = Math.floor((cv.width - up * MD) / 2);
-      const light = sm(.03, .22, p), rest = sm(.3, .42, p), pull = sm(.5, .6, p), rr = sm(.66, .86, p) * 1.12;
-      const white = [255, 255, 255], dim = `rgba(${P.ink.join(',')},${isNight() ? .09 : .11})`;
-      for (const c of world) {
-        let x = o0 + c.x * up, y = o0 + c.y * up;
-        if (!c.on || light < c.t) { g.globalAlpha = 1; g.fillStyle = dim; g.fillRect(x, y, s, s); continue; }
-        const calm = sm(0, .14, rr - c.r), front = rr > 0 && rr < 1.1 ? Math.max(0, 1 - Math.abs(c.r - rr) / .035) : 0;
-        const restless = rest * (.55 + .45 * c.o) * (1 - calm);
-        let col = mixc(P.ink, P.orange, restless), a = .85;
-        if (!reduce && restless > 0) {
-          a = .85 - restless * (.25 + pull * .4) * (.5 + .5 * Math.sin(t * c.sp + c.ph));
-          const j = pull * (1 - calm) * up * .35; x += Math.sin(t * 7 + c.ph * 3) * j; y += Math.cos(t * 6 + c.ph * 5) * j;
+      // the world grows while the section arrives (in screens scrolled: from a third before it locks to half after)
+      const top = root.getBoundingClientRect().top, grow = reduce ? 1 : sm(-.35, .5, -top / innerHeight);
+      const light = sm(.01, .15, p), rest = sm(.3, .42, p), pull = sm(.5, .6, p), rr = sm(.66, .86, p) * 1.12;
+      const heat = rest * (1 - sm(.66, .8, p)), calmed = sm(.7, .86, p), dt = Math.min(.05, (now - last) / 1000); last = now;
+      // the empty Pacific (around 160° W) passes quicker, so there is mostly land to see
+      const sea0 = ((12 - turn - p * 150 + 160) % 360 + 540) % 360 - 180, hurry = 1 + 2.2 * Math.exp(-sea0 * sea0 / 3200);
+      if (!reduce) {
+        // once calm, the world turns home (Europe and Africa in front), slowing down as it gets there, and drifts on from there
+        let pace = hurry * (8 + heat * (14 + pull * 26) - calmed * 3);
+        if (calmed < .3) home = false;
+        else if (!home) {
+          const left = ((12 - turn - p * 150 - 22) % 360 + 360) % 360;
+          if (left < 4 || left > 350) home = true;
+          pace += (Math.min(75, Math.max(6, left * .9)) - pace) * calmed;
         }
-        col = mixc(col, P.blue, calm); a = a + (1 - a) * calm;
-        if (front > 0) col = mixc(col, white, front * .6);
-        g.globalAlpha = a; g.fillStyle = rgb(col); g.fillRect(x, y, s, s);
+        turn += dt * pace; clock += dt * (1 + heat * (1.2 + pull * 1.6) - calmed * .55);
+      }
+      if (map && grow > .02) {
+        aim(Math.max(.03, grow));
+        // whole device pixels per dot, so the rows stay even
+        const up = Math.max(2, Math.floor(cv.width / N)), s = Math.max(1, Math.round(up * .8)), o0 = Math.floor((cv.width - up * N) / 2);
+        const mid = 12 - turn - p * 150, white = isNight() ? [255, 255, 255] : P.ink, sea = isNight() ? .07 : .09, sparks = [];
+        for (const c of px) {
+          if (c.row < 0) continue;
+          const x = o0 + c.x * up, y = o0 + c.y * up;
+          const cell = c.row * map.W + (Math.floor(((c.lon + mid) / 360 + 2.5) * map.W) % map.W + map.W) % map.W, v = map.cells[cell];
+          const calm = sm(0, .14, rr - c.r), front = rr > 0 && rr < 1.1 ? Math.max(0, 1 - Math.abs(c.r - rr) / .045) : 0;
+          const voice = rr > 0 && rr < .9 && c.r < 1.2 / R;                   // the one in the middle: the voice starts here
+          // a place is online for good once its light came on; the more people, the more lights
+          const lit = voice || (v && hash(cell, 7) < light * [0, .62, .84, .96][v]);
+          if (!lit) {
+            const a = (v ? .2 : c.rim ? .26 : sea) + front * .4;
+            g.globalAlpha = a; g.fillStyle = rgb(mixc(P.ink, P.blue, Math.max(calm, front))); g.fillRect(x, y, s, s); continue;
+          }
+          // the glitter: every pixel draws a new number a few times a second; some flash up and fade
+          const k = clock * c.sp + c.ph, n = Math.floor(k), h = hash(c.i, n);
+          const base = v === 3 ? .72 : v === 2 ? .58 : .42, odds = (v === 3 ? .34 : v === 2 ? .24 : .15) * (1 - calm * .82);
+          const flash = reduce || h > odds ? 0 : Math.pow(1 - (k - n), 1.6);
+          let a = base + (h - .5) * .24 * (1 - calm);
+          const restless = rest * (.55 + .45 * c.o) * (1 - calm);
+          let col = mixc(mixc(P.ink, P.orange, restless), P.blue, calm);
+          a += (Math.max(.78, a) - a) * Math.max(restless, calm);
+          a += (1 - a) * Math.max(flash, front, voice ? 1 : 0);
+          col = mixc(col, white, Math.max(flash * (restless > .3 ? .35 : .75), front * .6));
+          g.globalAlpha = a; g.fillStyle = rgb(col); g.fillRect(x, y, s, s);
+          if (flash > .35 && h < odds * .3) sparks.push(x, y, flash, col);
+        }
+        // the brightest ones glow a little onto their neighbours
+        for (let i = 0; i < sparks.length; i += 4) { g.globalAlpha = sparks[i + 2] * .2; g.fillStyle = rgb(sparks[i + 3]); g.fillRect(sparks[i] - up, sparks[i + 1] - up, up * 2 + s, up * 2 + s); }
       }
       g.globalAlpha = 1;
     }

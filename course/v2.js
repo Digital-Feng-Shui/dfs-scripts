@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.2/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.3/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -642,11 +642,25 @@ if (panel && menu) {
 const NOTE_HOOK = 'https://dfs-cart.thomas-aukema.workers.dev/forms';
 const note = document.querySelector('form[data-midway-form]');
 const noteField = note && note.querySelector('textarea');
-const noteSend = note && note.querySelector('input[type="submit"]');
+const noteSend = note && note.querySelector('[type="submit"]');
 if (note && noteField && noteSend) {
   const error = note.querySelector('[data-midway-error]');
   const thanks = document.querySelector('[data-midway-thanks]');
-  const word = noteSend.value;
+  // The button says "Sending" while the note is on its way, at the width it had. Its letters are separate pieces (the
+  // rolling hover is main.js's data-button-animate-chars), so those are put back afterwards.
+  const word = noteSend.querySelector('[data-button-animate-chars]') || noteSend;
+  let letters = null;
+  const busy = (on) => {
+    if (on) {
+      letters = [...word.childNodes];
+      noteSend.style.minWidth = noteSend.offsetWidth + 'px';
+      word.textContent = 'Sending';
+    } else if (letters) {
+      word.replaceChildren(...letters);
+      noteSend.style.minWidth = '';
+      letters = null;
+    }
+  };
   let sending = false;
   // Webflow greys the button out until its own spam check is done; this form doesn't use that check
   const free = () => {
@@ -662,7 +676,7 @@ if (note && noteField && noteSend) {
     if (sending) return;
     if (!text) { noteField.focus(); return; }
     sending = true;
-    noteSend.value = 'Sending';
+    busy(true);
     if (error) error.classList.remove('is-shown');
     let member = {};
     try { member = (await window.$memberstackDom.getCurrentMember()).data || {}; } catch (_) { /* signed out: the note still goes */ }
@@ -674,7 +688,7 @@ if (note && noteField && noteSend) {
       }) })).ok;
     } catch (_) { /* offline */ }
     sending = false;
-    noteSend.value = word;
+    busy(false);
     if (!ok) { if (error) error.classList.add('is-shown'); return; }   // the text stays in the field
     noteField.value = '';
     note.classList.add('is-sent');

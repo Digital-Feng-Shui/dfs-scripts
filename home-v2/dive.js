@@ -3,15 +3,17 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.2.0/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.3.0/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
      - the site's own top bar (Navbar component, with the Site Menu) drops in from the top at the closing sentence,
        (Rim likes how it drops in). Past the dive it tucks away while you read down and comes back as soon as you
        scroll up (after a grace of one screen, so the drop-in is seen). Scrolling back up into the dive, it goes away
-     - v0.2.0 (17 Dec): the side lines are gone again (Rim: "the sidelines didn't need to appear")
-     - only the dive, the time story and What We Stand For (mission, solutions and the rest are not on this page)
+     - v0.2.0 (17 Dec): the side lines no longer come in with the bar (Rim: "the sidelines didn't need to appear")
+     - v0.3.0 (17 Dec): the whole page again (Rim: "I don't mind you copying the whole page"): mission, our
+       solutions (its demos from dive/solutions.js, unchanged) and the rest, as on V1; the side lines start at
+       Our Solutions, as on V1
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
@@ -45,6 +47,10 @@ const timeRoot = document.querySelector('[data-time]');
 if (timeRoot) initTime(timeRoot);
 const standRoot = document.querySelector('[data-stand]');
 if (standRoot) initStand(standRoot);
+const missionRoot = document.querySelector('[data-mission]');
+if (missionRoot) initMission(missionRoot);
+const solRoot = document.querySelector('[data-sol]');
+if (solRoot) initSol(solRoot);
 pauseOffscreen('section');
 
 /* sound: Timer's rule, sound means something answered you (sound/sound.js; off until the visitor turns it on).
@@ -885,12 +891,200 @@ function initStand(root) {
   requestAnimationFrame(frame);
 }
 
+/* =========================================================
+   Section 4 — the mission
+   A pixel world: one dot per million people (about 8,240 of them), the ones online lit, the rest dim. Five beats:
+     1 the online ones light up                 "Six Billion Of Us Live Online."
+     2 they turn orange and restless            "Over Six Hours A Day, On Average."
+     3 the restlessness pulls harder            "And Nobody Ever Taught Us How."
+     4 one dot in the middle turns blue, and a ripple from it turns every dot it passes steady blue
+                                                "We Want To Be The Guiding Voice."
+     5 the whole world calm and blue, not one dot switched off   "Working With Technology, Not Against It."
+   Figures: DataReportal, Digital 2026 (6.04 bn online, 2.2 bn offline, 6 h 38 min a day for adults 16 to 64).
+   Webflow (the time story's classes, its own attributes):
+     [data-mission]              section (height = scroll length, e.g. 520vh)
+       [data-mission-sticky]     sticky 100vh
+         [data-mission-line="1-5"]  the big lines (stacked, words rise in/out)
+         [data-mission-globe]    the world (canvas is added here; make it square)
+         [data-mission-note="1-5"]  the small line under each beat
+   ========================================================= */
+function initMission(root) {
+  const host = root.querySelector('[data-mission-globe]');
+  if (!host) return;
+  const byNum = attr => [...root.querySelectorAll(`[${attr}]`)].sort((a, b) => +a.getAttribute(attr) - +b.getAttribute(attr));
+  const lines = byNum('data-mission-line'), notes = byNum('data-mission-note');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isNight = () => document.documentElement.classList.contains('dfs-night');
+  const PAL = { night: { ink: [241, 237, 226], blue: [29, 171, 250], orange: [240, 110, 40] }, day: { ink: [61, 58, 53], blue: [2, 151, 219], orange: [216, 67, 2] } };
+  injectCSS();
+  const split = (node, step) => {
+    const text = node.textContent.trim(); node.setAttribute('aria-label', text);
+    node.innerHTML = `<span class="dive-txt" aria-hidden="true">${text.split(/\s+/).map((w, i) => `<span class="dive-w"><span class="dive-wi" style="transition-delay:${reduce ? 0 : i * step}ms">${w}</span></span>`).join(' ')}</span>`;
+  };
+  lines.forEach(l => split(l, 70)); notes.forEach(n => split(n, 25));
+  const setState = (node, state) => {
+    if (!node || node.dataset.diveState === state) return;
+    node.dataset.diveState = state;
+    node.classList.toggle('dive-in', state === 'in'); node.classList.toggle('dive-out', state === 'out');
+  };
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const rgb = c => `rgb(${c.map(v => Math.round(v)).join(',')})`;
+
+  // the world: a disc of dots; about 6.04 of every 8.24 online; the one in the middle always is (the voice starts there)
+  const MD = 104, MR = 51.3, c0 = (MD - 1) / 2, world = [];
+  for (let y = 0; y < MD; y++) for (let x = 0; x < MD; x++) { const d = Math.hypot(x - c0, y - c0); if (d <= MR) world.push({ x, y, r: d / MR }); }
+  { let s2 = 11; const r2 = () => { s2 = (s2 * 16807) % 2147483647; return (s2 - 1) / 2147483646; };
+    const idx = world.map((_, i) => i).sort(() => r2() - .5), onN = Math.round(world.length * 6.04 / 8.24);
+    idx.forEach((i, n) => { const c = world[i]; c.on = n < onN || c.r < .02; c.t = r2(); c.ph = r2() * 6.28; c.sp = 2 + r2() * 5; c.o = r2(); }); }
+
+  const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'display:block;width:100%;height:100%';
+  host.append(cv);
+  const g = cv.getContext('2d');
+  let visible = false, size = 0;
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(root);
+  const progress = () => { const r = root.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))); };
+  const win = (p, a, b) => p < a ? 'pre' : p < b ? 'in' : 'out';
+
+  function frame(now) {
+    if (visible) {
+      const p = progress(), t = now / 1000, P = PAL[isNight() ? 'night' : 'day'];
+      setState(lines[0], win(p, .02, .28)); setState(lines[1], win(p, .3, .48)); setState(lines[2], win(p, .5, .64));
+      setState(lines[3], win(p, .66, .84)); setState(lines[4], p < .86 ? 'pre' : 'in');
+      setState(notes[0], win(p, .05, .28)); setState(notes[1], win(p, .33, .48)); setState(notes[2], win(p, .53, .64));
+      setState(notes[3], win(p, .69, .84)); setState(notes[4], p < .89 ? 'pre' : 'in');
+      const W = host.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+      if (W && W !== size) { size = W; cv.width = cv.height = Math.round(W * dpr); }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      // whole device pixels per dot, so the rows stay even
+      const up = Math.max(2, Math.floor(cv.width / MD)), s = Math.max(1, Math.round(up * .78)), o0 = Math.floor((cv.width - up * MD) / 2);
+      const light = sm(.03, .22, p), rest = sm(.3, .42, p), pull = sm(.5, .6, p), rr = sm(.66, .86, p) * 1.12;
+      const white = [255, 255, 255], dim = `rgba(${P.ink.join(',')},${isNight() ? .09 : .11})`;
+      for (const c of world) {
+        let x = o0 + c.x * up, y = o0 + c.y * up;
+        if (!c.on || light < c.t) { g.globalAlpha = 1; g.fillStyle = dim; g.fillRect(x, y, s, s); continue; }
+        const calm = sm(0, .14, rr - c.r), front = rr > 0 && rr < 1.1 ? Math.max(0, 1 - Math.abs(c.r - rr) / .035) : 0;
+        const restless = rest * (.55 + .45 * c.o) * (1 - calm);
+        let col = mixc(P.ink, P.orange, restless), a = .85;
+        if (!reduce && restless > 0) {
+          a = .85 - restless * (.25 + pull * .4) * (.5 + .5 * Math.sin(t * c.sp + c.ph));
+          const j = pull * (1 - calm) * up * .35; x += Math.sin(t * 7 + c.ph * 3) * j; y += Math.cos(t * 6 + c.ph * 5) * j;
+        }
+        col = mixc(col, P.blue, calm); a = a + (1 - a) * calm;
+        if (front > 0) col = mixc(col, white, front * .6);
+        g.globalAlpha = a; g.fillStyle = rgb(col); g.fillRect(x, y, s, s);
+      }
+      g.globalAlpha = 1;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   Section 5 — our solutions (what we teach, what we build)
+   Here the experience hands over to the normal site: the section is the site's own background and slides up over the
+   dark mission, which moves on at about a third of the speed behind it (parallax); the site's side lines start at its top edge.
+     Fundamentals, Tinko and Rhythms each show what they do: see dive/solutions.js (loaded only on this page).
+     Rhythms is the real app, the "Rhythms App Window" component, brought to life by main.js (dfsRhythmsApp).
+   Webflow:
+     [data-sol]                  the section (z-index above the mission, site background)
+       [data-sol-lines]          .page_side-lines (fixed); clipped here so the lines start where the section starts
+       [data-sol-rise]           the heading, words rise in
+       [data-sol-path]           01 Learn it — 02 Set it up — 03 Protect it (.sol_seg lines draw in)
+       [data-course-demo], [data-tinko-demo], [data-sol-rhythms]   the three demos (dive/solutions.js)
+   ========================================================= */
+function initSol(root) {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  injectCSS();
+  // the app icons. main.js's Rhythms app takes them from the Rhythms page's marquee chips; on this page there are
+  // none, so a hidden set goes in now (dive.js runs before main.js's DOMContentLoaded start). Tinko's Dock uses them too.
+  const CDN = 'https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/';
+  const ICONS = [
+    ['Instagram', CDN + '6ac8de5911e382a414a9e78c_rhythms-icon-instagram.png'],
+    ['TikTok', CDN + '6ac8de5b08422163a5999814_rhythms-icon-tiktok.png'],
+    ['YouTube', CDN + '6ac8de5d7bfdc43ba814b89d_rhythms-icon-youtube.png'],
+    ['Reddit', CDN + '6ac8de5a63ab4f776e9138f1_rhythms-icon-reddit.png'],
+    ['X (Twitter)', CDN + '6ac8de5cba765999ae0804c9_rhythms-icon-x.png'],
+    ['Netflix', CDN + '6ac8de596ae1942412de144c_rhythms-icon-netflix.png'],
+    ['Facebook', CDN + '6ac8de596ae1942412de1406_rhythms-icon-facebook.png'],
+    ['Amazon', CDN + '6ac8de588b55c5ad693413d6_rhythms-icon-amazon.png'],
+    ['Temu', CDN + '6ac8de5bfd45b280fff03bf4_rhythms-icon-temu.png'],
+    ['CNN', CDN + '6ac8de5811d114640a3c42cf_rhythms-icon-cnn.png'],
+    ['The New York Times', CDN + '6ac8de599d1e4163a8f5c5e9_rhythms-icon-nytimes.png'],
+    ['Slack', CDN + '6ac8de5a11e382a414a9e88c_rhythms-icon-slack.png'],
+    ['Messages', CDN + '6ac8de59bb2072d45c37fa8d_rhythms-icon-messages.png'],
+    ['WhatsApp', CDN + '6ac8de5c11e382a414a9e946_rhythms-icon-whatsapp.png'],
+    ['Discord', CDN + '6ac8de5908610c5688634232_rhythms-icon-discord.png'],
+    ['Twitch', CDN + '6ac8de5c137df461d838e865_rhythms-icon-twitch.png']
+  ];
+  if (!document.querySelector('.rhythms-chip')) {
+    const src = document.createElement('div'); src.hidden = true; src.setAttribute('aria-hidden', 'true');
+    src.innerHTML = ICONS.map(([n, u]) => `<div class="rhythms-chip"><img src="${u}" alt="" loading="lazy"><span class="rhythms-chip_name">${n}</span></div>`).join('');
+    root.append(src);
+  }
+
+  // the hand-over: side lines from the section's top edge down; the mission behind moves on at about a third of the
+  // scroll, so the site slides over it quickly
+  const lines = root.querySelector('[data-sol-lines]');
+  const behind = document.querySelector('[data-mission-sticky]');
+  // the section after this one opens on a full-width field that this one slides off ([data-found-field], see
+  // dive/solutions.js): there the lines stop at this section's bottom edge, and come back once the field has gone by
+  const field = document.querySelector('[data-found-field]');
+  // and the close ([data-close], the dive's colours) at the end: the lines stop where it begins
+  const close = document.querySelector('[data-close]');
+  let last = '';
+  function handover() {
+    const r = root.getBoundingClientRect(), top = r.top, vh = innerHeight;
+    let t = Math.max(0, Math.min(vh, top)), b = 0;
+    if (field) {
+      b = Math.max(0, Math.min(vh, vh - r.bottom));
+      const fb = field.getBoundingClientRect().bottom;
+      if (fb < vh) { t = Math.max(0, fb); b = 0; }
+    }
+    if (close) b = Math.max(b, Math.min(vh, vh - close.getBoundingClientRect().top));
+    const clip = `inset(${t.toFixed(1)}px 0 ${b.toFixed(1)}px 0)`;
+    if (lines && clip !== last) { last = clip; lines.style.clipPath = clip; }
+    if (behind && !reduce) { const d = Math.max(0, Math.min(vh, vh - top)); behind.style.transform = d > 0 && d < vh ? `translate3d(0,${(d * .7).toFixed(1)}px,0)` : ''; }
+  }
+  // it only follows the scroll (Lenis scrolls the window, so it fires every frame while moving), so it runs on scroll and
+  // resize, not every frame (audit, 24 Oct)
+  let hoRaf = 0;
+  const kickHandover = () => { if (!hoRaf) hoRaf = requestAnimationFrame(() => { hoRaf = 0; handover(); }); };
+  addEventListener('scroll', kickHandover, { passive: true });
+  addEventListener('resize', kickHandover);
+  new ResizeObserver(kickHandover).observe(document.body);
+  kickHandover();
+
+  // the heading rises in; the path draws its lines once it's in view
+  const rise = root.querySelector('[data-sol-rise]');
+  if (rise) {
+    const text = rise.textContent.trim(); rise.setAttribute('aria-label', text);
+    rise.innerHTML = `<span class="dive-txt" aria-hidden="true">${text.split(/\s+/).map((w, i) => `<span class="dive-w"><span class="dive-wi" style="transition-delay:${reduce ? 0 : i * 55}ms">${w}</span></span>`).join(' ')}</span>`;
+  }
+  const path = root.querySelector('[data-sol-path]');
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add(e.target === path ? 'is-in' : 'dive-in'); }), { threshold: .5 });
+  [rise, path].filter(Boolean).forEach(n => io.observe(n));
+
+  // the three products show what they do (dive/solutions.js, loaded only here): after the arrival, or straight away
+  // when the page opens near them (a reload further down, a link to the footer)
+  let solLoaded = false;
+  const loadSol = () => {
+    if (solLoaded) return; solLoaded = true;
+    import(`../dive/solutions${MIN}.js`).then(m => m.initSolutions(root)).catch(e => console.warn('[sol] demos did not load', e));
+  };
+  arrived.then(() => idle(loadSol));
+  if (location.hash) loadSol();
+  new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); loadSol(); } }, { rootMargin: '200% 0px' }).observe(root);
+}
+
 function injectCSS() {
   if (document.getElementById('dive-css')) return;
   const css = `
 /* Only what the Designer can't hold lives here: the canvases and SVGs the script makes, the word and label
    animations, keyframes, and states the script switches. Colours, backgrounds, glass and spacing of the dive,
-   time story and stand sections are on their Webflow classes (dive_*, time_*, stand_*), using the --dive-*
+   time story, stand, mission and solutions sections are on their Webflow classes (dive_*, time_*, stand_*,
+   mission_section, sol_*), using the --dive-*
    colour variables set above. The top bar only gets its in/out motion here (html.v2-top, html.v2-tucked). */
 [data-dive-canvas] canvas{width:100%!important;height:100%!important;display:block}
 [data-dive-logo] svg{display:block;width:100%;height:auto}
@@ -918,6 +1112,10 @@ function injectCSS() {
 .dive-bg{position:fixed;inset:0;z-index:0;pointer-events:none;visibility:hidden}
 .dive-bg-shader{position:absolute;inset:0}
 .dive-bg-shader canvas{width:100%!important;height:100%!important;display:block}
+@media (max-width:767px){[data-sol-path]{flex-wrap:wrap;gap:.6rem 1.2rem}[data-sol-path] .sol_seg{display:none}}
+[data-sol-path] .sol_seg{background:linear-gradient(90deg,var(--brand-colors--blue) 50%,transparent 0) 0 0/6px 2px;transform-origin:left;transform:scaleX(0);transition:transform 1.1s cubic-bezier(.625,.05,0,1)}
+[data-sol-path].is-in .sol_seg{transform:none}[data-sol-path].is-in .sol_seg:nth-of-type(4){transition-delay:.5s}
+[data-sol-rhythms] .rhythms-window{box-shadow:0 0 0 1px var(--brand-colors--dark-bage)}
 @media (max-width:767px){[data-stand-rise] .dive-txt{display:inline}}
 /* the top bar: up out of view until html.v2-top, then it drops in (Osmo curve); tucked away (scrolling down past the
    dive) it slides up quicker, and back down when you scroll up */

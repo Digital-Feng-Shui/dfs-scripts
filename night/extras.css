@@ -85,6 +85,7 @@ html.dfs-night .parallax-bg::after {
 }
 .dfs-night-toggle:focus-visible { outline: 1px solid var(--brand-colors--blue); outline-offset: -4px; }
 .dfs-night-toggle svg { width: 18px; height: 18px; shape-rendering: crispEdges; display: block; }
+.dfs-night-toggle .dfs-morph { overflow: visible; }
 .dfs-night-toggle .dfs-sun { display: none; }
 html.dfs-night .dfs-night-toggle .dfs-sun { display: block; }
 html.dfs-night .dfs-night-toggle .dfs-moon { display: none; }
@@ -240,10 +241,7 @@ html.dfs-night .coming_soon .text-color-white { color: var(--brand-colors--80-da
 /* Rhythms app demo: the tick in "Block adult sites" stays white on the blue, like the app. */
 html.dfs-night .rhythms-app_check { color: #fff; }
 
-/* Rhythms page: a closed marquee chip goes see-through at night too; the skeleton blocks are light on dark. */
-html.dfs-night .rhythms-chip.is-closed { background-color: transparent; }
-html.dfs-night .rhythms-unlock_target,
-html.dfs-night .rhythms-tip_text { --skel-base: rgba(255, 255, 255, .08); --skel-pulse: rgba(255, 255, 255, .17); }
+/* Rhythms page: a closed marquee chip keeps its fill at night too (Rim, 3 Dec). */
 /* "Set it up once": the frame shows a little below the dark screenshot on the last step, so it takes the screenshot's own background. */
 html.dfs-night .rhythms-shot { background-color: #282723; }
 

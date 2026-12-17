@@ -877,8 +877,8 @@
         accordion.querySelectorAll('[data-accordion-toggle]').forEach((toggle, i) => {
           const item = toggle.closest('[data-accordion-status]');
           if (!item) return;
-          const heading = toggle.querySelector('.accordion-css__item-h3');
-          const panel = item.querySelector('.accordion-css__item-bottom');
+          const heading = toggle.querySelector('.accordion-css__item-h3, .sales-faq_q');
+          const panel = item.querySelector('.accordion-css__item-bottom, .sales-faq_bottom');
           let button = toggle;
           if (heading && !heading.querySelector('a, button')) {
             button = document.createElement('button');

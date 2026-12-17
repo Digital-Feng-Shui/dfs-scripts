@@ -3,18 +3,18 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.1.0/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.2.0/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
      - the site's own top bar (Navbar component, with the Site Menu) drops in from the top at the closing sentence,
-       and the side lines ([data-v2-lines], .page_side-lines) draw down from under it: from there on you're in the
-       normal site. Scrolling back up into the dive, both go away again
+       (Rim likes how it drops in). Past the dive it tucks away while you read down and comes back as soon as you
+       scroll up (after a grace of one screen, so the drop-in is seen). Scrolling back up into the dive, it goes away
+     - v0.2.0 (17 Dec): the side lines are gone again (Rim: "the sidelines didn't need to appear")
      - only the dive, the time story and What We Stand For (mission, solutions and the rest are not on this page)
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
-     [data-v2-lines]             .page_side-lines (fixed)
    ========================================================= */
 
 import { ShaderMount, ditheringFragmentShader, getShaderColorFromString as col } from 'https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.81/+esm';
@@ -249,26 +249,52 @@ function init(root) {
   }
 
 
-  /* ---- the site's top bar drops in, the side lines draw down from under it (Rim, 17 Dec: "the top menu just drops
-     down and you slide more into the normal design of the site; we make those lines appear in a nice way").
-     The states are classes on <html> (v2-top), the motion is CSS in injectCSS; here only the switch. The bar is
-     sticky in the page flow: a negative margin as tall as the bar keeps it from pushing the dive down. ---- */
+  /* ---- the site's top bar drops in at the closing sentence (Rim, 17 Dec: "the top menu just drops down and you
+     slide more into the normal design of the site"). Past the dive it tucks away while you read down and comes back
+     when you scroll up (Rim, 17 Dec: "when you scroll down, don't see it, but when you scroll up it appears"); one
+     screen of grace after it arrives, so the drop-in is seen. It stays while its menu is open or a key is in it.
+     The states are classes on <html> (v2-top: the dive says it may show; v2-tucked: scrolled down, out of the way),
+     the motion is CSS in injectCSS; here only the switches. The bar is sticky in the page flow: a negative margin
+     as tall as the bar keeps it from pushing the dive down. ---- */
+  const h = document.documentElement;
   const bar = document.querySelector('.navbar_component');
   const fitBar = () => { if (bar) bar.style.marginBottom = -bar.offsetHeight + 'px'; };
   fitBar();
   addEventListener('resize', fitBar);
-  let topShown = null;
+  let topShown = null, tucked = false, arriveY = 0, lastY = scrollY, travel = 0;
+  const STEP = 12;   // px of scrolling one way before the bar reacts (a jitter or a trackpad rest doesn't count)
+  const held = () => bar && (bar.classList.contains('is-menu-open') || bar.contains(document.activeElement));
+  function setInert() {
+    if (!bar) return;
+    if (topShown && !tucked) bar.removeAttribute('inert'); else bar.setAttribute('inert', '');
+  }
+  function tuck(t) {
+    if (t === tucked) return;
+    tucked = t; h.classList.toggle('v2-tucked', t); setInert();
+  }
   function showTop(show) {
     if (show === topShown) return;
     topShown = show;
-    const h = document.documentElement;
     // the first call (page opened further down) jumps straight to the state, without the animation
     if (h.classList.contains('v2-ready')) h.classList.toggle('v2-top', show);
     else { h.classList.toggle('v2-top', show); requestAnimationFrame(() => requestAnimationFrame(() => h.classList.add('v2-ready'))); }
-    if (bar) { if (show) bar.removeAttribute('inert'); else bar.setAttribute('inert', ''); }
+    if (show) {   // the drop-in keeps its slow .9s; tucking away and back is quicker (v2-just marks the arrival)
+      arriveY = scrollY; travel = 0; tuck(false);
+      h.classList.add('v2-just'); clearTimeout(showTop.t); showTop.t = setTimeout(() => h.classList.remove('v2-just'), 1000);
+    }
+    setInert();
     // the open site menu folds shut when the bar leaves
     if (!show && bar && bar.classList.contains('is-menu-open')) { const b = bar.querySelector('[data-menu-burger]'); if (b) b.click(); }
   }
+  addEventListener('scroll', () => {
+    const y = scrollY, dy = y - lastY;
+    lastY = y;
+    if (!topShown) return;
+    travel = (dy > 0) === (travel > 0) ? travel + dy : dy;   // distance scrolled in the current direction
+    if (travel < -STEP || y <= arriveY) tuck(false);
+    else if (travel > STEP && y > arriveY + innerHeight && !held()) tuck(true);
+  }, { passive: true });
+  if (bar) bar.addEventListener('focusin', () => tuck(false));
 
 
   /* ---- the arrival (Rim, 19 Oct 2026: "now we just land on it"; the glitchy first take "doesn't represent the calm
@@ -865,7 +891,7 @@ function injectCSS() {
 /* Only what the Designer can't hold lives here: the canvases and SVGs the script makes, the word and label
    animations, keyframes, and states the script switches. Colours, backgrounds, glass and spacing of the dive,
    time story and stand sections are on their Webflow classes (dive_*, time_*, stand_*), using the --dive-*
-   colour variables set above. The top bar and side lines only get their in/out motion here (html.v2-top). */
+   colour variables set above. The top bar only gets its in/out motion here (html.v2-top, html.v2-tucked). */
 [data-dive-canvas] canvas{width:100%!important;height:100%!important;display:block}
 [data-dive-logo] svg{display:block;width:100%;height:auto}
 .dive-roll{display:inline-grid;justify-items:center}
@@ -893,15 +919,14 @@ function injectCSS() {
 .dive-bg-shader{position:absolute;inset:0}
 .dive-bg-shader canvas{width:100%!important;height:100%!important;display:block}
 @media (max-width:767px){[data-stand-rise] .dive-txt{display:inline}}
-/* the top bar: up out of view until html.v2-top, then it drops in (Osmo curve); the side lines draw down after it */
-html:not(.v2-top) .navbar_component{transform:translateY(-110%)}
-html:not(.v2-top) [data-v2-lines]{clip-path:inset(0 0 100% 0)}
+/* the top bar: up out of view until html.v2-top, then it drops in (Osmo curve); tucked away (scrolling down past the
+   dive) it slides up quicker, and back down when you scroll up */
+html:not(.v2-top) .navbar_component,html.v2-tucked .navbar_component{transform:translateY(-110%)}
 html.v2-ready .navbar_component{transition:transform .9s cubic-bezier(.625,.05,0,1)}
-html.v2-ready [data-v2-lines]{transition:clip-path 1.4s cubic-bezier(.625,.05,0,1)}
-html.v2-ready.v2-top [data-v2-lines]{transition-delay:.35s}
 html.v2-ready:not(.v2-top) .navbar_component{transition-delay:.15s}
-[data-v2-lines]{clip-path:inset(0 0 0 0)}
-@media (prefers-reduced-motion: reduce){html.v2-ready .navbar_component,html.v2-ready [data-v2-lines]{transition-duration:.01s}}
+html.v2-ready.v2-top .navbar_component{transition-duration:.55s}
+html.v2-ready.v2-top.v2-just .navbar_component{transition-duration:.9s}
+@media (prefers-reduced-motion: reduce){html.v2-ready .navbar_component{transition-duration:.01s!important}}
 @media (prefers-reduced-motion: reduce){[data-dive-cue-text],[data-dive-cue-line]::after{animation:none}[data-dive-cue-line]::after{transform:scaleY(1)}.dive-wi,.dive-ra,.dive-rb{transition:none}}
 `;
   const s = document.createElement('style'); s.id = 'dive-css'; s.textContent = css; document.head.append(s);

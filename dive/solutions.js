@@ -876,12 +876,16 @@ async function dither(host, uniforms, speed, pal) {
   try { lib = await import(PAPER); } catch (e) { console.warn('[found] shader did not load', e); return null; }
   const { ShaderMount, ditheringFragmentShader, getShaderColorFromString: col } = lib;
   const [back, front] = pal();
+  // the full-screen fields draw one pixel per square of the pattern (2 CSS pixels) and let CSS scale it up: the same picture,
+  // 16 times fewer pixels on a retina screen (17 Dec). Not the journal covers: their squares change size
+  const lean = !uniforms.u_pxSize || uniforms.u_pxSize === 2, area = () => Math.max(1, host.clientWidth * host.clientHeight / 4);
   let mount;
   try {
     mount = new ShaderMount(host, ditheringFragmentShader, {
       u_fit: 0, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: 0, u_originX: .5, u_originY: .5, u_worldWidth: 0, u_worldHeight: 0,
       u_colorBack: col(back), u_colorFront: col(front), u_type: 3, u_pxSize: 2, ...uniforms,
-    }, undefined, 0, 0, 1);   // minPixelRatio 1, as the dive's (audit, 24 Oct)
+    }, undefined, 0, 0, 1, lean && area());   // minPixelRatio 1, as the dive's (audit, 24 Oct)
+    if (lean) { mount.canvasElement.style.imageRendering = 'pixelated'; new ResizeObserver(() => mount.setMaxPixelCount(area())).observe(host); }
   } catch (e) { console.warn('[found] shader did not start', e); return null; }
   let seen = false;
   const go = () => mount.setSpeed(seen && !reduce ? speed : 0);

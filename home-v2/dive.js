@@ -3,7 +3,7 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.4.0/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.5.0/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
@@ -15,6 +15,9 @@
        solutions (its demos from dive/solutions.js, unchanged) and the rest, as on V1; the side lines start at
        Our Solutions, as on V1
      - v0.4.0 (17 Dec): the mission's disc of dots is a glittery pixel Earth (see initMission; its map: globe-map.js)
+     - v0.5.0 (17 Dec): what we stand for is a sheet of the normal site (grid, dashed lines, side lines) that slides over the
+       time story and off over the world; the dithers draw one pixel per square (see lean), and the pixel grids only
+       redraw when something changes
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
@@ -39,6 +42,16 @@ const revealShader = ditheringFragmentShader.includes(RES) && ditheringFragmentS
     .replace(RES, 'float far = length(canvasPixelizedUV / (u_pixelRatio * 1000.));\n  float local = clamp((u_spread - far) / max(u_edge, .001), 0., 1.);\n  float res = step(.5, shape * u_reveal * local + dithering);')
   : null;
 const FAR = 100;   // 100,000 px: everything
+/* a dither is made of squares of u_pxSize CSS pixels, so the canvas only needs one pixel per square (ratio 1 / u_pxSize);
+   CSS scales it up without smoothing. Same picture, 16 times fewer pixels to draw on a retina screen (17 Dec 2026: four
+   full-screen retina canvases kept each other waiting on the graphics card, felt as stutter). */
+const area = (host, ratio) => Math.max(1, host.clientWidth * host.clientHeight * ratio * ratio);
+function lean(mount, host, ratio) {
+  mount.canvasElement.style.imageRendering = 'pixelated';
+  const set = r => { if (r) ratio = r; mount.setMaxPixelCount(area(host, ratio)); };
+  new ResizeObserver(() => set()).observe(host);
+  return set;
+}
 // loaded as dive.min.js (jsDelivr minifies on request), its own parts come minified too
 const MIN = import.meta.url.includes('.min.js') ? '.min' : '';
 
@@ -103,14 +116,15 @@ function init(root) {
   const atTop = (() => { const r = root.getBoundingClientRect(); return -r.top < 8; })();
   const willArrive = atTop && !reduce && VARIANT !== 'off';
   const sizing = { u_fit: 0, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: 0, u_originX: .5, u_originY: .5, u_worldWidth: 0, u_worldHeight: 0 };
-  let mount = null;
+  let mount = null, setRatio = null, pxNow = S.px;
   try {
     const p = PAL[isNight() ? 'night' : 'day'];
     const start = willArrive ? { fade: [0, FAR], opacity: [1, FAR] }[VARIANT] || [1, 0] : [1, FAR];
     mount = new ShaderMount(el.canvas, revealShader || ditheringFragmentShader, {
       ...sizing, u_colorBack: col(p.back), u_colorFront: col(p.front), u_shape: 6, u_type: S.type, u_pxSize: S.px, u_scale: S.scale0,
       ...(revealShader ? { u_reveal: start[0], u_spread: start[1], u_edge: .4 } : {}),
-    }, undefined, reduce || willArrive ? 0 : S.speed, 0, 1);   // minPixelRatio 1: Paper's 2 drew a 1x screen at 4x the pixels (audit, 24 Oct); retina unchanged
+    }, undefined, reduce || willArrive ? 0 : S.speed, 0, 1, area(el.canvas, 1 / S.px));
+    setRatio = lean(mount, el.canvas, 1 / S.px);   // minPixelRatio 1: Paper's 2 drew a 1x screen at 4x the pixels (audit, 24 Oct); retina unchanged
   } catch (e) { console.warn('[dive] shader did not start', e); }
 
   /* ---- the star + Keeper tick (ring +45°, inner star -45°, every 4.4 s, Osmo curve) ---- */
@@ -192,8 +206,10 @@ function init(root) {
     const key = p.toFixed(4) + P.back + (A.on ? A.n : '');
     if (mount && key !== lastKey) {
       lastKey = key;
+      const px = S.px + Math.round(z * S.pxGrow);
+      if (px !== pxNow) { pxNow = px; setRatio(1 / px); }       // bigger squares as it dives: still one pixel each
       mount.setUniforms({
-        u_scale: S.scale0 + z * S.zoom, u_rotation: z * S.spin, u_pxSize: S.px + Math.round(z * S.pxGrow),
+        u_scale: S.scale0 + z * S.zoom, u_rotation: z * S.spin, u_pxSize: px,
         u_colorBack: col(P.back), u_colorFront: col(lerp(P.front, P.end, drain)),
         ...(revealShader ? { u_reveal: A.on ? A.reveal : 1, u_spread: A.on ? A.spread : FAR, u_edge: A.edge } : {}),
       });
@@ -573,7 +589,8 @@ function initTime(root) {
       mount = new ShaderMount(shaderEl, ditheringFragmentShader, {
         u_fit: 0, u_scale: 1, u_rotation: 0, u_offsetX: 0, u_offsetY: 0, u_originX: .5, u_originY: .5, u_worldWidth: 0, u_worldHeight: 0,
         u_colorBack: col(P.back), u_colorFront: col(P.back), u_shape: 2, u_type: 3, u_pxSize: 2, u_scale: .7,
-      }, undefined, 0, 0, 1);   // minPixelRatio 1, as the dive's
+      }, undefined, 0, 0, 1, area(shaderEl, .5));   // minPixelRatio 1, as the dive's
+      lean(mount, shaderEl, .5);
     } catch (e) { console.warn('[time] dither did not start', e); }
   }
   arrived.then(() => idle(makeMount));
@@ -597,8 +614,8 @@ function initTime(root) {
   let locked = null, lockT = -1e9, lockFrom = 0, slideNow = 0;
   const drift = x => MAG * (1 - Math.pow(1 - Math.min(x, MAG) / MAG, 1.6));
   const pressAt = t => { const k = t / PRESS_MS; return k < 0 || k > 1 ? 0 : k < .3 ? k / .3 : 1 - (k - .3) / .7; };
-  let visible = false, p = 0, lastSpeed = -1, lastHole = -1, lastShape = 2, lastBack = '', bgOn = null;
-  let orangeNow = 0, blueNow = 0, heatNow = 0;
+  let visible = false, p = 0, lastSpeed = -1, lastHole = -1, lastShape = 2, lastBack = '', lastKey = '', bgOn = null;
+  let orangeNow = 0, blueNow = 0, heatNow = 0, lastPic = '', lastDraw = 0;
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(root);
 
   function bgFrame(now) {
@@ -611,28 +628,25 @@ function initTime(root) {
       const t = now / 1000, P = PAL[isNight() ? 'night' : 'day'];
       const tp = Math.min(1, Math.max(0, -tr.top / Math.max(1, tr.height - vh)));
       const back = isNight() ? hexLerp(P.back, NAVY, sm(.02, .14, tp)) : P.back;
-      // 0 while the cards are still below the screen, 1 once their section reaches the top
-      const tS = standEl ? Math.min(1, Math.max(0, 1 - sr.top / vh)) : 0;
       let front, shape, u = {}, spd, hole;
-      if (tS < .5) {
-        const vis = 1 - sm(.15, .5, tS), heat = heatNow, orange = orangeNow, blue = blueNow;
+      if (!standEl || sr.top > 0) {
+        const heat = heatNow, orange = orangeNow, blue = blueNow;
         // nothing at first; with the orange it turns into restless noise, speeds up, shakes and closes in;
         // with the blue it goes back to an ordered pattern, slows down and pulls back to the edges
         front = blue > 0 ? hexLerp(P.tense, P.calm, blue) : hexLerp(back, P.tense, orange);
-        front = hexLerp(back, front, vis);
         shape = 2; u = { u_type: heat > .35 ? 1 : 3, u_scale: .7 + orange * .7 - blue * .45, u_rotation: tp * 120 + (reduce ? 0 : heat * Math.sin(t * 9) * 6) };
         spd = reduce ? 0 : Math.max(.12, .35 + heat * 1.8 - blue * .22);
         hole = 42 - heat * 30 + blue * 22;
       } else {
-        // by the cards: calm ripples, the middle kept clear
-        const vis = sm(.5, .85, tS);
-        front = hexLerp(back, P.calm, .75 * vis);
+        // past the sheet (what we stand for), around the world: calm ripples, the middle kept clear
+        front = hexLerp(back, P.calm, .75);
         shape = 5; u = { u_type: 3, u_scale: .85, u_rotation: 0 };
-        spd = reduce ? 0 : .18;
+        spd = reduce || sr.bottom >= vh ? 0 : .18;   // still while the sheet covers it
         hole = 50;
       }
       if (shape !== lastShape) { lastShape = shape; u.u_shape = shape; }
-      mount.setUniforms({ u_colorBack: col(back), u_colorFront: col(front), ...u });
+      const key = back + front + Object.values(u);       // only when something changed: every set draws a frame
+      if (key !== lastKey) { lastKey = key; mount.setUniforms({ u_colorBack: col(back), u_colorFront: col(front), ...u }); }
       if (back !== lastBack) { lastBack = back; bgEl.style.background = back; }
       if (Math.abs(spd - lastSpeed) > .05 || (spd === 0) !== (lastSpeed === 0)) { lastSpeed = spd; mount.setSpeed(spd); }
       if (Math.abs(hole - lastHole) > .5) {
@@ -699,6 +713,10 @@ function initTime(root) {
       orangeNow = orange; blueNow = blue; heatNow = heat;   // the dither layer (bgFrame) follows these
       // pixels
       const { u, U, dpr, big, cell, rowX, blockX, rowY } = L;
+      // nothing moves by itself before the orange: draw only when the picture changes; the blue's rare sparks do with 30 a second
+      const pic = [L.W, L.H, isNight(), litN, rowIn, levels, slide, shrink, press, shown, orange, blue].join();
+      if (pic === lastPic && (reduce || orange === 0 || (heat < .02 && now - lastDraw < 32))) { requestAnimationFrame(frame); return; }
+      lastPic = pic; lastDraw = now;
       g.clearRect(0, 0, L.W, L.H);
       const seam = U >= 3 ? 1 / dpr : 0;                // one device pixel between hours
       for (let d = 0; d < 365; d++) {
@@ -756,25 +774,25 @@ function initTime(root) {
 
 /* =========================================================
    Section 3 — what we stand for
-   The heading and three cards come up together and lock in the screen. Each card is a small 24×12 pixel grid that
-   tells its idea, all three on one timeline, so they charge up together and spark at the same moment:
+   A sheet of the normal site (its grid, dashed lines and dividers, as Our Solutions; Rim, 17 Dec 2026: "I love that
+   stuff, this part should come in a section like that, parallaxing over"). It slides up over the time story's last line
+   and off again over the turning world; both lag behind it (see handover in initSol). Three cells side by side, each with
+   a 24×12 pixel grid that tells its idea, all on the scroll, so they charge up together and spark at the same moment:
      flow   attention scattered over the field flows into a heart, then slowly turns blue and starts to glow
      depth  eight scattered hours a day; six fade, the two that stay close up into one beam in the middle
      chosen a crowded feed with a few orange badges thins out to the few you chose
    Webflow:
-     [data-stand]                section (same background as the time story)
-       [data-stand-pin]          the scroll length while it's locked (e.g. 250vh; on phones auto)
+     [data-stand]                section.sol_section.is-stand
          [data-stand-rise]       the heading, words rise in
-         [data-stand-card="flow|depth|chosen"]  a card; its h3 rises too
+         [data-stand-card="flow|depth|chosen"]  a cell; its h3 rises too
            [data-stand-canvas]   the pixel grid (canvas is added here)
    ========================================================= */
 function initStand(root) {
-  const pin = root.querySelector('[data-stand-pin]') || root;
   const cards = [...root.querySelectorAll('[data-stand-card]')].map(el => {
     const host = el.querySelector('[data-stand-canvas]');
     const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); cv.style.cssText = 'display:block;width:100%;height:100%';
     if (host) host.append(cv);
-    return { el, cv, g: cv.getContext('2d'), kind: el.getAttribute('data-stand-card'), y: 0, k: 0, sparked: false, sparkAt: 0 };
+    return { el, cv, g: cv.getContext('2d'), kind: el.getAttribute('data-stand-card'), k: 0, host, pic: '', sparked: false, sparkAt: 0 };
   });
   if (!cards.length) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -857,33 +875,28 @@ function initStand(root) {
     g.globalAlpha = 1;
   }
 
-  function targets() {
-    const vh = innerHeight, narrow = innerWidth < 768;
-    if (!narrow) {
-      // u: 0 when the locked stage starts to come up, 1 when it locks, and on while it stays locked
-      const u = (vh - pin.getBoundingClientRect().top) / vh;
-      return cards.map((c, i) => ({ y: reduce ? 0 : (1 - sm(.35 + i * .1, 1 + i * .1, u)) * (120 + i * 40), k: reduce ? 1 : sm(.8, 2, u) }));
-    }
-    return cards.map(c => { const p = (vh - c.el.getBoundingClientRect().top) / (vh * .9); return { y: reduce ? 0 : (1 - sm(0, .62, p)) * 60, k: reduce ? 1 : sm(.3, 1.05, p) }; });
-  }
+  // the story runs while the pixel grid travels from the bottom of the screen to above its middle
+  const target = c => reduce ? 1 : sm(.1, .6, (innerHeight - c.host.getBoundingClientRect().top) / innerHeight);
 
   let visible = false;
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '20% 0px' }).observe(root);
   function frame(now) {
     if (visible) {
-      const tg = targets(), t = now / 1000, dpr = Math.min(devicePixelRatio || 1, 2);
+      const t = now / 1000, dpr = Math.min(devicePixelRatio || 1, 2), goals = cards.map(target);
       cards.forEach((c, i) => {
-        c.y += (tg[i].y - c.y) * .14; c.k += (tg[i].k - c.k) * .1;
-        c.el.style.transform = `translate3d(0,${c.y.toFixed(1)}px,0)`;
-        const W = c.cv.clientWidth, H = c.cv.clientHeight;
+        c.k += (goals[i] - c.k) * .1; if (Math.abs(goals[i] - c.k) < .0005) c.k = goals[i];
+        const W = c.host.clientWidth, H = c.host.clientHeight;
         if (!W || !H) return;
-        if (c.cv.width !== Math.round(W * dpr) || c.cv.height !== Math.round(H * dpr)) { c.cv.width = Math.round(W * dpr); c.cv.height = Math.round(H * dpr); }
-        c.g.setTransform(dpr, 0, 0, dpr, 0, 0); c.g.clearRect(0, 0, W, H);
         // once a card's story is complete: one short spark (and again if you come back to it)
         if (c.k > .985 && !c.sparked) { c.sparked = true; c.sparkAt = now; }
         if (c.k < .9) c.sparked = false;
         const se = c.sparked && !reduce ? (now - c.sparkAt) / 1000 : 9;
         const spark = se < 1.1 ? Math.sin(Math.min(1, se / .18) * Math.PI / 2) * Math.pow(1 - se / 1.1, 2) : 0;
+        // only when the picture changes (the glow is costly to draw); the feed's badges blink until it has thinned out
+        const pic = [W, H, dpr, isNight(), c.k, spark, c.kind === 'chosen' && c.k < .55 ? Math.floor(t * 12) : 0].join();
+        if (pic === c.pic) return; c.pic = pic;
+        if (c.cv.width !== Math.round(W * dpr) || c.cv.height !== Math.round(H * dpr)) { c.cv.width = Math.round(W * dpr); c.cv.height = Math.round(H * dpr); }
+        c.g.setTransform(dpr, 0, 0, dpr, 0, 0); c.g.clearRect(0, 0, W, H);
         motif(c, W, H, c.k, t, spark);
       });
     }
@@ -975,6 +988,7 @@ function initMission(root) {
       setState(lines[3], win(p, .66, .84)); setState(lines[4], p < .86 ? 'pre' : 'in');
       setState(notes[0], win(p, .05, .28)); setState(notes[1], win(p, .33, .48)); setState(notes[2], win(p, .53, .64));
       setState(notes[3], win(p, .69, .84)); setState(notes[4], p < .89 ? 'pre' : 'in');
+      if (now - last < 30) { requestAnimationFrame(frame); return; }   // the pixels stand still and only change tone: 30 a second is plenty
       const W = host.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
       if (W && W !== size) { size = W; cv.width = cv.height = Math.round(W * dpr); }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
@@ -997,7 +1011,7 @@ function initMission(root) {
       }
       if (map && grow > .02) {
         aim(Math.max(.03, grow));
-        // whole device pixels per dot, so the rows stay even
+          // whole device pixels per dot, so the rows stay even
         const up = Math.max(2, Math.floor(cv.width / N)), s = Math.max(1, Math.round(up * .8)), o0 = Math.floor((cv.width - up * N) / 2);
         const mid = 12 - turn - p * 150, white = isNight() ? [255, 255, 255] : P.ink, sea = isNight() ? .07 : .09, sparks = [];
         for (const c of px) {
@@ -1082,6 +1096,9 @@ function initSol(root) {
   // scroll, so the site slides over it quickly
   const lines = root.querySelector('[data-sol-lines]');
   const behind = document.querySelector('[data-mission-sticky]');
+  // the sheet before it ([data-stand], what we stand for) does the same over the time story, and slides off over the mission
+  const sheet = document.querySelector('[data-stand]'), story = document.querySelector('[data-time-sticky]');
+  const shift = (el, y) => { const v = y ? `translate3d(0,${y.toFixed(1)}px,0)` : ''; if (el && !reduce && el.style.transform !== v && el._y !== v) { el._y = v; el.style.transform = v; } };
   // the section after this one opens on a full-width field that this one slides off ([data-found-field], see
   // dive/solutions.js): there the lines stop at this section's bottom edge, and come back once the field has gone by
   const field = document.querySelector('[data-found-field]');
@@ -1097,9 +1114,14 @@ function initSol(root) {
       if (fb < vh) { t = Math.max(0, fb); b = 0; }
     }
     if (close) b = Math.max(b, Math.min(vh, vh - close.getBoundingClientRect().top));
+    const s = sheet && sheet.getBoundingClientRect();
+    if (s && s.top < vh && s.bottom > 0) { t = Math.max(0, s.top); b = Math.max(0, vh - s.bottom); }   // the lines along the sheet
     const clip = `inset(${t.toFixed(1)}px 0 ${b.toFixed(1)}px 0)`;
     if (lines && clip !== last) { last = clip; lines.style.clipPath = clip; }
-    if (behind && !reduce) { const d = Math.max(0, Math.min(vh, vh - top)); behind.style.transform = d > 0 && d < vh ? `translate3d(0,${(d * .7).toFixed(1)}px,0)` : ''; }
+    const over = y => { const d = vh - y; return d > 0 && d < vh ? d * .7 : 0; };          // covered from below: stays behind
+    const off = y => y > 0 && y < vh ? -y * .7 : 0;                                        // uncovered: already there, under it
+    if (s) shift(story, over(s.top));
+    shift(behind, (s && off(s.bottom)) || over(top));
   }
   // it only follows the scroll (Lenis scrolls the window, so it fires every frame while moving), so it runs on scroll and
   // resize, not every frame (audit, 24 Oct)

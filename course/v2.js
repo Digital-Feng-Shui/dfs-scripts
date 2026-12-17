@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.1/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.2/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -106,7 +106,7 @@ const css = `
   :root.dfs-v2 .course_content .heading-style-h3{max-width:calc(100% - 10rem)}
 }
 @media (min-width:768px) and (max-width:991px){
-  :root.dfs-v2 .course_content>.tags_box{top:calc(3rem + .475rem);right:1.5rem}
+  :root.dfs-v2 .course_content>.tags_box{top:calc(3rem + .475rem)}
 }
 :root.dfs-v2 .course_content .heading-style-h3{margin-bottom:.75rem}
 :root.dfs-v2 .v2-welcome_flow>.heading-style-h3{margin-bottom:1.25rem}
@@ -637,7 +637,7 @@ if (panel && menu) {
 
 /* ---------- the midway note (2.6) ---------- */
 
-// One field in the 2.6 card. Webflow's own form handling never hears about it: the note goes to the site's form endpoint
+// One field under the 2.6 video. Webflow's own form handling never hears about it: the note goes to the site's form endpoint
 // as a "feedback" answer, so it lands in Airtable: Feedback > Fundamentals, Segment "Midway note", text in "Anything else".
 const NOTE_HOOK = 'https://dfs-cart.thomas-aukema.workers.dev/forms';
 const note = document.querySelector('form[data-midway-form]');

@@ -148,7 +148,6 @@ html.dfs-night .cad_base-sheet{background-color:var(--brand-colors--bage)}
    once the old block is gone that line can go too. */
 .cad_demo-section{position:relative;z-index:11;overflow-x:clip;padding:0 0 1.75rem;background-color:var(--brand-colors--light-bage);border-bottom:1px dashed var(--brand-colors--dark-bage)}
 .cad_demo-section>.grid-background{opacity:.6;-webkit-mask-image:radial-gradient(ellipse 62% 70% at 50% 38%,#000 28%,transparent 100%);mask-image:radial-gradient(ellipse 62% 70% at 50% 38%,#000 28%,transparent 100%)}
-.cad_demo-section::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;opacity:.04;background-image:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/6ace89eb595e10ce42f69734_GRAIN-light.gif);background-attachment:fixed}
 .cad_wall{position:absolute;left:0;right:0;bottom:0;height:68%;pointer-events:none;background:url(https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/691db9dc168bceec0fea78a2_HERO_BG_4.avif) 50% 100%/cover no-repeat;filter:contrast(1.45) brightness(1.02);mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(#0000,#0005 34%,#000 78%);mask-image:linear-gradient(#0000,#0005 34%,#000 78%)}
 html.dfs-night .cad_wall{filter:contrast(1.45) invert(1) sepia(.55) hue-rotate(178deg) saturate(1.5) brightness(.95);mix-blend-mode:screen}
 .cad_demo-section>.padding-global{position:relative}
@@ -157,10 +156,15 @@ html.dfs-night .cad_wall{filter:contrast(1.45) invert(1) sepia(.55) hue-rotate(1
 .cad_demo:empty{aspect-ratio:1240/700;max-height:700px}
 .cad_dock{position:relative;width:100%;margin-top:4.75rem}
 .cad_dock:empty{height:63px}
+/* the scenes further down are drawn just after the page has loaded (demo.js, start): until then each keeps its room */
+[data-cadence-show]:empty{aspect-ratio:45/28}
+[data-cadence-show="how"]:empty{aspect-ratio:392/500;max-height:550px}
+[data-cadence-rhythms]:empty{min-height:55rem}
 @media (max-width:991px){
   .cad_demo:empty{aspect-ratio:392/700;max-width:392px;max-height:700px;margin:0 auto}
 }
 @media (max-width:767px){
+  [data-cadence-rhythms]:empty{min-height:44rem}
   .cad_demo-section{padding-bottom:1.25rem}
   .cad_dock{margin-top:3rem}
 }
@@ -247,9 +251,9 @@ html.dfs-night .cad_wall{filter:contrast(1.45) invert(1) sepia(.55) hue-rotate(1
 .cad_insights-section{position:relative}
 /* the board: at most 70rem wide, centred under the head. Reserves its height until demo.js has drawn it */
 .cad_insights-board{width:100%;max-width:70rem;margin:0 auto}
-.cad_insights-board:empty{min-height:60rem}
+.cad_insights-board:empty{aspect-ratio:auto;min-height:87rem}
 @media screen and (max-width:767px){
-  .cad_insights-board:empty{min-height:80rem}
+  .cad_insights-board:empty{min-height:116rem}
 }
 /* ---------- why (round 7): the menu bar, and Rhythms ---------- */
 /* id="why" (the menu bar, one card: is-single, set in the Designer) and id="rhythms" (start and stop), laid out like the

@@ -320,7 +320,8 @@ function buckets(r) {
   }
   for (let d = r.start; d < r.end; d = addDays(d, 1)) {
     const parts = dayParts(d), i = out.length;
-    const label = r.kind === 'week' ? `${DAYS[d.getDay()]}<br>${d.getDate()}` : (d.getDay() === 1 || (i === 0 && (8 - d.getDay()) % 7 > 2) ? String(d.getDate()) : '');
+    const ends = i === 0 || +addDays(d, 1) === +r.end;   // a month says only where it starts and ends, as the app does since 16 Dec
+    const label = r.kind === 'week' ? `${DAYS[d.getDay()]}<br>${d.getDate()}` : ends ? `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}` : '';
     out.push({ parts, days: sum(parts) ? 1 : 0, label, name: +d === +TODAY0 ? 'Today' : +d === +addDays(TODAY0, -1) ? 'Yesterday' : `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`, now: +d === +TODAY0 });
   }
   return out;
@@ -371,6 +372,7 @@ function drawRange(host, r, extra, hidden, chart = 'bars') {
     return `<div class="cd-col${big ? ' p-' + big.key : ''}" data-i="${i}" style="--i:${Math.min(i, 40)}">${values && b.total ? `<span class="cd-val" style="bottom:${h}%">${hm(b.total)}</span>` : ''}<div class="cd-bar" style="height:${h}%">${segs}</div></div>`;
   }).join('');
   q('[data-xl]').innerHTML = list.map(b => `<span class="cd-x${b.now ? ' is-now' : ''}"><span>${b.label}</span></span>`).join('');
+  q('[data-xl]').classList.toggle('is-ends', r.kind === 'month');
   q('[data-detail]').innerHTML = '';
   const next = q('[data-step="1"]'), can = stepRange(r, 1).start <= NOW;
   next.disabled = !can;
@@ -792,8 +794,6 @@ function initProblemScenes() {
     document.addEventListener('visibilitychange', () => { next(); tick(); });
   });
 }
-// after start() has drawn the hosts (it runs as this module finishes, or on DOMContentLoaded)
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initProblemScenes)); else setTimeout(initProblemScenes);
 
 /* ---------- "Why Cadence" (round 7): the menu bar, and Rhythms ([data-cadence-show="menubar" | "rhythms"]) ----------
    menubar: the top right of the screen, close up, as the Mac draws it: Cadence's item (MenuDot: the diamond in the
@@ -814,7 +814,7 @@ const rhToast = (msg, tag = 'Focus') => `<div class="cd-rh-toast${msg.length > 5
 // The app's own words (Pro.sayWhatChanged, Pulls.count / Pulls.what): on start, and on stop with the session summed up
 const RH_START = `YouTube and X closed while you're on ${P.cw.name}.`, RH_STOP = 'Open again: the clock stopped. 3 pulls in 1h 12m: YouTube ×2, X.';
 Object.assign(VIGNETTE, {
-  menubar: () => `<div class="cd-ps cd-mb is-ticked"><div class="cd-ps-screen"><div class="cd-mb-bar"><span class="cd-mb-apple"></span><b></b><i></i><i></i><i></i><i></i><span class="cd-mb-gap"></span>${mbItem('dfs', '<span class="cd-mb-roll"><span>1:02</span><span>1:03</span></span>')}${MAC_ITEMS}<span class="cd-mb-date">Fri 12 Dec&nbsp;&nbsp;14:32</span></div><div class="cd-mb-win"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(5)}</div></div></div></div>`,
+  menubar: () => `<div class="cd-ps cd-mb is-ticked"><div class="cd-ps-screen"><div class="cd-mb-bar"><span class="cd-mb-apple"></span><b></b><i></i><i></i><i></i><i></i><span class="cd-mb-gap"></span>${mbItem('dfs', '<span class="cd-mb-roll"><span>1:02</span><span>1:03</span></span>')}${MAC_ITEMS}<span class="cd-mb-date">${DAYS[NOW.getDay()]} ${NOW.getDate()} ${MONTHS[NOW.getMonth()].slice(0, 3)}&nbsp;&nbsp;14:32</span></div><div class="cd-mb-win"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(5)}</div></div></div></div>`,
   rhythms: () => `<div class="cd-ps cd-rh is-on"><div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span><span class="cd-rh-mstar">${STAR}</span>${psItem('0:00')}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div>${rhToast(RH_START)}</div></div>`,
   'rhythms-stop': () => `<div class="cd-ps cd-rh is-on" data-rh-stop><div class="cd-ps-screen"><div class="cd-ps-mbar"><i></i><i></i><i></i><i></i><i></i><span></span><span class="cd-rh-mstar">${STAR}</span>${psItem('')}<i></i><i></i><i></i></div><div class="cd-ps-doc"><div class="cd-ps-doc-bar"><i></i><i></i><i></i></div><div class="cd-ps-doc-text"><b></b>${'<i></i>'.repeat(16)}</div></div>${rhToast(RH_STOP)}</div></div>`,
 });
@@ -893,7 +893,6 @@ function initTogetherScenes() {
     toast.addEventListener('pointerleave', () => rh.classList.remove('is-held'));
   });
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initTogetherScenes)); else setTimeout(initTogetherScenes);
 
 /* ---------- Works With Rhythms (round 9): the Rhythms window, making a Cadence rhythm ----------
    [data-cadence-rhythms]: the Rhythms app as the site draws it on /rhythms (the same rhythms-app_* classes from the
@@ -1100,7 +1099,6 @@ function initRhythmsApp() {
     else if (e.intersectionRatio < 0.5 && t) { clearTimeout(t); t = 0; }
   }, { threshold: [0, 0.5] }).observe(frame);
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initRhythmsApp)); else setTimeout(initRhythmsApp);
 
 /* ---------- How It Works (round 6): one window, Cadence's panel one pane wide ----------
    [data-cadence-show="how"]: the three panes as the app draws them (the demo's own pane code and sample, so the to-do
@@ -1205,7 +1203,6 @@ function initHow() {
   new IntersectionObserver(([e]) => { if (seen !== e.isIntersecting) { seen = e.isIntersecting; run(); } }, { threshold: 0.35 }).observe(win);
   document.addEventListener('visibilitychange', run);
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(initHow)); else setTimeout(initHow);   // after start() has drawn the window
 function buildVignette(host) {
   const make = VIGNETTE[host.dataset.cadenceShow];
   if (!make) return;
@@ -2116,6 +2113,8 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 .cd-x{position:relative;flex:1 1 0;min-width:0}
 .cd-x span{position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:9u;line-height:1.35;color:var(--soft);white-space:nowrap;text-align:center}
 .cd-x.is-now span{color:var(--ink)}
+.cd-xl.is-ends .cd-x:first-child span{left:0;transform:none}
+.cd-xl.is-ends .cd-x:last-child span{left:auto;right:0;transform:none}
 .cd-detail{display:flex;flex-direction:column;gap:4u;height:34u;font-size:10u;line-height:1.4;white-space:nowrap;overflow:hidden}
 .cd-detail>span{display:flex;align-items:center;gap:12u;min-width:0}
 .cd-detail>span+span{font-size:9u}
@@ -2481,12 +2480,26 @@ function buildDock(host) {
 }
 
 
+/* Only what opens on the first screen is drawn at once: the demo and the Dock. The scenes further down follow after the
+   page has loaded, one at a time in the browser's idle moments, so no single task holds the page up; page.css keeps
+   their room while they are empty. Whoever lands lower down (a #link, a reload halfway) gets them all straight away, and
+   so does anyone who scrolls, clicks or presses a key before they are done. */
 function start() {
-  const hosts = document.querySelectorAll('[data-cadence-demo]'), shows = document.querySelectorAll('[data-cadence-show]'), docks = document.querySelectorAll('[data-cadence-dock]');
-  if (!hosts.length && !shows.length && !docks.length) return;
+  const all = s => [...document.querySelectorAll(s)], hosts = all('[data-cadence-demo]'), shows = all('[data-cadence-show]'), docks = all('[data-cadence-dock]'), app = all('[data-cadence-rhythms]');
+  if (!hosts.length && !shows.length && !docks.length && !app.length) return;
   injectCSS();
   docks.forEach(buildDock);
   hosts.forEach(build);
-  shows.forEach(h => (h.dataset.cadenceShow === 'insights' ? buildShow : buildVignette)(h));
+  const draw = (...names) => shows.filter(h => names.includes(h.dataset.cadenceShow)).forEach(h => (h.dataset.cadenceShow === 'insights' ? buildShow : buildVignette)(h));
+  const jobs = [() => { draw('fn', 'merge'); initProblemScenes(); }, () => { draw('how'); initHow(); }, () => draw('insights'), () => { draw('menubar', 'rhythms', 'rhythms-stop'); initTogetherScenes(); }, initRhythmsApp];
+  const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll', 'beforeprint'], idle = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 600 }) : fn => setTimeout(fn, 60);
+  const done = () => { events.forEach(e => removeEventListener(e, rest, true)); if (window.ScrollTrigger) window.ScrollTrigger.refresh(); };
+  const rest = () => { if (!jobs.length) return; while (jobs.length) jobs.shift()(); done(); };
+  const next = () => { if (!jobs.length) return; jobs.shift()(); if (jobs.length) idle(next); else done(); };
+  if (location.hash || scrollY > 0) { rest(); return; }
+  events.forEach(e => addEventListener(e, rest, { capture: true, passive: true }));
+  let begun = false;
+  const begin = () => { if (!begun) { begun = true; idle(next); } };
+  if (document.readyState === 'complete') begin(); else { addEventListener('load', begin, { once: true }); setTimeout(begin, 4000); }   // a slow picture or tracker never holds them back
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

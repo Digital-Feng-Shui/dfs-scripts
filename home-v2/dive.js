@@ -3,7 +3,7 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.5.1/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.6.0/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
@@ -21,6 +21,8 @@
      - v0.5.1 (18 Dec): the sheet's two pictures run their story over a longer stretch (the blue state lands near the
        top of the screen); a line break set in Webflow is kept in the big lines and their notes (see brLines), and
        the sheet's heading keeps one sentence per line on phones too
+     - v0.6.0 (18 Dec): the tools (Tinko, Rhythms, Cadence) share one row and are picked from a Dock with only our
+       own apps in it (see initTools); Cadence's demo from /cadence joins, loaded when it is opened
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
@@ -1077,6 +1079,7 @@ function initMission(root) {
 function initSol(root) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   injectCSS();
+  initTools(root);   // before main.js starts the Rhythms window and before the demos load, so only the first tool is laid out
   // the app icons. main.js's Rhythms app takes them from the Rhythms page's marquee chips; on this page there are
   // none, so a hidden set goes in now (dive.js runs before main.js's DOMContentLoaded start). Tinko's Dock uses them too.
   const CDN = 'https://cdn.prod.website-files.com/67f2341f69b4c6d58de38b9d/';
@@ -1166,6 +1169,71 @@ function initSol(root) {
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); loadSol(); } }, { rootMargin: '200% 0px' }).observe(root);
 }
 
+/* ---------- the tools, picked from a Dock ([data-tools]) ----------
+   Rim, 18 Dec: the homepage gets a part for courses and a part for tools, and the tools are picked from a Mac's Dock
+   with only our own apps in it. "People know what the Dock is", and three icons on one bar read as a suite.
+   What it has to say: these three live on your Mac, side by side; press one and it shows what it does.
+
+     [data-tools]                 the part (.sol_tools)
+     [data-tool="tinko"]          an icon in the Dock (.sol_dock-item), its name inside (.sol_dock-name); the script
+                                  adds the picture (cadence/dock/*.webp, a day and a night one)
+     [data-tool-panel="tinko"]    what that tool shows: the row with its words and its demo
+
+   The open tool is the Dock's own sign for it: the icon is larger and has the dot under it, and its name stands
+   above. Only the open tool's row is laid out, so a demo that isn't shown is off screen to its own script and
+   rests. Cadence's demo (cadence/demo.js, the one on /cadence) is fetched when the Dock comes near and started the
+   first time Cadence is opened. A row comes in from the side it lies on in the Dock. */
+function initTools(root) {
+  const host = root.querySelector('[data-tools]');
+  if (!host) return;
+  const tabs = [...host.querySelectorAll('[data-tool]')], panels = [...host.querySelectorAll('[data-tool-panel]')];
+  const panelOf = t => panels.find(p => p.dataset.toolPanel === t.dataset.tool);
+  if (tabs.length < 2 || !tabs.every(panelOf)) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const icon = n => new URL(`../cadence/dock/${n}.webp`, import.meta.url).href;
+  const img = (n, cls) => `<img class="${cls}" src="${icon(n)}" alt="" width="96" height="96" loading="lazy" decoding="async">`;
+  tabs[0].parentElement.setAttribute('role', 'tablist');
+  tabs.forEach(t => {
+    const name = t.dataset.tool, panel = panelOf(t);
+    t.setAttribute('role', 'tab'); t.id = `tool-tab-${name}`;
+    t.insertAdjacentHTML('afterbegin', `<span class="sol_dock-icon" aria-hidden="true">${img(name, 'is-day')}${img(name + '-night', 'is-night')}</span>`);
+    panel.id = panel.id || `tool-${name}`; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', t.id); t.setAttribute('aria-controls', panel.id);
+  });
+
+  const cadenceURL = new URL(`../cadence/demo${MIN}.js`, import.meta.url).href;
+  let cadence = false;
+  const startCadence = () => { if (cadence) return; cadence = true; import(cadenceURL).catch(e => { cadence = false; console.warn('[tools] the Cadence demo did not load', e); }); };
+
+  let at = -1;
+  const show = i => {
+    if (i === at || !tabs[i]) return;
+    host.style.setProperty('--tool-dir', i > at ? 1 : -1);
+    host.classList.toggle('is-moving', at >= 0 && !reduce);
+    at = i;
+    tabs.forEach((t, k) => { t.classList.toggle('is-on', k === i); t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; panelOf(t).classList.toggle('is-active', k === i); });
+    if (tabs[i].dataset.tool === 'cadence' && host.querySelector('[data-cadence-demo]')) startCadence();
+    // the page below moved: anything that measured it measures again
+    requestAnimationFrame(() => { if (window.ScrollTrigger) window.ScrollTrigger.refresh(); });
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => show(i));
+    t.addEventListener('keydown', e => {
+      const k = e.key, to = k === 'ArrowRight' ? (i + 1) % tabs.length : k === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length : k === 'Home' ? 0 : k === 'End' ? tabs.length - 1 : k === 'Enter' || k === ' ' ? i : -1;
+      if (to < 0) return;
+      e.preventDefault(); e.stopPropagation(); show(to); tabs[to].focus();
+    });
+  });
+  show(0);
+  host.classList.add('is-ready');
+
+  // Cadence's demo is fetched ahead, so opening it doesn't wait for the download
+  if (host.querySelector('[data-cadence-demo]')) new IntersectionObserver((es, o) => {
+    if (!es[0].isIntersecting) return;
+    o.disconnect();
+    const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = cadenceURL; document.head.append(l);
+  }, { rootMargin: '100% 0px' }).observe(host);
+}
+
 function injectCSS() {
   if (document.getElementById('dive-css')) return;
   const css = `
@@ -1211,6 +1279,32 @@ html.v2-ready .navbar_component{transition:transform .9s cubic-bezier(.625,.05,0
 html.v2-ready:not(.v2-top) .navbar_component{transition-delay:.15s}
 html.v2-ready.v2-top .navbar_component{transition-duration:.55s}
 html.v2-ready.v2-top.v2-just .navbar_component{transition-duration:.9s}
+/* the tools' Dock: the resting look is on the Webflow classes (sol_dock*); here the picture the script adds, night,
+   and the states: hover, the open tool, the row that is shown */
+[data-tools] [data-tool]{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+[data-tools] [data-tool]:focus-visible{outline:2px solid var(--brand-colors--blue);outline-offset:2px;border-radius:1.2em}
+.sol_dock-icon{display:block;width:100%;aspect-ratio:1}
+.sol_dock-icon img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .28em .4em rgba(40,36,30,.3))}
+html.dfs-night .sol_dock-icon .is-day,html:not(.dfs-night) .sol_dock-icon .is-night{display:none}
+html.dfs-night .sol_dock{background-color:rgba(41,39,36,.5);box-shadow:inset 0 0 0 1px rgba(251,247,239,.14),0 1.8em 3em -2em rgba(0,0,0,.6)}
+html.dfs-night .sol_dock-name{background-color:#e6e0d6;color:#1e1c1a}
+html.dfs-night .sol_dock-item{color:#e6e0d6}
+[data-tools].is-ready [data-tool]{transition:width .5s cubic-bezier(.16,1,.3,1)}
+[data-tools].is-ready [data-tool]::after{content:"";position:absolute;left:50%;bottom:.22em;width:.3em;height:.3em;margin-left:-.15em;border-radius:50%;background:currentColor;opacity:0;transition:opacity .3s}
+[data-tools].is-ready [data-tool].is-on::after{opacity:.75}
+[data-tools].is-ready .sol_dock-name{opacity:0;transform:translateY(.45em);transition:opacity .35s,transform .5s cubic-bezier(.16,1,.3,1)}
+[data-tools].is-ready [data-tool].is-on .sol_dock-name,[data-tools].is-ready [data-tool]:focus-visible .sol_dock-name{opacity:1;transform:none}
+[data-tools].is-ready [data-tool].is-on{width:var(--dock-open,5.9em)}
+@media (hover:hover){
+  [data-tools].is-ready [data-tool]:hover:not(.is-on){width:var(--dock-hover,5em)}
+  [data-tools].is-ready [data-tool]:hover .sol_dock-name{opacity:1;transform:none}
+  [data-tools].is-ready .sol_dock:hover [data-tool].is-on:not(:hover) .sol_dock-name{opacity:0}
+}
+[data-tools].is-ready [data-tool-panel]:not(.is-active){display:none}
+[data-tools].is-moving [data-tool-panel].is-active{animation:tool-in .6s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes tool-in{from{opacity:0;transform:translateX(calc(var(--tool-dir,1)*2rem))}}
+[data-cadence-demo]:empty{aspect-ratio:var(--cadence-room,704/690)}
+@media (prefers-reduced-motion: reduce){[data-tools].is-ready [data-tool],[data-tools].is-ready .sol_dock-name{transition:none}}
 @media (prefers-reduced-motion: reduce){html.v2-ready .navbar_component{transition-duration:.01s!important}}
 @media (prefers-reduced-motion: reduce){[data-dive-cue-text],[data-dive-cue-line]::after{animation:none}[data-dive-cue-line]::after{transform:scaleY(1)}.dive-wi,.dive-ra,.dive-rb{transition:none}}
 `;

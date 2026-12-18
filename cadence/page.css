@@ -368,3 +368,8 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
   .cad_problem-half{--pt:1.5rem;--px:1rem;--pb:1.75rem;--gap:1.5rem}
   .cad_base-tray::before,.cad_insights-board::before{inset:-5px -1px}
 }
+
+/* ---------- 18 Dec: the icon follows day and night (Rim) ----------
+   Night: the same clouds in the site's navy, the Clock in cream. A thin light edge keeps the dark tile apart from the navy page. */
+html.dfs-night .cad_hero-icon,html.dfs-night .cad_buy-icon{content:url(icon-512-night.webp);box-shadow:0 0 0 1px rgba(251,247,239,.16),0 .04em .1em rgba(0,0,0,.4)}
+html.dfs-night img[src*="dock/cadence.webp"]{content:url(dock/cadence-night.webp)}

@@ -1832,8 +1832,8 @@
   // COURSE PLAYER — /courses/fundamentals
   // (was Slater Course.js)
   // =========================================================
-  // demo: /helper-test shows one lesson in the real player. Nothing is read from or saved to the
-  // member's progress, there's no onboarding, and the menu is only for show.
+  // demo (no page asks for it since /helper-test went, 17 Dec): one lesson in the real player. Nothing is read
+  // from or saved to the member's progress, there's no onboarding, and the menu is only for show.
   function dfsCourse(opts) {
     const DEMO = !!(opts && opts.demo);
     // V2 (lessonsFromMenu): lesson switches ease in (text block, cards over the player) instead of cutting
@@ -2712,6 +2712,13 @@
         var nativeErrors = false;
         function attachSrc(playSrc) {
           playing = playSrc;
+          // hls.js loads async: on a slow link it can come in after the player was set up. Asked again here, at the
+          // first play, so Chrome still gets its 720p start and Firefox/Zen a player at all (not their stuck native try)
+          if (!hlsJsOk && window.Hls && Hls.isSupported()) {
+            hlsJsOk = true;
+            isSafariNative = !!video.canPlayType('application/vnd.apple.mpegurl') && (isIOS || isSafari);
+            canUseHlsJs = !isSafariNative;
+          }
           if (isSafariNative) {
             video.preload = (isLazyTrue || isLazyMeta) ? 'auto' : video.preload;
             video.src = playSrc;
@@ -3176,7 +3183,8 @@
         return h > 0 ? (h + ':' + pad2(m) + ':' + pad2(r)) : (pad2(m) + ':' + pad2(r));
       }
 
-      function setText(nodes, text) { nodes.forEach(function (n) { n.textContent = text; }); }
+      // written only when it changes (timeupdate fires about 4 times a second, the text changes once a second)
+      function setText(nodes, text) { nodes.forEach(function (n) { if (n.textContent !== text) n.textContent = text; }); }
       // Helper: Choose best HLS level by resolution --- */
       function bestLevel(levels) {
         if (!levels || !levels.length) return null;
@@ -3489,7 +3497,6 @@
         }
       }
 
-      document.querySelector("[test-button]")?.addEventListener("click", coverIn);
       gate();
       window.dfsOnboarding = { coverIn, coverOut };
     })();
@@ -4687,12 +4694,16 @@
     // Run on initial page load
     initAdvancedFormValidation();
 
-    // Run again when DOM changes (for dynamically loaded content) — at most once
-    // per frame, however many elements animations add or remove in between
+    // Run again when a form wrapper is added later (dynamically loaded content) — at most once per frame.
+    // Only added [data-form-validate] wrappers (or elements holding one) count: a wrapper is only ever set up
+    // once, so text and other elements coming and going (timers, players, animations) have nothing to set up
+    const holdsForm = function (n) {
+      return n.nodeType === 1 && (n.matches('[data-form-validate]') || !!n.querySelector('[data-form-validate]'));
+    };
     let recheckQueued = false;
     const observer = new MutationObserver(function (mutations) {
       if (recheckQueued) return;
-      if (!mutations.some(m => m.addedNodes.length > 0)) return;
+      if (!mutations.some(m => Array.prototype.some.call(m.addedNodes, holdsForm))) return;
       recheckQueued = true;
       requestAnimationFrame(function () {
         recheckQueued = false;
@@ -4730,29 +4741,6 @@
         setTimeout(() => location.reload(), 1000);
       });
     }
-  }
-
-  // =========================================================
-  // ONE-SHOT RACE BARS — /one-shot-setup hero
-  // The blue "one-shot" bar snaps full, the grey "by hand" bar crawls after it.
-  // Finds the bars by their Webflow classes: .oneshot-race > .oneshot-race_bar
-  // (.is-macro = the fast one). Rename those classes and this stops running.
-  // =========================================================
-  function dfsRaceBars() {
-    if (typeof gsap === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    document.querySelectorAll('.oneshot-race').forEach(function (race) {
-      var fast = race.querySelectorAll('.oneshot-race_bar.is-macro');
-      var slow = race.querySelectorAll('.oneshot-race_bar:not(.is-macro)');
-
-      gsap.timeline({
-        delay: 0.3,
-        scrollTrigger: { trigger: race, start: 'top 90%' }
-      })
-        .from(fast, { width: 0, duration: 0.35, ease: 'power4.out' })
-        .from(slow, { width: 0, duration: 2.6, ease: 'power1.inOut' }, '<');
-    });
   }
 
   // =========================================================
@@ -5243,7 +5231,7 @@
         e.stopPropagation();   // the page's own keys (the video's arrows, Esc) stay out of the typing
         if (e.key === 'Enter') { e.preventDefault(); attempt(); }
         else if (e.key === 'Escape' && opts.onEscape) opts.onEscape();
-        else if (/^(Arrow|Home|End|Page)/.test(e.key) || e.key === 'Tab' && false) e.preventDefault();
+        else if (/^(Arrow|Home|End|Page)/.test(e.key)) e.preventDefault();
       });
       // Reached with Tab, the text shows a ring (is-keyed); after a click or a tap the caret is sign enough.
       var pointed = -1e4;
@@ -5492,6 +5480,7 @@
     var sun = null, moments = [], firstEvening = 0;
     var smooth = function (t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
     function plan() {
+      stale = true;
       var p = PLACES[S.zone];
       sun = sunTimes(p[1], p[2], offsetOf(S.zone));
       var rise = sun.rise == null ? 7 * 60 : sun.rise, set = sun.set == null ? 19 * 60 : sun.set;
@@ -5589,16 +5578,24 @@
     var lampEl = q('lamp'), kelvinEl = q('kelvin'), ruler = q('ruler'), pin = demo.querySelector('.rhythms-ap_pin'), fold = q('fold'), full = q('full');
     var iconEl = demo.querySelector('[data-amber-icon]'), clockEl = demo.querySelector('[data-amber-clock]'), hint = demo.querySelector('[data-amber-hint]');
     var TITLE = { day: 'Daytime', sunset: 'Sunset', bedtime: 'Bedtime' }, MARK = { day: 'sun', sunset: 'sunset', bedtime: 'moon' };
-    var now = 0, held = null, open = false, shownIcon = null;
+    var now = 0, held = null, open = false, shownIcon = null, shownOpen = null;
+    // Off screen nothing is painted; stale says something besides the clock changed since the last paint (the day's
+    // plan, night and day, the size, the font). colours: the curve's colours, read from the CSS once per change
+    var paintedAt = null, stale = true, colours = null;
 
     // Today's light as a pixel curve (Light.Timeline): cool at the top, warm at the bottom, two points a pixel.
     // Dashed hairlines mark sunrise and sunset, a blue one marks now, and a pixel sun or moon rides the curve.
     function draw(kNow) {
       var w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
-      if (!w || !h) return;
+      if (!w || !h) { stale = true; return; }   // no size yet: tried again on the next scroll
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-      var c = canvas.getContext('2d'), cs = getComputedStyle(panel);
-      var ink = cs.getPropertyValue('--ap-ink').trim(), soft = cs.getPropertyValue('--ap-soft').trim(), line = cs.getPropertyValue('--ap-line').trim(), calm = cs.getPropertyValue('--ap-calm').trim();
+      var c = canvas.getContext('2d');
+      if (!colours) {
+        var cs = getComputedStyle(panel);
+        colours = { ink: cs.getPropertyValue('--ap-ink').trim(), soft: cs.getPropertyValue('--ap-soft').trim(), line: cs.getPropertyValue('--ap-line').trim(),
+          calm: cs.getPropertyValue('--ap-calm').trim(), font: getComputedStyle(subEl).fontFamily };
+      }
+      var ink = colours.ink, soft = colours.soft, line = colours.line, calm = colours.calm;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, w, h);
       var cell = 2, inset = 8, top = 8, base = h - 22, span = w - inset * 2;
@@ -5611,7 +5608,7 @@
       [sun.rise, sun.set].forEach(function (m) { if (m != null) hair(X(m), soft, 0.7); });
       c.fillStyle = line;
       c.fillRect(inset, base, span, 1);
-      c.font = '9px ' + getComputedStyle(subEl).fontFamily;
+      c.font = '9px ' + colours.font;
       c.textBaseline = 'middle';
       for (var hour = 0; hour <= 24; hour += 6) {
         var px = Math.round(inset + hour / 24 * span);
@@ -5639,6 +5636,7 @@
     // What the screen has right now: the day's curve, or while the ruler is held the light it's on
     var applied = function () { return held != null ? S[phaseAt(now)] : kelvinAt(now); };
     function paint() {
+      paintedAt = now; stale = false;
       var phase = phaseAt(now), k = held != null || !S.on ? S[phase] : kelvinAt(now);
       titleEl.textContent = S.on ? TITLE[phase] : 'Off';
       subEl.textContent = status(now);
@@ -5661,9 +5659,15 @@
       wake.querySelector('b').textContent = clock(S.wake);
       bed.querySelector('b').textContent = clock(S.wake - S.hours * 60);
       bed.querySelector('em').textContent = S.hours + ' h before';
-      full.innerHTML = rollWord(open ? 'Hide settings' : 'Full settings');
-      full.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open !== shownOpen) {   // rebuilt only when it opens or closes
+        shownOpen = open;
+        full.innerHTML = rollWord(open ? 'Hide settings' : 'Full settings');
+        full.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
     }
+    // The scroll's paint: skipped when the clock hasn't moved and nothing else changed (the same picture again)
+    function repaint() { if (stale || now !== paintedAt) paint(); }
+    function invalidate() { stale = true; colours = null; }
 
     // ---------- the screen: one fixed layer that multiplies the page ----------
     var veil = null, lastK = null, inView = 0, away = 0;
@@ -5732,7 +5736,7 @@
       now += (want - now) * (1 - Math.pow(0.88, dt / 16.7));
       if (Math.abs(want - now) < 0.4) { now = want; glide = 0; lastFrame = 0; }
       else glide = requestAnimationFrame(glideStep);
-      paint();
+      repaint();
       warm();
     }
     function follow(jump) {
@@ -5747,9 +5751,12 @@
       var p = Math.min(1, Math.max(0, (-r.top - lead) / Math.max(1, r.height - rest - lead)));
       want = reduce ? 1440 + S.wake - S.hours * 60 + 30 : evening(p);
       away = r.bottom < rest ? smooth((rest - r.bottom) / (vh * 0.35)) : 0;   // morning, as you move on: back before the next section is well in view
+      var was = inView;
       inView = r.top > vh || r.bottom < 0 ? 0 : 1;
       hint.style.opacity = p > 0.04 || reduce ? 0 : 1;
-      if (jump === true || reduce || !inView) { cancelAnimationFrame(glide); glide = 0; lastFrame = 0; now = want; paint(); warm(); return; }
+      // Off screen only the warm layer follows (it fades out there); the panel is painted once it's back in view
+      if (jump === true || reduce || !inView) { cancelAnimationFrame(glide); glide = 0; lastFrame = 0; now = want; if (inView || jump === true) repaint(); warm(); return; }
+      if (!was) repaint();   // back in view: first what the clock stood at, then the glide on from there, as before
       if (!glide) glide = requestAnimationFrame(glideStep);
     }
     plan();
@@ -5760,10 +5767,13 @@
     }
     var ticking = false;
     var ask = function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; follow(); }); } };
+    var night = function () { return document.documentElement.classList.contains('dfs-night'); }, wasNight = night();
     window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', ask);
-    new MutationObserver(ask).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });   // night and day: the curve's colours
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ask);
+    window.addEventListener('resize', function () { invalidate(); ask(); });
+    // night and day: the curve's colours. Only when they swap: <html> also changes class at every scroll start and stop
+    new MutationObserver(function () { var n = night(); if (n === wasNight) return; wasNight = n; invalidate(); ask(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { invalidate(); ask(); });
     follow(true);
   }
 
@@ -6316,8 +6326,6 @@
     function fit() { app.style.transform = 'scale(' + (frame.clientWidth / (parseFloat(getComputedStyle(frame).getPropertyValue('--rhythms-app-fit')) || W)) + ')'; }
     fit();
     if ('ResizeObserver' in window) new ResizeObserver(fit).observe(frame);
-    var shot = document.querySelector('.rhythms-window_image');
-    if (shot) shot.classList.add('is-replaced');
 
     // ---------- icons ----------
     var svg = function (w, inner, extra) {
@@ -6641,13 +6649,11 @@
     };
     [kindSec, limitSec].forEach(function (el) { $('.rhythms-app_label', el).appendChild(make('span', 'rhythms-app_sec-lock', ICON.sealed)); });
     var whatLabel = $('.rhythms-app_label', sec.what);
-    var locksEl = $('.rhythms-app_locks');
 
     // When: the switch, then the times folded underneath it
     var alldayRow = $('.rhythms-app_allday');
     var alldayToggle = $('[data-app-allday]');
     var chartEl = $('[data-app-chart]');
-    var winTpl = $('[data-app-when]');
     var addTime = $('.rhythms-app_add-time', sec.when);
     var fold = make('div', 'rhythms-app_fold');
     sec.when.insertBefore(fold, chartEl);
@@ -6663,7 +6669,6 @@
     fold.appendChild(addRow);
     addRow.appendChild(addTime);
     sec.when.appendChild(alwaysHintRow);
-    if (winTpl) winTpl.remove();   // the old days-and-times box: each time is a ruler now
     var segTpl = $('[data-app-template="seg"]');
 
     // What closes: chips, search with results, the groups, adult sites
@@ -6693,10 +6698,7 @@
     // Lock: the tiles in the app's order (No lock, Sealed, Type to unlock), the line under them, then the
     // effort slider, 1 to 10 minutes of typing (EffortSlider.swift); Sealed first asks about the hours
     // around it. Under all of it the tip, which turns into a warning past 7 minutes
-    var sealedTile = $('[data-app-lock="sealed"]'), typeTile = $('[data-app-lock="type"]');
-    if (typeTile && typeTile.nextElementSibling === sealedTile) locksEl.insertBefore(sealedTile, typeTile);
-    var oldEfforts = $('[data-app-efforts]');   // the four chips the slider replaced
-    if (oldEfforts) oldEfforts.remove();
+    var sealedTile = $('[data-app-lock="sealed"]');
     var noteEl = $('[data-app-lock-note]');
     var tipEl = $('[data-app-tip]'), tipBox = tipEl.closest('.rhythms-app_tip'), tipLabel = $('.rhythms-app_tip-label', tipBox);
     var effortBox = make('div', 'rhythms-app_effort-box',
@@ -6726,8 +6728,7 @@
     $$('[data-app-card]').forEach(addStack);
 
     // The top of the list, as in the app since 24 Nov: the small DFS star and "Rhythms" on the mountains, no by line
-    var headEl = $('.rhythms-app_head'), titleEl = $('.rhythms-app_title'), byEl = $('.rhythms-app_by');
-    if (byEl) byEl.remove();
+    var headEl = $('.rhythms-app_head'), titleEl = $('.rhythms-app_title');
     if (headEl && titleEl) {
       headEl.classList.add('is-lockup');
       titleEl.parentNode.classList.add('rhythms-app_lockup');
@@ -7329,10 +7330,15 @@
         setRow('Cheat protection', 'Keeps your blocks on at all times. Rhythms opens at login and comes back when closed.', setButton('cheat', 'TURN OFF'))]);
     edit.appendChild(settingsEl);
     $$('[data-set]', settingsEl).forEach(function (b) { roll(b, b.textContent); });
+    // Runs on every class change of <html> too (the night button keeps its choice in localStorage); the chips are
+    // only touched when the choice changed, as <html> also changes class at every scroll start and stop (Lenis)
+    var shownLook = null;
     function paintLooks() {
       var stored = null;
       try { stored = localStorage.getItem('dfs-theme'); } catch (e) {}
       var mode = stored === 'night' ? 'dark' : stored === 'day' ? 'light' : 'system';
+      if (mode === shownLook) return;
+      shownLook = mode;
       $$('[data-set-look]', settingsEl).forEach(function (c) { c.classList.toggle('is-on', c.getAttribute('data-set-look') === mode); });
     }
     paintLooks();
@@ -8627,6 +8633,16 @@
     });
   }
 
+  // Memberstack is on this page: loaded, or its script tag is there (it loads deferred). Pages without it
+  // (/rhythms, /rhythms-ios, /meet-tinko, …) give up at once instead of asking for 5 s.
+  function memberstackOnPage() {
+    return !!window.$memberstackDom || !!document.querySelector('script[data-memberstack-app]');
+  }
+  // whenMemberstackReady, but only where Memberstack is on the page (elsewhere fn never runs, as after the 5 s)
+  function whenMemberstackHere(fn) {
+    if (memberstackOnPage()) whenMemberstackReady(fn);
+  }
+
   // =========================================================
   // GREETING — "Hi Rim 👋" when we know the member's first name, otherwise just "Hi 👋".
   // Put data-greet-name on the name span. styles.css hides it until a name is found,
@@ -8634,6 +8650,7 @@
   // =========================================================
   function dfsGreeting() {
     var els = document.querySelectorAll('[data-greet-name]');
+    if (!memberstackOnPage()) return;
     var tries = 0;
     function show(name) {
       els.forEach(function (el) {
@@ -8700,32 +8717,6 @@
         });
       }
       setTimeout(zip, 400);
-    });
-  }
-
-  // =========================================================
-  // ONE-SHOT TIME BARS — /one-shot-setup table
-  // Each "by hand" cell has a bar: .oneshot-compare_bar > .oneshot-compare_bar-fill.
-  // Its length comes from the minutes in the cell's text (~15 min = the longest = full),
-  // so changing a time in Webflow changes the bar too. The bars grow in on scroll.
-  // =========================================================
-  function dfsTimeBars() {
-    document.querySelectorAll('.oneshot-compare_table').forEach(function (table) {
-      var rows = [].slice.call(table.querySelectorAll('.oneshot-compare_bar')).map(function (bar) {
-        var m = (bar.parentNode.textContent || '').match(/(\d+(?:[.,]\d+)?)/);
-        return { fill: bar.querySelector('.oneshot-compare_bar-fill'), min: m ? parseFloat(m[1].replace(',', '.')) : 0 };
-      }).filter(function (r) { return r.fill; });
-      var max = Math.max.apply(null, rows.map(function (r) { return r.min; }).concat(1));
-      rows.forEach(function (r) { r.fill.style.width = (r.min / max * 100) + '%'; });
-
-      if (typeof gsap === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      gsap.from(rows.map(function (r) { return r.fill; }), {
-        width: 0,
-        duration: 1.1,
-        ease: 'power2.out',
-        stagger: 0.08,
-        scrollTrigger: typeof ScrollTrigger !== 'undefined' ? { trigger: table, start: 'top 80%' } : undefined
-      });
     });
   }
 
@@ -8870,39 +8861,6 @@
       });
     });
     cols.forEach(function (col) { observer.observe(col); });
-  }
-
-  // Star rating ([data-stars] on a row of star icons; value = delay in seconds, default 0.9):
-  // the stars pop in one by one, and give a little wave when you hover the row.
-  function dfsStars() {
-    if (typeof gsap === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.querySelectorAll('[data-stars]').forEach(function (row) {
-      var stars = Array.prototype.slice.call(row.children);
-      gsap.from(stars, {
-        scale: 0,
-        rotation: -45,
-        opacity: 0,
-        duration: 0.6,
-        ease: 'back.out(3)',
-        stagger: 0.08,
-        delay: parseFloat(row.getAttribute('data-stars')) || 0.9
-      });
-      var waving = false;
-      row.addEventListener('mouseenter', function () {
-        if (waving) return;
-        waving = true;
-        gsap.to(stars, {
-          y: -4,
-          duration: 0.18,
-          ease: 'power2.out',
-          stagger: 0.05,
-          yoyo: true,
-          repeat: 1,
-          onComplete: function () { waving = false; }
-        });
-      });
-    });
   }
 
   // =========================================================
@@ -9138,7 +9096,7 @@
   }
 
   // =========================================================
-  // TINKO ADD-ON — lesson 0.3 in the course (and /helper-test)
+  // TINKO ADD-ON — lesson 0.3 in the course
   // Sets <html data-tinko="owned|locked">. styles.css then shows the [data-tinko-show="owned"] or
   // [data-tinko-show="locked"] pieces, and blurs the [data-tinko-gate] block (install + connect) with a
   // lock on top while locked; the block's content is made inert so nothing in it can be clicked.
@@ -9193,7 +9151,7 @@
     if (force === 'owned' || force === 'locked') set(force);
     else {
       set('locked');
-      whenMemberstackReady(function () {
+      whenMemberstackHere(function () {
         if (!window.$memberstackDom) return;
         window.$memberstackDom.getCurrentMember().then(function (res) {
           member = res && res.data;
@@ -9527,7 +9485,7 @@
   function tinkoWho() {
     if (tinkoLink.ticket && Date.now() - tinkoLink.ticket.at < 50 * 60 * 1000) return Promise.resolve({ ticket: tinkoLink.ticket.value });
     return new Promise(function (resolve) {
-      whenMemberstackReady(function () {
+      whenMemberstackHere(function () {
         var ms = window.$memberstackDom;
         ms.getCurrentMember().then(function (res) {
           if (!res || !res.data) return resolve(null);
@@ -9763,65 +9721,21 @@
   }
 
   // =========================================================
-  // DFS HELPER — lesson 0.3 in the course, /helper-test (built in Webflow) and /onbaording-test (drawn here)
+  // DFS HELPER — lesson 0.3 in the course (V2: lesson 0.2) and the dashboard's Tools
   // In Webflow the block is elements: [data-helper-connect] (the Connect button),
-  // [data-helper-who] and [data-helper-status] (text lines); this only wires them up. Without them
-  // (/onbaording-test) it draws its own card. The Mac helper app (Tinko) opens /helper-test with
-  // ?helper=connect; once Memberstack knows who's logged in, the member token goes to the app through
-  // dfshelper://connect, and the dfs-helper worker turns it into a licence.
+  // [data-helper-who] and [data-helper-status] (text lines); this only wires them up (the router runs it only
+  // where that button is). Opened with ?helper=connect, it connects straight away; once Memberstack knows
+  // who's logged in, the member token goes to the app through dfshelper://connect, and the dfs-helper
+  // worker turns it into a licence.
   // =========================================================
   function dfsHelper() {
-    var WORKER = 'https://dfs-helper.dfs-helper-worker.workers.dev';
     var MODE = location.hostname === 'dfs-staging.webflow.io' ? 'sandbox' : 'live';
-    var STAR = 'M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126' +
-      'L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125' +
-      'H10.875L16.001 0L21.127 5.125ZM12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 ' +
-      '21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 ' +
-      '6.625V12.374Z';
-
-    // Built in Webflow: wire up what's there
-    var card = document.querySelector('[data-helper-connect]') ? document : null;
-    if (!card) {
-      if (!document.getElementById('dfs-helper-style')) {
-        var style = document.createElement('style');
-        style.id = 'dfs-helper-style';
-        style.textContent =
-          '.dfs-helper{max-width:520px;margin:3rem auto;padding:2rem;border:1px solid #DFD5CA;border-radius:12px;' +
-          'background:#F1EDE3;color:#3D3A36;text-align:center;font-family:inherit}' +
-          '.dfs-helper svg{width:36px;height:36px;display:block;margin:0 auto 1rem}' +
-          '.dfs-helper h3{margin:0 0 .4rem;font-size:1.5rem;font-weight:400}' +
-          '.dfs-helper p{margin:0 0 1.25rem;font-size:.85rem;line-height:1.6;opacity:.75}' +
-          '.dfs-helper-row{display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap}' +
-          '.dfs-helper a.dfs-helper-btn,.dfs-helper button.dfs-helper-btn{display:inline-block;padding:.7rem 1.4rem;' +
-          'border-radius:8px;border:1px solid #3D3A36;background:#3D3A36;color:#FBF7EF;font-size:.85rem;cursor:pointer;' +
-          'text-decoration:none;font-family:inherit}' +
-          '.dfs-helper button.dfs-helper-btn.is-light{background:transparent;color:#3D3A36}' +
-          '.dfs-helper-who{margin:1.25rem 0 0;font-size:.8rem;opacity:.7}' +
-          '.dfs-helper-status{margin:.4rem 0 0;font-size:.8rem;min-height:1.2em;color:#1A97D7}';
-        document.head.appendChild(style);
-      }
-
-      card = document.createElement('section');
-      card.className = 'dfs-helper';
-      card.innerHTML =
-        '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#3D3A36" fill-rule="evenodd" d="' + STAR + '"/></svg>' +
-        '<h3>DFS Helper</h3>' +
-        '<p>The course’s helper app for your Mac. Get it, open it, and connect it to your account here.</p>' +
-        '<div class="dfs-helper-row">' +
-        '<a class="dfs-helper-btn" href="' + WORKER + '/download">Get the helper</a>' +
-        '<button type="button" class="dfs-helper-btn is-light" data-helper-connect>Connect the app</button>' +
-        '</div>' +
-        '<p class="dfs-helper-who" data-helper-who>Checking who’s logged in…</p>' +
-        '<p class="dfs-helper-status" data-helper-status></p>';
-      document.body.appendChild(card);
-    }
-
-    var status = card.querySelector('[data-helper-status]');
-    var who = card.querySelector('[data-helper-who]');
+    var status = document.querySelector('[data-helper-status]');
+    var who = document.querySelector('[data-helper-who]');
     function setStatus(text) { status.textContent = text; }
 
     // Who Memberstack thinks you are on this domain (staging = sandbox members, live = real members).
-    whenMemberstackReady(function () {
+    whenMemberstackHere(function () {
       window.$memberstackDom.getCurrentMember().then(function (res) {
         var member = res && res.data;
         who.textContent = member
@@ -9832,7 +9746,7 @@
 
     function connect() {
       setStatus('Checking who you are…');
-      whenMemberstackReady(function () {
+      whenMemberstackHere(function () {
         var ms = window.$memberstackDom;
         ms.getCurrentMember().then(function (res) {
           var member = res && res.data;
@@ -9853,7 +9767,7 @@
       });
     }
 
-    var connectBtn = card.querySelector('[data-helper-connect]');
+    var connectBtn = document.querySelector('[data-helper-connect]');
     connectBtn.addEventListener('click', function (e) { e.preventDefault(); connect(); });
     // Opened by the app: connect straight away.
     if (new URLSearchParams(location.search).get('helper') === 'connect') {
@@ -9864,8 +9778,8 @@
 
   // =========================================================
   // BLOG: TABLE OF CONTENTS — article pages (/blog/…)
-  // Osmo Supply's "Table of Contents for Article", as it came (only the plugin registration is
-  // guarded and it starts from the router below). [data-toc-wrap] holds the list
+  // Osmo Supply's "Table of Contents for Article", as it came (it starts from the router below;
+  // it needs no GSAP plugin of its own). [data-toc-wrap] holds the list
   // ([data-toc-list] with one [data-toc-link] template link) and the rich text ([data-toc-content]).
   // One link per H2/H3; the heading you're reading gets data-toc-status="active" (styles.css).
   // {skip} in a heading leaves it out of the list. The click scrolls through Lenis.
@@ -9923,8 +9837,6 @@
   }
 
   function dfsToc() {
-    if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') gsap.registerPlugin(ScrollTrigger);
-
     document.querySelectorAll('[data-toc-wrap]').forEach(root => {
       const contentEl = root.querySelector('[data-toc-content]');
       const listEl = root.querySelector('[data-toc-list]');
@@ -10594,8 +10506,14 @@
       }
       arts.push(art);
     });
-    new MutationObserver(function () { arts.forEach(function (a) { a.redraw(); }); })
-      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    // Redrawn only when day and night actually swap: <html> also changes class at every scroll start and stop (Lenis)
+    var wasNight = night();
+    new MutationObserver(function () {
+      var n = night();
+      if (n === wasNight) return;
+      wasNight = n;
+      arts.forEach(function (a) { a.redraw(); });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   // =========================================================
@@ -10637,7 +10555,7 @@
         };
         var mark = function (yes) { if (!yes) return; login.setAttribute('href', '/dashboard'); if (loginText) loginText.textContent = 'My courses'; };
         mark(signedIn());
-        whenMemberstackReady(function () {
+        whenMemberstackHere(function () {
           window.$memberstackDom.getCurrentMember().then(function (r) { mark(!!(r && r.data)); }).catch(function () {});
         });
         login.addEventListener('click', function (e) {
@@ -10682,21 +10600,29 @@
         var keyed = true; try { keyed = e.target.matches(':focus-visible'); } catch (x) {}
         if (keyed) { held = true; last = 1; draw(1); }
       });
-      host.addEventListener('focusout', function () { held = false; last = -1; });
-      var frame = function () {
-        raf = 0; if (!on) return;
+      var measure = function () {
+        if (!on) return;
         // the reveal runs over the footer's own height when it's shorter than the screen (phones, Rim 14 Dec:
         // no empty stretch), so it's fully drawn when the page ends
         var vh = innerHeight, top = host.getBoundingClientRect().top, span = Math.min(vh, host.offsetHeight) || vh;
         var p = held ? 1 : Math.max(0, Math.min(span, vh - top)) / span;
         if (Math.abs(p - last) > .0005) { last = p; draw(p); }
-        raf = requestAnimationFrame(frame);
       };
+      var update = function () { raf = 0; measure(); };
+      // Measured only when something can have moved the footer (it used to measure every frame while in view):
+      // a scroll, a resize, the page or the footer changing height. Lenis tells its smooth scroll in its own
+      // frame, so that's measured right then, the same frame as before; a native scroll is measured in the
+      // frame of its scroll event
+      var ask = function () { if (on && !raf) raf = requestAnimationFrame(update); };
+      host.addEventListener('focusout', function () { held = false; last = -1; ask(); });
       draw(0);
       new IntersectionObserver(function (es) {
-        on = es[0].isIntersecting; if (on && !raf) raf = requestAnimationFrame(frame);
+        on = es[0].isIntersecting; ask();
       }).observe(host);
-      addEventListener('resize', function () { last = -1; });
+      addEventListener('scroll', ask, { passive: true });
+      if (window.lenis && typeof window.lenis.on === 'function') window.lenis.on('scroll', measure);
+      if (window.ResizeObserver) { var ro = new ResizeObserver(ask); ro.observe(document.body); ro.observe(host); }
+      addEventListener('resize', function () { last = -1; ask(); });
     });
   }
 
@@ -10712,8 +10638,7 @@
   dfsChoiceDates();
   dfsChoiceFields();
 
-  var AUTH_PAGES = ['/login', '/sign-up', '/create-account', '/create-account-2',
-    '/forgot-password', '/reset-password'];
+  var AUTH_PAGES = ['/login', '/create-account', '/create-account-2'];
 
   if (path === '/courses/fundamentals') {
     dfsCourse();
@@ -10730,14 +10655,6 @@
   } else if (path === '/feedback' || path.indexOf('/feedback/') === 0) {
     // /feedback/fundamentals (course), /feedback/rhythms (the Rhythms app), ...
     dfsFeedback();
-  } else if (path === '/helper-test') {
-    dfsCourse({ demo: true, lesson: 'lesson-2.1' });
-    dfsHelper();
-  } else if (path === '/onbaording-test') {
-    // Order matters: Feedback sets up the form first, so Form validation skips it.
-    dfsFeedback();
-    dfsFormValidation();
-    dfsHelper();
   } else if (AUTH_PAGES.indexOf(path) > -1) {
     dfsFormValidation();
     dfsSignIn();
@@ -10752,13 +10669,10 @@
     dfsPixelEvents();   // first, before anything builds a button
     dfsGlobal();
     dfsScrollHeightWatch();
-    if (document.querySelector('.oneshot-race')) dfsRaceBars();
     if (document.querySelector('[data-pixel-reveal]')) dfsPixelReveal();
     if (document.querySelector('[data-float]')) dfsFloat();
-    if (document.querySelector('[data-stars]')) dfsStars();
     if (document.querySelector('[data-pixel-avatar]')) dfsPixelAvatars();   // before the marquee clones the lists
     if (document.querySelector('[data-marquee-v]')) dfsMarqueeV();
-    if (document.querySelector('.oneshot-compare_bar')) dfsTimeBars();
     if (document.querySelector('[data-grid-zips]')) dfsGridZips();
     if (document.querySelector('[data-greet-name]')) dfsGreeting();
     if (document.querySelector('a[data-help-mail]')) dfsHelpMail();
@@ -10789,7 +10703,7 @@
     if (document.querySelector('[data-foot]')) dfsFooter();                  // the new footer (component)
     if (document.querySelector('[data-art]')) dfsBlogArt(); // blog covers: drawn dither scenes
     // /fundamentals-v2-sales (Rim, 7 Dec): the V2 sales page carries V1's dinosaur section, reviews and checkout
-    if (path === '/'|| path === '/course' || path === '/test-zone' || path === '/fundamentals-v2-sales') dfsHome();
+    if (path === '/' || path === '/fundamentals-v2-sales') dfsHome();
   });
 
 })();

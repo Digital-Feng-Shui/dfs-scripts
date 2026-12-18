@@ -10454,9 +10454,11 @@
         }
         speed += (target - speed) * Math.min(1, dt * 4); s.t += dt * speed;
         paint();
+        if (!f0 && !target && speed < .002) { speed = 0; live = false; } // rest 0: settled, so the loop stops (no idle cost)
       }
+      function busy() { return rest > 0 || f0 || target > 0 || speed > 0; }
       function run(on) {
-        live = on && !o.reduce && !document.hidden;
+        live = on && !o.reduce && !document.hidden && !!busy();
         if (live && !raf) { last = 0; raf = requestAnimationFrame(tick); }
       }
       size(); paint();
@@ -10472,7 +10474,7 @@
       document.addEventListener('visibilitychange', vis);
       return {
         el: cv,
-        hover: function (on) { target = on ? fast : rest; },
+        hover: function (on) { target = on ? fast : rest; run(inView); },
         redraw: function () { if (!live) paint(); },
         again: function () { if (!o.reduce) { f0 = performance.now(); cell = coarse; run(inView); } }, // into focus once more
         stop: function () { live = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); }
@@ -10502,7 +10504,9 @@
         var p = card.querySelector('.res_excerpt'); // the webfont or a narrower card can change its height
         if (p && window.ResizeObserver) new ResizeObserver(function () { measure(card); }).observe(p);
       }
-      var art = ART.mount(host, name, { night: night, reduce: reduce, delay: (n % 3) * 120 });
+      // rest: 0 = the scene stands still once it has come into focus; it only moves while the card is hovered
+      // (Rim, 18 Dec: no constant jitter, the covers were the heaviest thing on /resources)
+      var art = ART.mount(host, name, { night: night, reduce: reduce, delay: (n % 3) * 120, rest: 0 });
       if (card && canHover) {
         card.addEventListener('pointerenter', function () { art.hover(true); });
         card.addEventListener('pointerleave', function () { art.hover(false); });

@@ -4747,19 +4747,67 @@
   }
 
   // =========================================================
-  // RHYTHMS APP DEMO — /rhythms hero
-  // The app window is real HTML in Webflow ([data-rhythms-app]); this makes it behave like the
-  // Mac app (dfs-focus: RhythmsView.swift, RhythmEditor.swift, TargetPicker.swift), detail for detail:
-  // - the list: lock tile, day letters + hours, switch; with the panel closed, what each one closes
-  // - the panel edits a copy: Save keeps it, ✕ drops it, another card opens that one instead
-  // - Type to unlock opens greyed out ("Add only" / "Unlock…"); "Unlock…" and switching one off ask
-  //   for the typed text right in the panel, the app's own texts; Sealed is shut while it runs;
-  //   switching on and adding are always free. One website extra: in add-only mode, what you just
-  //   added can go again (it was never part of the saved rhythm).
-  // - "All day, every day" folds the times away; Sealed can't be all day, every day
-  // Icons come from the marquee chips further down the page; names, domains and the "all at once"
-  // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) and warn() for the note (dfsRhythmsToast).
+  // HELPERS of the parts below
   // =========================================================
+  // Minutes as the Rhythms app writes them: 5 -> "05", 570 -> "09:30" (any day's minutes), 90 -> "1h 30m"
+  function rkPad(n) { return (n < 10 ? '0' : '') + n; }
+  function rkDay(m) { return ((m % 1440) + 1440) % 1440; }
+  function rkClock(m) { m = rkDay(m); return rkPad(Math.floor(m / 60)) + ':' + rkPad(m % 60); }
+  function rkSpan(m) { var h = Math.floor(m / 60), r = m % 60; return !h ? r + 'm' : r ? h + 'h ' + r + 'm' : h + 'h'; }
+  // A word whose letters roll up one by one on hover (.rhythms-roll); `per` = letters a second
+  function rkRoll(text, per) {
+    return '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
+      return '<b style="transition-delay:' + (i / per).toFixed(3) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
+    }).join('') + '</span>';
+  }
+  // The app's pixel icons: [x, y, width, height] on a 9 x 9 grid
+  var RK_RAYS = [[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [1, 7, 1, 1], [7, 7, 1, 1], [4, 8, 1, 1]];
+  var RK_GLYPH = {
+    sun: RK_RAYS.concat([[3, 2, 3, 1], [2, 3, 5, 3], [3, 6, 3, 1]]),
+    sunset: [[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [3, 2, 3, 1], [2, 3, 5, 2], [0, 6, 9, 1]],
+    moon: [[3, 0, 4, 1], [1, 1, 4, 1], [1, 2, 3, 1], [0, 3, 3, 3], [1, 6, 3, 1], [1, 7, 4, 1], [3, 8, 4, 1]]
+  };
+  function rkPixels(cells, size) {
+    return '<svg viewBox="0 0 9 9"' + (size ? ' width="' + size + '" height="' + size + '"' : '') + ' fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
+      cells.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join('') + '</svg>';
+  }
+  // The right side of a Mac's menu bar (Phosphor, fill), in the Amber and Tidy demos
+  var RK_MENUBAR = {
+    wifi: 'M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z',
+    batt: 'M152,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h96A8,8,0,0,1,152,96Zm72-16v96a24,24,0,0,1-24,24H32A24,24,0,0,1,8,176V80A24,24,0,0,1,32,56H200A24,24,0,0,1,224,80Zm-16,0a8,8,0,0,0-8-8H32a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8H200a8,8,0,0,0,8-8Zm40,8a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,248,88Z',
+    cc: 'M176,56H80a72,72,0,0,0,0,144h96a72,72,0,0,0,0-144Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,176,168Z'
+  };
+  // The DFS star in its two parts: the outer ring and the star inside it
+  var RK_STAR = ['M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125Z',
+    'M12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z'];
+  // Takes hold of a ruler: down(e) on the press (the ruler has the pointer and the focus), move(e) while it moves, up() when let go
+  function rkGrab(ruler, down, move, up) {
+    ruler.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+      ruler.focus({ preventScroll: true });
+      down(e);
+    });
+    ruler.addEventListener('pointermove', move);
+    ruler.addEventListener('pointerup', up);
+    ruler.addEventListener('pointercancel', up);
+  }
+  function isNight() { return document.documentElement.classList.contains('dfs-night'); }
+  // Calls fn when the page swaps day and night. Only then: <html> also changes class at every scroll start and stop (Lenis)
+  function onNightSwap(fn) {
+    var was = isNight();
+    new MutationObserver(function () { var n = isNight(); if (n !== was) { was = n; fn(); } })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }
+  // The thin blue lines that glide down a grid now and then: calls zip() after `first` ms and then every `min` to
+  // `min + more` ms, only while el is near the screen and the tab is showing
+  function gridZips(el, first, min, more, zip) {
+    var timer = 0;
+    var next = function (ms) { timer = setTimeout(function () { next(min + Math.random() * more); if (!document.hidden) zip(); }, ms); };
+    onScreen(el, function (on) { clearTimeout(timer); if (on) next(first); });
+  }
+
   // =========================================================
   // RHYTHMS KIT — the two controls Type to unlock got on 1 Dec (Rhythms 4eb4be8), shared by the Rhythms
   // page's own section and the app window:
@@ -4840,7 +4888,7 @@
     var LONG = 1050, LONG_TIP = 'That’s a long text. See the demo first, so you know what you’re asking of yourself.';
     var band = function (len) { var b = 0; STARTS.forEach(function (s, i) { if (s <= len) b = i; }); return b; };
     var frac = function (len) { return (Math.min(MAX, Math.max(MIN, len)) - MIN) / (MAX - MIN); };
-    var clockOf = function (len) { var s = Math.round(len * 60 / MINUTE); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + s % 60; };
+    var clockOf = function (len) { var s = Math.round(len * 60 / MINUTE); return Math.floor(s / 60) + ':' + rkPad(s % 60); };
     // The ruler's colour at a place on it: blue up to Medium, amber where Hard begins, red from Intense on
     function heat(at) {
       var stops = [[0, 'calm'], [frac(STARTS[1]), 'calm'], [frac(STARTS[2]), 'warning'], [frac(STARTS[3]), 'danger'], [1, 'danger']];
@@ -4874,10 +4922,6 @@
     ['keydown', 'focusout'].forEach(function (type) {
       document.addEventListener(type, function (e) { if (e.target.classList && e.target.classList.contains('rhythms-es_ruler')) e.target.classList.remove('is-pointed'); }, true);
     });
-    var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
-    var wrapDay = function (m) { return ((m % 1440) + 1440) % 1440; };
-    var hhmm = function (m) { m = wrapDay(m); return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); };
-    var spanOf = function (m) { var h = Math.floor(m / 60), r = m % 60; return !h ? r + 'm' : r ? h + 'h ' + r + 'm' : h + 'h'; };
 
     // ---------- Set hours' ruler (HoursRuler.swift, 3 Dec) ----------
     // The whole day in a well, the closed time a soft blue stretch with two knobs. Drag a knob to move one end,
@@ -4892,12 +4936,12 @@
       host.innerHTML = '<div class="rhythms-es_top"><span class="rhythms-es_clock"></span><span class="rhythms-es_unit"></span><span class="rhythms-es_side"></span></div>' +
         '<div class="rhythms-es_ruler" role="group" tabindex="0"><i class="rhythms-es_band"></i><i class="rhythms-es_band"></i>' + ticks +
         '<i class="rhythms-es_knob"></i><i class="rhythms-es_knob"></i></div>' +
-        '<div class="rhythms-es_axis">' + [0, 6, 12, 18, 24].map(function (h) { return '<span style="--at:' + (h / 24) + '">' + pad2(h) + '</span>'; }).join('') + '</div>';
+        '<div class="rhythms-es_axis">' + [0, 6, 12, 18, 24].map(function (h) { return '<span style="--at:' + (h / 24) + '">' + rkPad(h) + '</span>'; }).join('') + '</div>';
       var q = function (sel) { return host.querySelector(sel); };
       var ruler = q('.rhythms-es_ruler'), clock = q('.rhythms-es_clock'), unit = q('.rhythms-es_unit');
       var bands = host.querySelectorAll('.rhythms-es_band'), tickEls = host.querySelectorAll('.rhythms-es_tick'), knobs = host.querySelectorAll('.rhythms-es_knob');
       var start = 540, length = 480, fixed = null, grip = null, last = 0, keyEnd = 'end', pieces = [];
-      var endAt = function () { var f = wrapDay(start + length) / DAY; return f === 0 && length > 0 ? 1 : f; };
+      var endAt = function () { var f = rkDay(start + length) / DAY; return f === 0 && length > 0 ? 1 : f; };
       function paint() {
         var a = start / DAY, b = a + length / DAY;
         pieces = b <= 1.0001 ? [[a, Math.min(1, b)]] : [[a, 1], [0, b - 1]];
@@ -4906,29 +4950,29 @@
           if (pieces[p]) { bands[p].style.setProperty('--at', pieces[p][0].toFixed(4)); bands[p].style.setProperty('--to', pieces[p][1].toFixed(4)); }
         }
         for (var t = 0; t < tickEls.length; t++) {
-          var minute = t * 30, inside = length === DAY || wrapDay(minute - start) <= length;
+          var minute = t * 30, inside = length === DAY || rkDay(minute - start) <= length;
           tickEls[t].classList.toggle('is-on', inside);
-          tickEls[t].classList.toggle('is-locked', inside && !!fixed && wrapDay(minute - fixed.start) <= fixed.length);
+          tickEls[t].classList.toggle('is-locked', inside && !!fixed && rkDay(minute - fixed.start) <= fixed.length);
         }
         knobs[0].style.setProperty('--at', a.toFixed(4));
         knobs[1].style.setProperty('--at', endAt().toFixed(4));
         var focused = document.activeElement === ruler;
         knobs[0].classList.toggle('is-active', grip === 'start' || (focused && !grip && keyEnd === 'start'));
         knobs[1].classList.toggle('is-active', grip === 'end' || (focused && !grip && keyEnd === 'end'));
-        clock.textContent = length === DAY ? '00:00 – 24:00' : hhmm(start) + ' – ' + hhmm(start + length);
-        unit.textContent = spanOf(length);
+        clock.textContent = length === DAY ? '00:00 – 24:00' : rkClock(start) + ' – ' + rkClock(start + length);
+        unit.textContent = rkSpan(length);
         host.classList.toggle('is-fixed', !!fixed);
-        ruler.setAttribute('aria-label', 'Closed from ' + hhmm(start) + ' to ' + hhmm(start + length));
+        ruler.setAttribute('aria-label', 'Closed from ' + rkClock(start) + ' to ' + rkClock(start + length));
       }
-      var emit = function (settled) { if (opts.onChange) opts.onChange(length === DAY ? 0 : start, length === DAY ? 0 : wrapDay(start + length), settled); };
+      var emit = function (settled) { if (opts.onChange) opts.onChange(length === DAY ? 0 : start, length === DAY ? 0 : rkDay(start + length), settled); };
       // Moves one end, or the whole time: never shorter than 15 minutes; stretched to the whole day it is all day
       function move(which, delta) {
-        var s = length === DAY ? 0 : start, len = length, before = wrapDay((fixed ? fixed.start : 0) - s);
-        if (which === 'band') { if (fixed || len >= DAY) return; s = wrapDay(s + delta); }
+        var s = length === DAY ? 0 : start, len = length, before = rkDay((fixed ? fixed.start : 0) - s);
+        if (which === 'band') { if (fixed || len >= DAY) return; s = rkDay(s + delta); }
         else if (which === 'start') {
           var d = Math.max(len - DAY, Math.min(len - SHORT, delta));
           if (fixed) d = Math.min(d, before);
-          s = wrapDay(s + d); len -= d;
+          s = rkDay(s + d); len -= d;
         } else {
           var next = Math.max(SHORT, Math.min(DAY, len + delta));
           if (fixed) next = Math.max(next, before + fixed.length);
@@ -4942,13 +4986,13 @@
       var minuteAt = function (f) { return Math.round(f * DAY / STEP) * STEP; };
       // The first touch: a knob within reach, else the stretch (not while locked), else the nearer end jumps there
       function take(f, minute) {
-        var reach = 0.625 * (parseFloat(getComputedStyle(ruler).fontSize) || 16) / Math.max(1, ruler.offsetWidth - 2 * (parseFloat(getComputedStyle(ruler).fontSize) || 16));
+        var em = parseFloat(getComputedStyle(ruler).fontSize) || 16, reach = 0.625 * em / Math.max(1, ruler.offsetWidth - 2 * em);
         var toStart = Math.abs(f - start / DAY), toEnd = Math.abs(f - endAt()), half = DAY / 2, taken;
         if (Math.min(toStart, toEnd) <= reach) taken = toStart < toEnd ? 'start' : 'end';
         else if (!fixed && length < DAY && pieces.some(function (p) { return f >= p[0] && f <= p[1]; })) taken = 'band';
         else if (length >= DAY) { taken = toStart <= toEnd ? 'start' : 'end'; move(taken, taken === 'start' ? minute : minute - DAY); }
         else {
-          var ds = wrapDay(minute - start), de = wrapDay(minute - (start + length));
+          var ds = rkDay(minute - start), de = rkDay(minute - (start + length));
           if (ds > half) ds -= DAY;
           if (de > half) de -= DAY;
           taken = Math.abs(ds) <= Math.abs(de) ? 'start' : 'end';
@@ -4957,17 +5001,12 @@
         grip = taken;
         paint();
       }
-      ruler.addEventListener('pointerdown', function (e) {
-        if (e.button) return;
-        e.preventDefault();
-        try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
-        ruler.focus({ preventScroll: true });
+      rkGrab(ruler, function (e) {
         var f = spotIn(ruler, e);
         last = minuteAt(f);
         take(f, last);
         requestAnimationFrame(function () { if (grip) ruler.classList.add('is-held'); });
-      });
-      ruler.addEventListener('pointermove', function (e) {
+      }, function (e) {
         if (!grip) return;
         var minute = minuteAt(spotIn(ruler, e)), delta = minute - last;
         if (!delta) return;
@@ -4975,16 +5014,13 @@
         if (delta < -DAY / 2) delta += DAY;
         move(grip, delta);
         last = minute;
-      });
-      var release = function () {
+      }, function () {
         if (!grip) return;
         if (grip !== 'band') keyEnd = grip;
         grip = null;
         ruler.classList.remove('is-held');
         paint(); emit(true);
-      };
-      ruler.addEventListener('pointerup', release);
-      ruler.addEventListener('pointercancel', release);
+      });
       ruler.addEventListener('keydown', function (e) {
         var d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
         if (!d) return;
@@ -4995,11 +5031,11 @@
       ruler.addEventListener('focus', paint);
       ruler.addEventListener('blur', paint);
       var api = {
-        el: host, side: q('.rhythms-es_side'),
+        side: q('.rhythms-es_side'),
         // from === to is all day; `lock` is the time as it's locked, or nothing
         set: function (from, to, lock) {
-          start = from === to ? 0 : from; length = from === to ? DAY : wrapDay(to - from);
-          fixed = lock ? { start: lock.from === lock.to ? 0 : lock.from, length: lock.from === lock.to ? DAY : wrapDay(lock.to - lock.from) } : null;
+          start = from === to ? 0 : from; length = from === to ? DAY : rkDay(to - from);
+          fixed = lock ? { start: lock.from === lock.to ? 0 : lock.from, length: lock.from === lock.to ? DAY : rkDay(lock.to - lock.from) } : null;
           paint();
         }
       };
@@ -5030,14 +5066,14 @@
       var most = function () { return Math.min(HIGH, ceiling || HIGH); };
       function paint(up) {
         var place = held == null ? fracOf(minutes) : held;
-        rollText(clock, spanOf(minutes), up);
+        rollText(clock, rkSpan(minutes), up);
         for (var t = 0; t < tickEls.length; t++) {
           tickEls[t].classList.toggle('is-on', t / n <= place + 0.0001);
           tickEls[t].classList.toggle('is-over', !!ceiling && LOW + t * GSTEP > ceiling);
         }
         knob.style.setProperty('--at', place.toFixed(4));
         ruler.setAttribute('aria-valuenow', minutes);
-        ruler.setAttribute('aria-valuetext', spanOf(minutes) + ' a day');
+        ruler.setAttribute('aria-valuetext', rkSpan(minutes) + ' a day');
       }
       function set(next, settled) {
         next = Math.min(most(), Math.max(LOW, Math.round(next / GSTEP) * GSTEP));
@@ -5047,18 +5083,11 @@
         if ((changed || settled) && opts.onChange) opts.onChange(minutes, !!settled);
       }
       var hold = function (e) { held = Math.min(fracOf(most()), spotIn(ruler, e)); set(LOW + held * (HIGH - LOW), false); paint(true); };
-      ruler.addEventListener('pointerdown', function (e) {
-        if (e.button) return;
-        e.preventDefault();
-        try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
-        ruler.focus({ preventScroll: true });
+      rkGrab(ruler, function (e) {
         hold(e);
         requestAnimationFrame(function () { if (held != null) ruler.classList.add('is-held'); });
-      });
-      ruler.addEventListener('pointermove', function (e) { if (held != null) hold(e); });
-      var release = function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); set(minutes, true); };
-      ruler.addEventListener('pointerup', release);
-      ruler.addEventListener('pointercancel', release);
+      }, function (e) { if (held != null) hold(e); },
+      function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); set(minutes, true); });
       ruler.addEventListener('keydown', function (e) {
         var d = dfsSliderKey(e);   // arrows one step, Page Up and Down five, Home and End the ends
         if (!d) return;
@@ -5066,7 +5095,7 @@
         set(isFinite(d) ? minutes + d * GSTEP : d < 0 ? LOW : HIGH, true);
       });
       paint(true);
-      return { el: host, side: q('.rhythms-es_side'), get: function () { return minutes; },
+      return { side: q('.rhythms-es_side'),
         set: function (v, top) { minutes = v; ceiling = top || null; paint(true); } };
     }
 
@@ -5108,20 +5137,12 @@
         paint(up);
         if ((changed || settled) && opts.onChange) opts.onChange(length, !!settled);
       }
-      var spotOf = function (e) { return spotIn(ruler, e); };
-      ruler.addEventListener('pointerdown', function (e) {
-        if (e.button) return;
-        e.preventDefault();
-        try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
-        ruler.focus({ preventScroll: true });
-        held = spotOf(e);
+      rkGrab(ruler, function (e) {
+        held = spotIn(ruler, e);
         ruler.classList.add('is-held');
         set(MIN + held * (MAX - MIN), false);
-      });
-      ruler.addEventListener('pointermove', function (e) { if (held == null) return; held = spotOf(e); set(MIN + held * (MAX - MIN), false); paint(true); });
-      var release = function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); set(length, true); };
-      ruler.addEventListener('pointerup', release);
-      ruler.addEventListener('pointercancel', release);
+      }, function (e) { if (held == null) return; held = spotIn(ruler, e); set(MIN + held * (MAX - MIN), false); paint(true); },
+      function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); set(length, true); });
       ruler.addEventListener('keydown', function (e) {
         var d = dfsSliderKey(e);
         if (!d) return;
@@ -5130,7 +5151,7 @@
       });
       if (opts.onDemo) q('.rhythms-es_demo').addEventListener('click', function () { opts.onDemo(length); });
       paint(true);
-      return { el: host, get: function () { return length; }, set: function (v) { length = Math.min(MAX, Math.max(MIN, v)); paint(true); } };
+      return { get: function () { return length; }, set: function (v) { length = Math.min(MAX, Math.max(MIN, v)); paint(true); } };
     }
     // What the tip under the lock says for a length: the strength's own line, or past 7 minutes a warning
     function tipFor(len) { return len >= LONG ? { text: LONG_TIP, warns: true } : { text: TIPS[band(len)], warns: false }; }
@@ -5264,8 +5285,7 @@
         else if (opts.onCancel) opts.onCancel();
       });
       if ('ResizeObserver' in window) new ResizeObserver(function () { if (target) paint(true); }).observe(strip);
-      var api = {
-        el: host,
+      return {
         start: function (lengthOrText) {
           target = typeof lengthOrText === 'string' ? lengthOrText : text(lengthOrText);
           typed = input.value = ''; wrong = []; started = 0; wpm = 0; errorEl.textContent = '';
@@ -5275,14 +5295,11 @@
         },
         focus: function () { input.focus({ preventScroll: true }); },
         blur: function () { input.blur(); },
-        target: function () { return target; },
         loading: loading,
         strip: strip
       };
-      return api;
     }
-    dfsRhythmsKitMade = { text: text, slider: slider, hours: hours, glass: glass, typeOver: typeOver, tipFor: tipFor, band: band, span: spanOf,
-      MIN: MIN, MAX: MAX, STARTS: STARTS, NAMES: NAMES };
+    dfsRhythmsKitMade = { slider: slider, hours: hours, glass: glass, typeOver: typeOver, tipFor: tipFor };
     return dfsRhythmsKitMade;
   }
 
@@ -5504,8 +5521,7 @@
     }
     function phaseAt(min) { var p = 'day'; moments.forEach(function (m) { if (m[0] <= min) p = m[1]; }); return p; }
     var nextAfter = function (min) { return moments.filter(function (m) { return m[0] > min; })[0]; };
-    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    var clock = function (min) { min = Math.round(min); min = ((min % 1440) + 1440) % 1440; return pad(Math.floor(min / 60)) + ':' + pad(min % 60); };
+    var clock = function (min) { return rkClock(Math.round(min)); };
     // One short line about the next part of the day (Schedule.status)
     function status(min) {
       var p = phaseAt(min), n = nextAfter(min);
@@ -5527,27 +5543,12 @@
     }
 
     // ---------- the pieces ----------
-    var cells = function (list) { return list.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join(''); };
-    var RAYS = [[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [1, 7, 1, 1], [7, 7, 1, 1], [4, 8, 1, 1]];
-    var GLYPH = {
-      sun: RAYS.concat([[3, 2, 3, 1], [2, 3, 5, 3], [3, 6, 3, 1]]),
-      sunset: [[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [3, 2, 3, 1], [2, 3, 5, 2], [0, 6, 9, 1]],
-      moon: [[3, 0, 4, 1], [1, 1, 4, 1], [1, 2, 3, 1], [0, 3, 3, 3], [1, 6, 3, 1], [1, 7, 4, 1], [3, 8, 4, 1]],
-      hollow: RAYS.concat([[3, 2, 3, 1], [2, 3, 1, 3], [6, 3, 1, 3], [3, 6, 3, 1]]),
+    var GLYPH = { sun: RK_GLYPH.sun, sunset: RK_GLYPH.sunset, moon: RK_GLYPH.moon,
+      hollow: RK_RAYS.concat([[3, 2, 3, 1], [2, 3, 1, 3], [6, 3, 1, 3], [3, 6, 3, 1]]),
       pin: [[3, 0, 3, 1], [2, 1, 5, 1], [1, 2, 3, 1], [5, 2, 3, 1], [1, 3, 2, 1], [6, 3, 2, 1], [1, 4, 3, 1], [5, 4, 3, 1], [2, 5, 5, 1], [3, 6, 3, 1], [4, 7, 1, 2]]
     };
-    var glyphSvg = function (name) { return '<svg viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + cells(GLYPH[name]) + '</svg>'; };
-    var P = {
-      wifi: 'M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z',
-      batt: 'M152,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h96A8,8,0,0,1,152,96Zm72-16v96a24,24,0,0,1-24,24H32A24,24,0,0,1,8,176V80A24,24,0,0,1,32,56H200A24,24,0,0,1,224,80Zm-16,0a8,8,0,0,0-8-8H32a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8H200a8,8,0,0,0,8-8Zm40,8a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,248,88Z',
-      cc: 'M176,56H80a72,72,0,0,0,0,144h96a72,72,0,0,0,0-144Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,176,168Z'
-    };
-    var sys = function (n) { return '<span class="rhythms-amber_item"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + P[n] + '"/></svg></span>'; };
-    var rollWord = function (text) {
-      return '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
-        return '<b style="transition-delay:' + (i / 100).toFixed(2) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
-      }).join('') + '</span>';
-    };
+    var glyphSvg = function (name) { return rkPixels(GLYPH[name]); };
+    var sys = function (n) { return '<span class="rhythms-amber_item"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + RK_MENUBAR[n] + '"/></svg></span>'; };
     var STEPS = (KMAX - KMIN) / 100, ticks = '';
     for (var i = 0; i <= STEPS; i++) {
       ticks += '<i style="--at:' + (i / STEPS).toFixed(4) + ';--c:' + tint(KMIN + i * 100, false) + ';--cn:' + tint(KMIN + i * 100, true) + '"></i>';
@@ -5572,7 +5573,7 @@
       '<span class="rhythms-ap_tag" data-ap="guess">Guess</span>' +
       '<button type="button" class="rhythms-ap_square" data-ap="home" aria-label="Use my location" title="Use my location">' +
       '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M10.5 1.5 1.5 5.4l3.7 1.4 1.4 3.7z" fill="currentColor"/></svg></button>' +
-      '<button type="button" class="rhythms-ap_small has-roll" data-ap="change" aria-label="Change place">' + rollWord('Change') + '</button></div>' +
+      '<button type="button" class="rhythms-ap_small has-roll" data-ap="change" aria-label="Change place">' + rkRoll('Change', 100) + '</button></div>' +
       '<div class="rhythms-ap_label" data-ap="sun"></div></div></div></div>' +
       '<button type="button" class="rhythms-ap_button has-roll" data-ap="full" aria-label="Full settings" aria-expanded="false"></button>' +
       '</div></div><div class="rhythms-amber_hint" data-amber-hint>Scroll into the evening</div>';
@@ -5581,6 +5582,10 @@
     var lampEl = q('lamp'), kelvinEl = q('kelvin'), ruler = q('ruler'), pin = demo.querySelector('.rhythms-ap_pin'), fold = q('fold'), full = q('full');
     var iconEl = demo.querySelector('[data-amber-icon]'), clockEl = demo.querySelector('[data-amber-clock]'), hint = demo.querySelector('[data-amber-hint]');
     var TITLE = { day: 'Daytime', sunset: 'Sunset', bedtime: 'Bedtime' }, MARK = { day: 'sun', sunset: 'sunset', bedtime: 'moon' };
+    var placeEl = q('place'), guessEl = q('guess'), sunEl = q('sun'), wakeEl = demo.querySelector('[data-step="wake"] b');
+    var bedEl = demo.querySelector('[data-step="bed"] b'), hoursEl = demo.querySelector('[data-step="bed"] em');
+    // Painted every frame while the evening runs: a word is only written when it's another word
+    var write = function (el, text) { if (el.textContent !== text) el.textContent = text; };
     var now = 0, held = null, open = false, shownIcon = null, shownOpen = null;
     // Off screen nothing is painted; stale says something besides the clock changed since the last paint (the day's
     // plan, night and day, the size, the font). colours: the curve's colours, read from the CSS once per change
@@ -5602,7 +5607,7 @@
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, w, h);
       var cell = 2, inset = 8, top = 8, base = h - 22, span = w - inset * 2;
-      var X = function (min) { return inset + (((min % 1440) + 1440) % 1440) / 1440 * span; };
+      var X = function (min) { return inset + rkDay(min) / 1440 * span; };
       var Y = function (k) { return top + (1 - (k - KMIN) / (KMAX - KMIN)) * (base - top - cell); };
       var hair = function (px, colour, alpha) {
         c.save(); c.globalAlpha = alpha; c.strokeStyle = colour; c.lineWidth = 1; c.setLineDash([2, 3]);
@@ -5619,7 +5624,7 @@
         c.fillRect(px - 0.5, base, 1, 4);
         c.fillStyle = soft;
         c.textAlign = hour === 0 ? 'left' : hour === 24 ? 'right' : 'center';
-        c.fillText(pad(hour), px, base + 13);
+        c.fillText(rkPad(hour), px, base + 13);
       }
       c.save(); c.globalAlpha = 0.85; c.fillStyle = ink;
       var columns = Math.floor(span / cell), last = null;
@@ -5641,30 +5646,28 @@
     function paint() {
       paintedAt = now; stale = false;
       var phase = phaseAt(now), k = held != null || !S.on ? S[phase] : kelvinAt(now);
-      titleEl.textContent = S.on ? TITLE[phase] : 'Off';
-      subEl.textContent = status(now);
+      write(titleEl, S.on ? TITLE[phase] : 'Off');
+      write(subEl, status(now));
       toggle.classList.toggle('is-off', !S.on);
       toggle.setAttribute('aria-checked', S.on ? 'true' : 'false');
-      lampEl.textContent = lampName(k);
-      kelvinEl.textContent = Math.round(k / 50) * 50 + ' K';
+      write(lampEl, lampName(k));
+      write(kelvinEl, Math.round(k / 50) * 50 + ' K');
       pin.style.setProperty('--at', (held != null ? held : frac(k)).toFixed(4));
       ruler.setAttribute('aria-valuenow', Math.round(k));
       ruler.setAttribute('aria-valuetext', lampName(k) + ', ' + Math.round(k) + ' K');
       var icon = S.on ? MARK[phase] : 'hollow';
       if (icon !== shownIcon) { shownIcon = icon; iconEl.innerHTML = glyphSvg(icon); }
-      clockEl.textContent = clock(now);
+      write(clockEl, clock(now));
       draw(applied());
-      var p = PLACES[S.zone];
-      q('place').textContent = p[0];
-      q('guess').style.display = S.guess ? '' : 'none';
-      q('sun').textContent = sun.rise == null ? (sun.polarDay ? 'The sun does not set today' : 'The sun does not rise today') : 'Sunrise ' + clock(sun.rise) + ' · Sunset ' + clock(sun.set);
-      var wake = demo.querySelector('[data-step="wake"]'), bed = demo.querySelector('[data-step="bed"]');
-      wake.querySelector('b').textContent = clock(S.wake);
-      bed.querySelector('b').textContent = clock(S.wake - S.hours * 60);
-      bed.querySelector('em').textContent = S.hours + ' h before';
+      write(placeEl, PLACES[S.zone][0]);
+      guessEl.style.display = S.guess ? '' : 'none';
+      write(sunEl, sun.rise == null ? (sun.polarDay ? 'The sun does not set today' : 'The sun does not rise today') : 'Sunrise ' + clock(sun.rise) + ' · Sunset ' + clock(sun.set));
+      write(wakeEl, clock(S.wake));
+      write(bedEl, clock(S.wake - S.hours * 60));
+      write(hoursEl, S.hours + ' h before');
       if (open !== shownOpen) {   // rebuilt only when it opens or closes
         shownOpen = open;
-        full.innerHTML = rollWord(open ? 'Hide settings' : 'Full settings');
+        full.innerHTML = rkRoll(open ? 'Hide settings' : 'Full settings', 100);
         full.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
     }
@@ -5692,20 +5695,13 @@
       return Math.min(1, Math.max(0, (e.clientX - r.left - inset) / Math.max(1, r.width - inset * 2)));
     }
     function setLight(k) { S[phaseAt(now)] = Math.min(KMAX, Math.max(KMIN, Math.round(k / 100) * 100)); paint(); warm(); }
-    ruler.addEventListener('pointerdown', function (e) {
-      if (e.button) return;
-      e.preventDefault();
-      try { ruler.setPointerCapture(e.pointerId); } catch (x) {}
+    rkGrab(ruler, function (e) {
       ruler.classList.add('is-pointed');   // taken with the pointer: no focus ring
-      ruler.focus({ preventScroll: true });
       held = spot(e);
       setLight(KMIN + held * (KMAX - KMIN));
       requestAnimationFrame(function () { if (held != null) ruler.classList.add('is-held'); });
-    });
-    ruler.addEventListener('pointermove', function (e) { if (held == null) return; held = spot(e); setLight(KMIN + held * (KMAX - KMIN)); });
-    var release = function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); paint(); warm(); };
-    ruler.addEventListener('pointerup', release);
-    ruler.addEventListener('pointercancel', release);
+    }, function (e) { if (held == null) return; held = spot(e); setLight(KMIN + held * (KMAX - KMIN)); },
+    function () { if (held == null) return; held = null; ruler.classList.remove('is-held'); paint(); warm(); });
     ruler.addEventListener('keydown', function (e) {
       var d = dfsSliderKey(e);
       if (!d) return;
@@ -5770,12 +5766,9 @@
     }
     var ticking = false;
     var ask = function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; follow(); }); } };
-    var night = function () { return document.documentElement.classList.contains('dfs-night'); }, wasNight = night();
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('resize', function () { invalidate(); ask(); });
-    // night and day: the curve's colours. Only when they swap: <html> also changes class at every scroll start and stop
-    new MutationObserver(function () { var n = night(); if (n === wasNight) return; wasNight = n; invalidate(); ask(); })
-      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    onNightSwap(function () { invalidate(); ask(); });   // the curve's colours
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { invalidate(); ask(); });
     follow(true);
   }
@@ -5805,14 +5798,11 @@
       drop: 'M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z',
       bt: 'M200,176a8,8,0,0,1-3.2,6.4l-64,48A8,8,0,0,1,128,232a8,8,0,0,1-8-8V144L68.8,182.4a8,8,0,0,1-9.6-12.8L114.67,128,59.2,86.4a8,8,0,0,1,9.6-12.8L120,112V32a8,8,0,0,1,12.8-6.4l64,48a8,8,0,0,1,0,12.8L141.33,128l55.47,41.6A8,8,0,0,1,200,176Z',
       head: 'M232,128v56a24,24,0,0,1-24,24H192a24,24,0,0,1-24-24V144a24,24,0,0,1,24-24h23.65a87.71,87.71,0,0,0-87-80H128a88,88,0,0,0-87.64,80H64a24,24,0,0,1,24,24v40a24,24,0,0,1-24,24H48a24,24,0,0,1-24-24V128A104.11,104.11,0,0,1,201.89,54.66,103.41,103.41,0,0,1,232,128Z',
-      search: 'M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z',
-      wifi: 'M244.35,92.8l-104,125.43A15.93,15.93,0,0,1,128,224h0a15.93,15.93,0,0,1-12.31-5.77L11.65,92.8A15.65,15.65,0,0,1,8.11,80.91,15.93,15.93,0,0,1,14.28,70.1,186.67,186.67,0,0,1,128,32,186.67,186.67,0,0,1,241.72,70.1a15.93,15.93,0,0,1,6.17,10.81A15.65,15.65,0,0,1,244.35,92.8Z',
-      batt: 'M152,96v64a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8h96A8,8,0,0,1,152,96Zm72-16v96a24,24,0,0,1-24,24H32A24,24,0,0,1,8,176V80A24,24,0,0,1,32,56H200A24,24,0,0,1,224,80Zm-16,0a8,8,0,0,0-8-8H32a8,8,0,0,0-8,8v96a8,8,0,0,0,8,8H200a8,8,0,0,0,8-8Zm40,8a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,248,88Z',
-      cc: 'M176,56H80a72,72,0,0,0,0,144h96a72,72,0,0,0,0-144Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,176,168Z'
+      search: 'M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z'
     };
     var icon = function (n) {
-      if (n === 'star') return '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125ZM12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
-      return '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + P[n] + '"/></svg>';
+      if (n === 'star') return '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="' + RK_STAR.join('') + '"/></svg>';
+      return '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + (P[n] || RK_MENUBAR[n]) + '"/></svg>';
     };
     var NAMES = { cloud: 'Cloud sync', clip: 'Clipboard', timer: 'Timer', music: 'Music', shield: 'VPN', chat: 'Chat', mic: 'Microphone', drop: 'Colour picker',
       bt: 'Bluetooth', head: 'Headphones', search: 'Search', wifi: 'Wi-Fi', batt: 'Battery', cc: 'Control Centre', star: 'Rhythms' };
@@ -5830,11 +5820,10 @@
     var place = { visible: ['star', 'wifi', 'batt'], hidden: ['cloud', 'music', 'shield', 'chat', 'bt', 'head'], never: ['clip', 'timer', 'mic', 'drop', 'search'] };
     var ALL = ['clip', 'timer', 'mic', 'drop', 'search', 'cloud', 'music', 'shield', 'chat', 'bt', 'head', 'star', 'wifi', 'batt'];
     var on = false, reveal = 0, pinned = false;   // reveal: 0 none, 1 Hidden, 2 Hidden + Always hidden; pinned: clicked open
-    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var clock = function () {
       var d = new Date();
       return '<span>' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' +
-        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + '</span>' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + '</span>' + rkPad(d.getHours()) + ':' + rkPad(d.getMinutes());
     };
     var CROSS = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.75 1.75l8.5 8.5M10.25 1.75l-8.5 8.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
     var INFO = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="5.4" stroke="currentColor" stroke-width=".9"/><path d="M6 5.5v3.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><circle cx="6" cy="3.5" r=".75" fill="currentColor"/></svg>';
@@ -6239,8 +6228,8 @@
     var gs = window.gsap, reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var mark = q('[data-bp-mark]'), main = q('[data-bp-main]'), msg = q('[data-bp-message]'), tag = q('[data-bp-tag]');
     mark.innerHTML = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-      '<path class="rhythms-bp_outer" d="M21.127 5.125H26.873V10.876L26.874 10.875L32 16.001L26.874 21.126L26.873 21.125V26.8691H21.126L21.127 26.8701L16.001 31.9961L10.875 26.8701L10.876 26.8691H5.12598V21.126L0 16.001L5.12598 10.875V5.125H10.875L16.001 0L21.127 5.125Z"/>' +
-      '<path class="rhythms-bp_inner" d="M12.375 12.374H6.625L10.252 16.001L6.63184 19.6201H12.375V25.3701L16.001 21.7451L19.624 25.3672V19.6201H25.3682L21.748 16.001L25.375 12.374H19.624V6.62793L16.001 10.251L12.375 6.625V12.374Z"/></svg>';
+      '<path class="rhythms-bp_outer" d="' + RK_STAR[0] + '"/>' +
+      '<path class="rhythms-bp_inner" d="' + RK_STAR[1] + '"/></svg>';
     var icons = q('[data-bp-icons]');
     if (icons) {
       var x = '<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 10 10" fill="none" aria-hidden="true" data-button-anim-target class="btn-icon-icon__arrow"><path d="M2 2L8 8M8 2L2 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"></path></svg>';
@@ -6294,6 +6283,20 @@
     });
   }
 
+  // =========================================================
+  // RHYTHMS APP DEMO — /rhythms hero
+  // The app window is real HTML in Webflow ([data-rhythms-app]); this makes it behave like the
+  // Mac app (dfs-focus: RhythmsView.swift, RhythmEditor.swift, TargetPicker.swift), detail for detail:
+  // - the list: lock tile, day letters + hours, switch; with the panel closed, what each one closes
+  // - the panel edits a copy: Save keeps it, ✕ drops it, another card opens that one instead
+  // - Type to unlock opens greyed out ("Add only" / "Unlock…"); "Unlock…" and switching one off ask
+  //   for the typed text right in the panel, the app's own texts; Sealed is shut while it runs;
+  //   switching on and adding are always free. One website extra: in add-only mode, what you just
+  //   added can go again (it was never part of the saved rhythm).
+  // - "All day, every day" folds the times away; Sealed can't be all day, every day
+  // Icons come from the marquee chips further down the page; names, domains and the "all at once"
+  // groups from the app's Catalog. Exposes window.dfsRhythms.sitesOf(name) and warn() for the note (dfsRhythmsToast).
+  // =========================================================
   function dfsRhythmsApp() {
     var app = document.querySelector('[data-rhythms-app]');
     if (!app) return;
@@ -6335,10 +6338,6 @@
       return '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" fill="none" stroke="currentColor" stroke-width="1.6" ' +
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + inner + '</svg>';
     };
-    var pixels = function (rects) {
-      return '<svg viewBox="0 0 9 9" width="11.25" height="11.25" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
-        rects.map(function (r) { return '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '"/>'; }).join('') + '</svg>';
-    };
     var lockIcon = function (lock) { var el = $('[data-app-lock="' + lock + '"] .rhythms-app_lock-icon'); return el ? el.innerHTML : ''; };
     var ICON = {
       none: lockIcon('none'), type: lockIcon('type'), sealed: lockIcon('sealed'),
@@ -6353,9 +6352,8 @@
         '<path d="M10.57 1.14A10.95 10.95 0 0 1 13.43 1.14L14.62 4.18A8.25 8.25 0 0 1 15.68 4.62L18.67 3.31A10.95 10.95 0 0 1 20.69 5.33L19.38 8.32A8.25 8.25 0 0 1 19.82 9.38L22.86 10.57A10.95 10.95 0 0 1 22.86 13.43L19.82 14.62A8.25 8.25 0 0 1 19.38 15.68L20.69 18.67A10.95 10.95 0 0 1 18.67 20.69L15.68 19.38A8.25 8.25 0 0 1 14.62 19.82L13.43 22.86A10.95 10.95 0 0 1 10.57 22.86L9.38 19.82A8.25 8.25 0 0 1 8.32 19.38L5.33 20.69A10.95 10.95 0 0 1 3.31 18.67L4.62 15.68A8.25 8.25 0 0 1 4.18 14.62L1.14 13.43A10.95 10.95 0 0 1 1.14 10.57L4.18 9.38A8.25 8.25 0 0 1 4.62 8.32L3.31 5.33A10.95 10.95 0 0 1 5.33 3.31L8.32 4.62A8.25 8.25 0 0 1 9.38 4.18Z"/>' +
         '<circle cx="12" cy="12" r="3.4"/></svg>',
       // Light and dark mode: the app's pixel moon and sun (PixelIcon, a 9 × 9 grid, same as the site's switch)
-      moon: pixels([[3, 0, 4, 1], [1, 1, 4, 1], [1, 2, 3, 1], [0, 3, 3, 3], [1, 6, 3, 1], [1, 7, 4, 1], [3, 8, 4, 1]]),
-      sun: pixels([[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [3, 2, 3, 1], [2, 3, 5, 3], [0, 4, 1, 1], [8, 4, 1, 1],
-        [3, 6, 3, 1], [1, 7, 1, 1], [7, 7, 1, 1], [4, 8, 1, 1]]),
+      moon: rkPixels(RK_GLYPH.moon, 11.25),
+      sun: rkPixels(RK_GLYPH.sun, 11.25),
       chat: svg(12, '<path d="M4 4.5h10a2 2 0 0 1 2 2V12a2 2 0 0 1-2 2H9l-3.5 3v-3H4a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1.5v3L15 18h-3a2 2 0 0 1-2-1.6"/>'),
       // The two kinds, after the app's calendar and hourglass symbols
       calendar: svg(13, '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01M16 16.5h.01" stroke-width="2.2"/>'),
@@ -6363,8 +6361,8 @@
       minus: svg(12, '<path d="M6 12h12"/>'),
       add: svg(12, '<path d="M12 6v12M6 12h12"/>'),
       // Start over: the pixel ↺, a ring with its arrow in the top-left corner (PixelIcon.startOver)
-      startOver: pixels([[0, 0, 1, 4], [3, 0, 3, 1], [2, 1, 1, 1], [6, 1, 1, 1], [1, 2, 1, 1], [7, 2, 1, 1], [1, 3, 3, 1],
-        [8, 3, 1, 3], [0, 5, 1, 1], [1, 6, 1, 1], [7, 6, 1, 1], [2, 7, 1, 1], [6, 7, 1, 1], [3, 8, 3, 1]]),
+      startOver: rkPixels([[0, 0, 1, 4], [3, 0, 3, 1], [2, 1, 1, 1], [6, 1, 1, 1], [1, 2, 1, 1], [7, 2, 1, 1], [1, 3, 3, 1],
+        [8, 3, 1, 3], [0, 5, 1, 1], [1, 6, 1, 1], [7, 6, 1, 1], [2, 7, 1, 1], [6, 7, 1, 1], [3, 8, 3, 1]], 11.25),
       // Rim's pixel heart (BetaCorner), 7 × 6
       heart: '<svg viewBox="0 0 7 6" width="10.5" height="9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' +
         '<path d="M1 0h2v1H1zM4 0h2v1H4zM0 1h7v2H0zM1 3h5v1H1zM2 4h3v1H2zM3 5h1v1H3z"/></svg>'
@@ -6374,9 +6372,7 @@
       if (el.getAttribute('data-roll') === text) return;
       el.setAttribute('data-roll', text);
       el.classList.add('has-roll');
-      el.innerHTML = '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
-        return '<b style="transition-delay:' + (i / 100).toFixed(2) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
-      }).join('') + '</span>';
+      el.innerHTML = rkRoll(text, 100);
       // its words for screen readers: a label where the element may carry one (a button), hidden text otherwise
       if (el.matches('button, a[href], [role]')) el.setAttribute('aria-label', text);
       else el.insertAdjacentHTML('beforeend', '<span class="rhythms-sr">' + text + '</span>');
@@ -6441,10 +6437,9 @@
       sites: ['Netflix'], adult: false, lock: 'none', len: 300 };
     var order = ['deep', 'evenings', 'sundays', 'peace', 'shows'];
     var isLimit = function (r) { return r.limit != null; };
-    // "45m", "1h", "1h 30m" (Format.duration); a countdown "32:10"
-    function duration(m) { var h = Math.floor(m / 60), r = m % 60; return !h ? r + 'm' : r ? h + 'h ' + r + 'm' : h + 'h'; }
+    // A countdown: "32:10"
     function countdown(sec) { sec = Math.max(0, Math.ceil(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, r = sec % 60;
-      return h ? h + ':' + pad(m) + ':' + pad(r) : m + ':' + pad(r); }
+      return h ? h + ':' + rkPad(m) + ':' + rkPad(r) : m + ':' + rkPad(r); }
 
     // `len` is how many characters the text to type has (the app's unlockLength, 150 = a minute); 0 on a
     // Sealed rhythm means it's open around its hours
@@ -6467,8 +6462,6 @@
     // ---------- the clock: minutes since Monday 00:00; the menu bar says Wed 21:47 ----------
     var NOW = 2 * 1440 + H(21, 47);
     var LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-    var clock = function (m) { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
     var dayOf = function (t) { return Math.floor(t / 1440); };
     // Day by day (the app since 3 Dec): each chosen day closes exactly what its ruler shows, so 21:30–07:00 on a
     // day is that day's evening and that day's early morning
@@ -6500,13 +6493,13 @@
       return end;
     }
     function moment(t) {
-      var gap = dayOf(t) - dayOf(NOW), c = clock(t);
+      var gap = dayOf(t) - dayOf(NOW), c = rkClock(t);
       if (gap === 0) return c;
       if (gap === 1) return c === '00:00' ? 'midnight' : 'tomorrow ' + c;
       return LONG[dayOf(t) % 7] + ' ' + c;
     }
     function at(t) {
-      var gap = dayOf(t) - dayOf(NOW), c = clock(t);
+      var gap = dayOf(t) - dayOf(NOW), c = rkClock(t);
       if (gap === 0) return 'at ' + c;
       if (gap === 1) return 'tomorrow at ' + c;
       return LONG[dayOf(t) % 7] + ' at ' + c;
@@ -6777,7 +6770,7 @@
         });
       };
       return function () {
-        var night = document.documentElement.classList.contains('dfs-night');
+        var night = isNight();
         if (night === shown) return;
         cancelAnimationFrame(raf);
         clearTimeout(waits);
@@ -6793,7 +6786,7 @@
       };
     })();
     paintNight();
-    new MutationObserver(paintNight).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    onNightSwap(paintNight);
     if (nightBtn) nightBtn.addEventListener('click', function () {
       var real = document.querySelector('.dfs-night-toggle');
       if (real) real.click(); // same as the site's own switch, so the choice is remembered
@@ -6838,9 +6831,9 @@
         o.days.every(function (d, i) { return !d || (limitOn(c, i) != null && limitOn(c, i) <= limitOn(o, i)); }) &&
         c.lock === o.lock && c.len >= o.len && (c.on || !o.on);
       // A locked time may grow at either end and gain days; it never loses what it had
-      var span = function (w) { return allDay(w) ? 1440 : ((w.to - w.from) % 1440 + 1440) % 1440; };
+      var span = function (w) { return allDay(w) ? 1440 : rkDay(w.to - w.from); };
       var same = function (a, b) {
-        var lead = allDay(a) ? 0 : (((b.from - a.from) % 1440) + 1440) % 1440;
+        var lead = allDay(a) ? 0 : rkDay(b.from - a.from);
         return b.days.every(function (d, i) { return !d || a.days[i]; }) && (allDay(a) || (!allDay(b) && lead + span(b) <= span(a)));
       };
       return o.sites.every(function (n) { return c.sites.indexOf(n) > -1; }) &&
@@ -6864,18 +6857,19 @@
     }
 
     // ---------- the list ----------
+    var letters = function (days) { return 'MTWTFSS'.split('').map(function (l, i) { return days[i] ? '<b>' + l + '</b>' : l; }).join(''); };
     function meta(r) {
       if (isLimit(r)) {
-        var d = duration(r.limit).toUpperCase(), more = othersOf(r);
-        if (more.length) return 'MTWTFSS'.split('').map(function (l, i) { return r.days[i] ? '<b>' + l + '</b>' : l; }).join('') + '&nbsp;&nbsp;<i>' +
-          [d].concat(more.map(function (o) { return duration(o.minutes).toUpperCase(); })).join(' / ') + '</i>';
+        var d = rkSpan(r.limit).toUpperCase(), more = othersOf(r);
+        if (more.length) return letters(r.days) + '&nbsp;&nbsp;<i>' +
+          [d].concat(more.map(function (o) { return rkSpan(o.minutes).toUpperCase(); })).join(' / ') + '</i>';
         return r.days.every(Boolean) ? '<i>' + d + ', EVERY DAY</i>'
-          : 'MTWTFSS'.split('').map(function (l, i) { return r.days[i] ? '<b>' + l + '</b>' : l; }).join('') + '&nbsp;&nbsp;<i>' + d + ' A DAY</i>';
+          : letters(r.days) + '&nbsp;&nbsp;<i>' + d + ' A DAY</i>';
       }
       if (isAlways(r)) return '<i>ALL DAY, EVERY DAY</i>';
       var w = r.windows[0];
-      return 'MTWTFSS'.split('').map(function (l, i) { return w.days[i] ? '<b>' + l + '</b>' : l; }).join('') +
-        '&nbsp;&nbsp;<i>' + (allDay(w) ? 'All day' : clock(w.from) + ' – ' + clock(w.to)) + '</i>';
+      return letters(w.days) +
+        '&nbsp;&nbsp;<i>' + (allDay(w) ? 'All day' : rkClock(w.from) + ' – ' + rkClock(w.to)) + '</i>';
     }
     function stack(r) {
       var apps = r.sites.filter(function (n) { return DOMAIN[n] === ''; }).length, sites = r.sites.length - apps, parts = [];
@@ -6993,29 +6987,29 @@
     }
     // The closed time in a week, counted once where times overlap
     function weekTotal(r) {
-      var total = 0;
-      for (var d = 0; d < 7; d++) {
-        for (var q = 0; q < 96; q++) {
-          var mm = q * 15;
-          if (schedule(r).some(function (w) { return w.days[d] && (allDay(w) || (w.to > w.from ? mm >= w.from && mm < w.to : mm >= w.from || mm < w.to)); })) total += 15;
-        }
-      }
+      var total = 0, times = schedule(r);
+      for (var t = 0; t < 7 * 1440; t += 15) if (times.some(function (w) { return winActive(w, t); })) total += 15;
       return total;
     }
     var paintSave = function () { if (draft) $('[data-app-save]').classList.toggle('is-disabled', !canSave(modes())); };
     // What follows a ruler while it's dragged: the week's picture and its total
     function paintWeek() {
       paintChart();
-      weekEl.textContent = duration(weekTotal(draft)).toUpperCase() + ' A WEEK';
+      weekEl.textContent = rkSpan(weekTotal(draft)).toUpperCase() + ' A WEEK';
       paintSave();
     }
     function paintGlassWords() {
-      if (glasses.main) glasses.main.ctl.side.textContent = duration(glassWeek(draft)) + ' a week';
+      if (glasses.main) glasses.main.ctl.side.textContent = rkSpan(glassWeek(draft)) + ' a week';
       paintSave();
     }
     // Each limit: its time, the ruler, its days (HourglassBox). The first says what the week adds up to; the
     // others can be removed. While a day is left out, "Another limit for Sun" offers it one of its own.
     var glasses = {};
+    // Under each ruler: its seven days and a line for what's locked
+    var dayRow = function (attr) {
+      return '<div class="rhythms-app_days is-wide">' + DAYS.map(function (d, i) { return '<div class="rhythms-app_day" ' + attr + '="' + i + '">' + d + '</div>'; }).join('') +
+        '</div><div class="rhythms-app_ruler-note"></div>';
+    };
     function paintLimits(m) {
       var groups = [{ id: 'main', minutes: draft.limit, days: mainDays(draft) }].concat(othersOf(draft));
       var ids = groups.map(function (g) { return g.id; });
@@ -7024,9 +7018,7 @@
       groups.forEach(function (g, n) {
         var G = glasses[g.id];
         if (!G) {
-          var box = make('div', 'rhythms-app_hours', '<div class="rhythms-app_glass"></div><div class="rhythms-app_days is-wide">' +
-            DAYS.map(function (d, i) { return '<div class="rhythms-app_day" data-limit-day="' + i + '">' + d + '</div>'; }).join('') + '</div>' +
-            '<div class="rhythms-app_ruler-note"></div>');
+          var box = make('div', 'rhythms-app_hours', '<div class="rhythms-app_glass"></div>' + dayRow('data-limit-day'));
           box.setAttribute('data-limit', g.id);
           var id = g.id;
           G = glasses[id] = { box: box, side: null, ctl: kit.glass($('.rhythms-app_glass', box), { value: g.minutes, onChange: function (min, settled) {
@@ -7054,7 +7046,7 @@
           var rm = $('[data-limit-remove]', G.box);
           if (rm) roll(rm, 'REMOVE');
         }
-        $('.rhythms-app_ruler-note', G.box).textContent = top != null ? 'Not over ' + duration(top) + ' without unlocking' : '';
+        $('.rhythms-app_ruler-note', G.box).textContent = top != null ? 'Not over ' + rkSpan(top) + ' without unlocking' : '';
       });
       var rest = draft.days.map(function (d) { return d ? 0 : 1; });
       limitAdd.parentNode.style.display = rest.some(Boolean) && draft.days.some(Boolean) ? '' : 'none';
@@ -7076,9 +7068,7 @@
       draft.windows.forEach(function (w) {
         var r = rulers[w.id];
         if (!r) {
-          var box = make('div', 'rhythms-app_hours', '<div class="rhythms-app_hours-ruler"></div><div class="rhythms-app_days is-wide">' +
-            DAYS.map(function (d, i) { return '<div class="rhythms-app_day" data-app-day="' + i + '">' + d + '</div>'; }).join('') + '</div>' +
-            '<div class="rhythms-app_ruler-note"></div>');
+          var box = make('div', 'rhythms-app_hours', '<div class="rhythms-app_hours-ruler"></div>' + dayRow('data-app-day'));
           box.setAttribute('data-win', w.id);
           var id = w.id;
           r = rulers[id] = { box: box, side: null, ctl: kit.hours($('.rhythms-app_hours-ruler', box), { from: w.from, to: w.to, onChange: function (from, to, settled) {
@@ -7103,7 +7093,7 @@
           var rm = $('[data-win-remove]', r.box);
           if (rm) roll(rm, 'REMOVE');
         }
-        $('.rhythms-app_ruler-note', r.box).textContent = lock ? 'Not less than ' + (allDay(lock) ? '00:00 – 24:00' : clock(lock.from) + ' – ' + clock(lock.to)) + ' without unlocking' : '';
+        $('.rhythms-app_ruler-note', r.box).textContent = lock ? 'Not less than ' + (allDay(lock) ? '00:00 – 24:00' : rkClock(lock.from) + ' – ' + rkClock(lock.to)) + ' without unlocking' : '';
       });
     }
     var foldOpen = null;
@@ -7250,7 +7240,7 @@
       paintFold(instant);
       paintChart();
       paintWindows(m);
-      weekEl.textContent = duration(weekTotal(draft)).toUpperCase() + ' A WEEK';
+      weekEl.textContent = rkSpan(weekTotal(draft)).toUpperCase() + ' A WEEK';
       (draft.always ? alwaysHintRow : addRow).appendChild(undoHint);
       undoHint.style.display = history.length ? '' : 'none';
       alwaysHintRow.style.display = draft.always && history.length ? '' : 'none';
@@ -7326,7 +7316,7 @@
       }).join('') + '</div>')]) +
       group('EXTRA TOOLS', [setRow('Tidy menu bar', '', setButton('arrange', 'ARRANGE')),
         setRow('Amber', 'Warms your screen as the day goes', setToggle('amber', false))]) +
-      group('UPDATES', [setRow('Rhythms v0.77', 'Up to date, checked ' + clock(NOW), setButton('check', 'CHECK'), 'is-good')]) +
+      group('UPDATES', [setRow('Rhythms v0.77', 'Up to date, checked ' + rkClock(NOW), setButton('check', 'CHECK'), 'is-good')]) +
       group('ABOUT RHYTHMS', [setRow('Made by', '', '<span class="rhythms-app_set-link">digital-fengshui.com</span>'),
         setRow('Feedback', 'Ideas, bugs, anything', setButton('send', 'SEND')),
         setRow('Pro', 'Licence enabled', '', 'is-good'),
@@ -7392,7 +7382,7 @@
         var detail = b.parentNode.querySelector('.rhythms-app_set-detail');
         detail.textContent = 'Looking for updates…';
         detail.classList.remove('is-good');
-        setTimeout(function () { detail.textContent = 'Up to date, checked ' + clock(NOW); detail.classList.add('is-good'); }, 1100);
+        setTimeout(function () { detail.textContent = 'Up to date, checked ' + rkClock(NOW); detail.classList.add('is-good'); }, 1100);
       }
     });
 
@@ -7419,26 +7409,22 @@
       });
     }
     $$('[data-app-card]').forEach(bindCard);
-    order.forEach(function (k) {
-      if (cardFor(k)) return;
-      var c = cardTpl.cloneNode(true);
-      c.setAttribute('data-app-card', k);
-      c.classList.remove('is-selected');
-      addStack(c);
-      cardsEl.appendChild(c);
-      bindCard(c);
-    });
-    // Under the list: the version and a way to tell us anything (BetaCorner)
-    var listEl = $('.rhythms-app_list');
+    function newCard(key) {
+      var card = cardTpl.cloneNode(true);
+      card.setAttribute('data-app-card', key);
+      card.classList.remove('is-selected');
+      addStack(card);
+      cardsEl.appendChild(card);
+      bindCard(card);
+    }
+    order.forEach(function (k) { if (!cardFor(k)) newCard(k); });
     // The grid's zips (GridZips): a new one every 2 to 4 s, at most three, 40% strong, only while the app is in view
-    if (listEl && gs && !reduce) {
-      var zips = make('div', 'rhythms-app_zips'), zipLive = 0, zipSeen = false;
-      listEl.insertBefore(zips, listEl.firstChild);
-      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { zipSeen = es[0].isIntersecting; }).observe(app);
-      (function zip() {
-        setTimeout(zip, 2000 + Math.random() * 2000);
+    if (gs && !reduce) {
+      var zips = make('div', 'rhythms-app_zips'), zipLive = 0;
+      listPane.insertBefore(zips, listPane.firstChild);
+      gridZips(app, 2000 + Math.random() * 2000, 2000, 2000, function () {
         var w = zips.clientWidth, h = zips.clientHeight;
-        if (!zipSeen || document.hidden || zipLive >= 3 || w < 60 || h < 200) return;
+        if (zipLive >= 3 || w < 60 || h < 200) return;
         var len = 38 + Math.random() * 58, travel = 96 + Math.random() * 160;
         var line = make('span', 'rhythms-app_zip');
         line.style.left = (26 * (1 + Math.floor(Math.random() * Math.max(1, Math.floor(w / 26) - 1)))) + 'px';
@@ -7447,10 +7433,10 @@
         zips.appendChild(line); zipLive++;
         gs.fromTo(line, { y: 0, autoAlpha: 0 }, { y: travel, duration: 1.8 + Math.random() * 1.2, ease: 'power1.inOut',
           keyframes: { autoAlpha: [0, 0.4, 0.4, 0] }, onComplete: function () { line.remove(); zipLive--; } });
-      })();
+      });
     }
-    // The app's corner line. Its "Beta v0.77" is left out here (Rim, 12 Dec: "that beta label can be removed"); the feedback link stays.
-    if (listEl) listEl.appendChild(make('div', 'rhythms-app_beta', '<span class="rhythms-app_beta-link">GIVE FEEDBACK' + ICON.heart + '</span>'));
+    // Under the list: a way to tell us anything (BetaCorner). Its "Beta v0.77" is left out here (Rim, 12 Dec: "that beta label can be removed"); the feedback link stays.
+    listPane.appendChild(make('div', 'rhythms-app_beta', '<span class="rhythms-app_beta-link">GIVE FEEDBACK' + ICON.heart + '</span>'));
     // Buttons with words roll their letters on hover, like the app
     var newWord = $('[data-app-new] span');
     if (newWord) roll(newWord, newWord.textContent.trim().toUpperCase());
@@ -7702,12 +7688,7 @@
       var key = open;
       if (m.isNew) {
         key = 'new' + (++newCount);
-        var card = cardTpl.cloneNode(true);
-        card.setAttribute('data-app-card', key);
-        card.classList.remove('is-selected');
-        addStack(card);
-        cardsEl.appendChild(card);
-        bindCard(card);
+        newCard(key);
         order.push(key);
       }
       var kept = copy(draft);
@@ -7774,16 +7755,6 @@
   }
 
   // =========================================================
-  // RHYTHMS MARQUEE — /rhythms "Closes what pulls you away"
-  // What it has to say: these are the things that pull you away (their logos, in colour), Rhythms is the
-  // line they cross, and past it they are closed (grey, with a blue lock that arrives as they cross).
-  // The row is Osmo's Wavy Marquee: square logo tiles on a wave, pushed along by scrolling, draggable.
-  // Two copies run in step, the open one right of the dashed line and a closed one left of it, so a tile
-  // is wiped grey as it crosses. Under the line stands the name of what is crossing it. The tiles are
-  // built from the Webflow chips (name + icon), which stay in the page as the source. Designed in
-  // DFS/ideas/rhythms-strip-lab (Rim, 14 Dec: wipe only, no ✕, logos only, square, name under the line).
-  // Without JS or GSAP the plain Webflow row stays.
-  // =========================================================
   // Rhythms page: pricing (Rim, 4 Dec; this shape since 9 Dec, designed in DFS/ideas/rhythms-pricing-lab, round 5).
   // Two plans on one tray: Free, and Pro lifted out of it. How you pay for Pro is one switch inside the Pro card:
   // Yearly (first, and chosen), Monthly, Lifetime. The price is one column per digit and each rolls to its number.
@@ -7798,7 +7769,6 @@
     var yearsOfYearly = Math.round(LIFE / YEAR);   // lifetime, counted in years of yearly
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var line = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-    var pix = function (cells) { return '<svg viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">' + cells.map(function (c) { return '<rect x="' + c[0] + '" y="' + c[1] + '" width="' + c[2] + '" height="' + c[3] + '"/>'; }).join('') + '</svg>'; };
     var I = {
       clock: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
       glass: line('<path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 9 6 9 9s-9 4-9 9M16.5 3c0 5-9 6-9 9s9 4 9 9"/>'),
@@ -7808,14 +7778,9 @@
       type: line('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17 10h.01M8 14h8"/>'),
       sealed: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
       shield: line('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>'),
-      amber: pix([[4, 0, 1, 1], [1, 1, 1, 1], [7, 1, 1, 1], [0, 4, 1, 1], [8, 4, 1, 1], [3, 2, 3, 1], [2, 3, 5, 2], [0, 6, 9, 1]]),
-      tidy: pix([[0, 3.5, 2, 2], [3.5, 3.5, 2, 2], [7, 3.5, 2, 2]]),
+      amber: rkPixels(RK_GLYPH.sunset),
+      tidy: rkPixels([[0, 3.5, 2, 2], [3.5, 3.5, 2, 2], [7, 3.5, 2, 2]]),
       apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.15 6.9c-.95 0-2.42-1.08-3.96-1.04-2.04.03-3.91 1.18-4.96 3.01-2.12 3.68-.55 9.1 1.52 12.09 1.01 1.45 2.2 3.09 3.79 3.04 1.52-.07 2.09-.99 3.94-.99 1.83 0 2.35.99 3.96.95 1.64-.03 2.68-1.48 3.68-2.95 1.16-1.69 1.64-3.33 1.66-3.42-.04-.01-3.18-1.22-3.22-4.86-.03-3.04 2.48-4.49 2.6-4.56-1.43-2.09-3.62-2.32-4.39-2.38-2-.16-3.68 1.09-4.61 1.09zM15.53 3.83c.84-1.01 1.4-2.43 1.25-3.83-1.21.05-2.66.8-3.53 1.82-.78.9-1.46 2.34-1.27 3.71 1.34.1 2.71-.69 3.55-1.7"/></svg>'
-    };
-    var roll = function (text) {
-      return '<span class="rhythms-roll" aria-hidden="true">' + text.split('').map(function (c, i) {
-        return '<b style="transition-delay:' + (i / 90).toFixed(3) + 's">' + (c === ' ' ? '&nbsp;' : c) + '</b>';
-      }).join('') + '</span>';
     };
     var PLANS = [
       { key: 'free', name: 'Free', line: 'Rhythms you keep on your own.', head: 'What you get', cta: 'Download for Mac', icon: 'apple',
@@ -7844,7 +7809,7 @@
           '<div class="rhythms-pr_bill"><span' + (p.paid ? ' aria-hidden="true"' : '') + '>' + (p.paid ? '' : 'No account, no card') + '</span></div>' +
           '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r, i) { return '<li style="--i:' + i + '"><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
           '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_FILE) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="pro" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' +
-            (p.icon ? I[p.icon] : '') + (p.paid ? '<span class="rhythms-pr_lab">' + roll(p.cta) + '</span>' : roll(p.cta)) + '</a></div>' +
+            (p.icon ? I[p.icon] : '') + (p.paid ? '<span class="rhythms-pr_lab">' + rkRoll(p.cta, 90) + '</span>' : rkRoll(p.cta, 90)) + '</a></div>' +
           '</article>';
       }).join('') + '</div>' +
       '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Activate Pro in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
@@ -7949,7 +7914,7 @@
       swap(billLine, b.line, first);
       say.textContent = b.say;
       // the button says what you pay when you press it, and the numbers get told which plan was pressed
-      swap(lab, roll('Get Pro · ' + b.cta), first);
+      swap(lab, rkRoll('Get Pro · ' + b.cta, 90), first);
       buy.setAttribute('aria-label', 'Get Pro, ' + b.cta);
       buy.setAttribute('data-rhythms-pro', key === 'life' ? 'lifetime' : 'pro');
     };
@@ -8041,8 +8006,10 @@
     var dialog, body;
     // Only the install: the app's own first screens take it from there. The file's name is the one being
     // downloaded, so it's the one to look for.
-    var steps = function () {
-      return ['Open <span>' + url.split('/').pop() + '</span> in Downloads.', 'Drag Rhythms into Applications.', 'Open Rhythms from Applications.'];
+    var steps = function (list) {
+      return '<ol class="rhythms-get_steps" role="list">' + list.map(function (s, i) {
+        return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><strong>' + s + '</strong></li>';
+      }).join('') + '</ol>';
     };
     // What opening the disk image shows, drawn small: the same window as rhythms/scripts/dmg-background.swift
     // draws (660 x 400 under Finder's title bar; frame, 32 pt grid, the pixel arrow, the slot around Applications),
@@ -8071,9 +8038,7 @@
     var VIEW = {
       download: function () {
         return title('Rhythms is on its way.') + picture() +
-          '<ol class="rhythms-get_steps" role="list">' + steps().map(function (s, i) {
-            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><strong>' + s + '</strong></li>';
-          }).join('') + '</ol>' +
+          steps(['Open <span>' + url.split('/').pop() + '</span> in Downloads.', 'Drag Rhythms into Applications.', 'Open Rhythms from Applications.']) +
           '<p class="rhythms-get_foot">Nothing downloading? <a href="' + url + '">Try again</a></p>';
       },
       pro: function () {
@@ -8087,9 +8052,7 @@
         return title('This is your Pro code.') +
           '<p class="rhythms-get_text">Thank you. It works on 2 Macs.</p>' +
           '<div class="rhythms-get_code"><output>' + esc(it.code) + '</output><button type="button" class="rhythms-get_copy" data-code="' + esc(it.code) + '">Copy</button></div>' +
-          '<ol class="rhythms-get_steps" role="list">' + ['Open Rhythms on your Mac', 'Go to Settings › Activate Pro', 'Paste the code'].map(function (s, i) {
-            return '<li><span class="rhythms-get_n" aria-hidden="true">' + (i + 1) + '</span><strong>' + s + '</strong></li>';
-          }).join('') + '</ol>' +
+          steps(['Open Rhythms on your Mac', 'Go to Settings › Activate Pro', 'Paste the code']) +
           '<p class="rhythms-get_foot">' + (it.mailed && it.email ? 'It’s in your mail too, at <span>' + esc(it.email) + '</span>.' : 'Keep it somewhere safe.') +
           (send ? '' : ' No Rhythms yet? <a href="' + url + '">Download it</a>') + '</p>';
       },
@@ -8307,6 +8270,17 @@
     } catch (e) { return false; }
   }
 
+  // =========================================================
+  // RHYTHMS MARQUEE — /rhythms "Closes what pulls you away"
+  // What it has to say: these are the things that pull you away (their logos, in colour), Rhythms is the
+  // line they cross, and past it they are closed (grey, with a blue lock that arrives as they cross).
+  // The row is Osmo's Wavy Marquee: square logo tiles on a wave, pushed along by scrolling, draggable.
+  // Two copies run in step, the open one right of the dashed line and a closed one left of it, so a tile
+  // is wiped grey as it crosses. Under the line stands the name of what is crossing it. The tiles are
+  // built from the Webflow chips (name + icon), which stay in the page as the source. Designed in
+  // DFS/ideas/rhythms-strip-lab (Rim, 14 Dec: wipe only, no ✕, logos only, square, name under the line).
+  // Without JS or GSAP the plain Webflow row stays.
+  // =========================================================
   function dfsRhythmsMarquee() {
     var source = document.querySelector('[data-rhythms-marquee]');
     var component = source.parentNode;
@@ -8449,8 +8423,8 @@
 
     function tick(time, deltaTime) {
       if (!loopWidth) return;
-      speed += ((targetSpeed !== 1 ? targetSpeed : 1) - speed) * dragEase;
-      if (targetSpeed !== 1) targetSpeed += (1 - targetSpeed) * dragEase;
+      speed += (targetSpeed - speed) * dragEase;
+      targetSpeed += (1 - targetSpeed) * dragEase;
       travel += SPEED * speed * direction * Math.min(deltaTime, 100) / 1000;
       render();
     }
@@ -8561,10 +8535,7 @@
       function build() {
         var field = document.querySelector('[data-ms-member="email"]') || document.querySelector('input[type="email"]');
         var email = field ? (field.value !== undefined ? field.value : field.textContent).trim() : '';
-        var body = link.getAttribute('data-help-body') === 'account'
-          ? 'Hi Digital Feng Shui,\n\nMy account email: ' + email + '\nMy question: \n\nThanks!'
-          : 'Hi Digital Feng Shui,\n\nI\'m having trouble logging in.\n\nMy account email: ' + email +
-            '\nWhat happens: \n\nThanks!';
+        var body = 'Hi Digital Feng Shui,\n\nI\'m having trouble logging in.\n\nMy account email: ' + email + '\nWhat happens: \n\nThanks!';
         link.setAttribute('href', 'mailto:' + to + '?subject=' + encodeURIComponent(link.getAttribute('data-help-mail') || 'Trouble logging in') +
           '&body=' + encodeURIComponent(body));
       }
@@ -8636,16 +8607,6 @@
     });
   }
 
-  // Memberstack is on this page: loaded, or its script tag is there (it loads deferred). Pages without it
-  // (/rhythms, /rhythms-ios, /meet-tinko, …) give up at once instead of asking for 5 s.
-  function memberstackOnPage() {
-    return !!window.$memberstackDom || !!document.querySelector('script[data-memberstack-app]');
-  }
-  // whenMemberstackReady, but only where Memberstack is on the page (elsewhere fn never runs, as after the 5 s)
-  function whenMemberstackHere(fn) {
-    if (memberstackOnPage()) whenMemberstackReady(fn);
-  }
-
   // =========================================================
   // GREETING — "Hi Rim 👋" when we know the member's first name, otherwise just "Hi 👋".
   // Put data-greet-name on the name span. styles.css hides it until a name is found,
@@ -8653,26 +8614,12 @@
   // =========================================================
   function dfsGreeting() {
     var els = document.querySelectorAll('[data-greet-name]');
-    if (!memberstackOnPage()) return;
-    var tries = 0;
-    function show(name) {
-      els.forEach(function (el) {
-        if (!name) return;
-        el.textContent = name;
-        el.classList.add('is-known');
-      });
-    }
-    (function check() {
-      var ms = window.$memberstackDom;
-      if (ms && ms.getCurrentMember) {
-        ms.getCurrentMember().then(function (res) {
-          var f = res && res.data && res.data.customFields;
-          show(f && f['first-name'] ? String(f['first-name']).trim() : '');
-        }).catch(function () {});
-        return;
-      }
-      if (++tries < 20) setTimeout(check, 250); // Memberstack loads with defer
-    })();
+    whenMemberstackReady(function () {
+      window.$memberstackDom.getCurrentMember().then(function (res) {
+        var f = res && res.data && res.data.customFields, name = f && f['first-name'] ? String(f['first-name']).trim() : '';
+        if (name) els.forEach(function (el) { el.textContent = name; el.classList.add('is-known'); });
+      }).catch(function () {});
+    });
   }
 
   // =========================================================
@@ -8690,12 +8637,9 @@
     document.querySelectorAll('[data-grid-zips]').forEach(function (grid) {
       var sel = grid.getAttribute('data-grid-zips');
       var avoid = sel ? document.querySelector(sel) : null;
-      var visible = false, live = 0;
-      new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; }).observe(grid);
-
-      function zip() {
-        setTimeout(zip, 300 + Math.random() * 700);
-        if (!visible || document.hidden || live > 6) return;
+      var live = 0;
+      gridZips(grid, 400, 300, 700, function () {
+        if (live > 6) return;
         var box = grid.getBoundingClientRect(), cols = Math.floor(box.width / STEP);
         var top = Math.max(0, -box.top), bottom = Math.min(box.height, window.innerHeight - box.top);
         var length = 56 + Math.random() * 120, travel = 140 + Math.random() * 300;
@@ -8718,8 +8662,7 @@
           keyframes: { autoAlpha: [0, 1, 1, 0] },
           onComplete: function () { line.remove(); live--; }
         });
-      }
-      setTimeout(zip, 400);
+      });
     });
   }
 
@@ -8819,9 +8762,7 @@
         repeat: -1
       });
       // only while it's on screen
-      if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
-        tween.paused(!entries[0].isIntersecting);
-      }).observe(el.parentNode || el);
+      onScreen(el.parentNode, function (on) { tween.paused(!on); });
     });
   }
 
@@ -8856,14 +8797,10 @@
       }
     });
     if (reduce) return;
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        entry.target.querySelectorAll('[data-marquee-v-list]').forEach(function (l) {
-          l.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
-        });
-      });
+    cols.forEach(function (col) {
+      var lists = col.querySelectorAll('[data-marquee-v-list]');
+      onScreen(col, function (on) { lists.forEach(function (l) { l.style.animationPlayState = on ? 'running' : 'paused'; }); });
     });
-    cols.forEach(function (col) { observer.observe(col); });
   }
 
   // =========================================================
@@ -8956,8 +8893,7 @@
     var INK = 0, LIGHT = 1, WHITE = 2;
     var f = chance(rand, 0.5) ? 1 : -1;                     // hair sweeps this way; the ear sits on the other side
     var look = chance(rand, 0.5) ? 1 : -1;                  // where the eyes look
-    var dark = false;                                        // (all-dark faces looked like balaclavas; dropped)
-    var face = dark ? INK : LIGHT, ink = dark ? LIGHT : INK;
+    var face = LIGHT, ink = INK;
     var shape = pick(rand, ['round', 'round', 'square', 'square', 'tall', 'wide', 'chin']);
     var hair = pick(rand, ['cap', 'cap', 'cap', 'swept', 'swept', 'quiff', 'quiff', 'spiky', 'bun', 'bangs', 'curly', 'long', 'bowl', 'afro', 'bald', 'bald']);
     var eyes = pick(rand, ['pair', 'pair', 'pair', 'pair', 'pair', 'pair', 'closed']);
@@ -8991,21 +8927,21 @@
     c.paint(head, face);
     var earM = mask(), earX = f > 0 ? Math.floor(cx - rx + 0.5) - 1 : Math.ceil(cx + rx - 0.5);
     if (ear) { earM = rect(earX - (f > 0 ? 1 : 0), ey - 1, earX + (f > 0 ? 0 : 1), ey + 1); c.paint(earM, face); }
-    if (!dark) { c.paint(edge(union(head, earM)), ink); if (ear) c.set(earX, ey, face); }
-    else if (ear) c.paint(earM, LIGHT);
+    c.paint(edge(union(head, earM)), ink);
+    if (ear) c.set(earX, ey, face);
 
     // --- eyes: a dark dot and a white dot side by side, both looking the same way ---
     function eye(x) {
       if (eyes === 'closed') { c.hline(x, x + 1, ey, ink); return; }
       var pupil = look < 0 ? x : x + 1, shine = look < 0 ? x + 1 : x;
-      c.set(pupil, ey, dark ? LIGHT : INK);
+      c.set(pupil, ey, ink);
       c.set(shine, ey, WHITE);
     }
     eye(exL); eye(exR);
     // --- nose ---
     var nx = f > 0 ? 8 : 7;
-    if (!dark && nose === 'dot') c.set(nx, ey + 2, ink);
-    if (!dark && nose === 'L') { c.vline(nx, ey + 1, ey + 2, ink); c.set(nx + f, ey + 2, ink); }
+    if (nose === 'dot') c.set(nx, ey + 2, ink);
+    if (nose === 'L') { c.vline(nx, ey + 1, ey + 2, ink); c.set(nx + f, ey + 2, ink); }
     // --- mouth ---
     var mx = f > 0 ? 8 : 7;                                  // three cells, a little toward the facing side
     if (mouth === 'smile') { c.hline(mx - 1, mx + 1, my, ink); c.set(mx - 2, my - 1, ink); c.set(mx + 2, my - 1, ink); }
@@ -9015,10 +8951,10 @@
     if (mouth === 'smirk') { c.hline(mx - 1, mx + 1, my, ink); c.set(mx + 2 * f, my - 1, ink); }
     if (mouth === 'open') c.vline(mx, my - 1, my, ink);                                  // a small 'o'
     if (mouth === 'grin') { c.hline(mx - 2, mx + 2, my - 1, ink); c.set(mx - 2, my, ink); c.set(mx + 2, my, ink); c.hline(mx - 1, mx + 1, my, face); c.hline(mx - 1, mx + 1, my + 1, ink); }
-    // --- facial hair (light faces only; on a dark face it would vanish) ---
-    if (!dark && beard === 'moustache') c.hline(mx - 1, mx + 1, my - 1, ink);
-    if (!dark && beard === 'goatee') { c.hline(mx - 1, mx + 1, my - 1, ink); c.paint(intersect(head, rect(mx, my + 1, mx + 1, my + 3)), ink); }
-    if (!dark && beard === 'beard') {
+    // --- facial hair ---
+    if (beard === 'moustache') c.hline(mx - 1, mx + 1, my - 1, ink);
+    if (beard === 'goatee') { c.hline(mx - 1, mx + 1, my - 1, ink); c.paint(intersect(head, rect(mx, my + 1, mx + 1, my + 3)), ink); }
+    if (beard === 'beard') {
       c.paint(intersect(head, where(function (x, y) { return y >= my; })), ink);
       c.hline(mx - 1, mx + 1, my, face);                      // the mouth stays open in the beard
     }
@@ -9045,7 +8981,7 @@
     if (hair === 'long') hm = union(cap, where(function (x, y) { return y >= hb && y < cy + ry - 1 && (x === Math.floor(cx - rx + 0.5) - 1 || x === Math.ceil(cx + rx - 0.5)); }));
     if (parting && (hair === 'cap' || hair === 'swept' || hair === 'bowl')) hm = subtract(hm, rect(cx - f * 2, hb - 3, cx - f * 2, hb));
     if (hair !== 'bald') c.paint(hm, INK);
-    return { tones: c.t };
+    return c.t;
   }
 
   var PALETTES = {
@@ -9056,12 +8992,10 @@
     green: { bg: '#8cbf6c', ink: '#122a1e', light: '#d4e8b8', white: '#f4fbe6' }
   };
 
-  function cells(seed) { return portrait(seed); }
-
   function svg(seed, opts) {
     opts = opts || {};
     var pal = (typeof opts.palette === 'object' && opts.palette) || PALETTES[opts.palette] || PALETTES.beige;
-    var p = portrait(seed);
+    var tones = portrait(seed);
     var bg = opts.background === undefined ? pal.bg : opts.background;
     var tone = [pal.ink, pal.light, pal.white || '#ffffff'];
     var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + G + ' ' + G + '" shape-rendering="crispEdges" role="img" aria-label="pixel avatar">';
@@ -9069,10 +9003,10 @@
     for (var y = 0; y < G; y++) {
       var x = 0;
       while (x < G) {
-        var t = p.tones[y * G + x];
+        var t = tones[y * G + x];
         if (t < 0) { x++; continue; }
         var w = 1;
-        while (x + w < G && p.tones[y * G + x + w] === t) w++;
+        while (x + w < G && tones[y * G + x + w] === t) w++;
         s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="1" fill="' + tone[t] + '"/>';
         x += w;
       }
@@ -9080,7 +9014,7 @@
     return s + '</svg>';
   }
 
-  window.dfsPixelAvatar = { svg: svg, cells: cells, palettes: PALETTES, grid: G };
+  window.dfsPixelAvatar = { svg: svg, palettes: PALETTES };
 })();
 
   function dfsPixelAvatars() {
@@ -9154,8 +9088,7 @@
     if (force === 'owned' || force === 'locked') set(force);
     else {
       set('locked');
-      whenMemberstackHere(function () {
-        if (!window.$memberstackDom) return;
+      whenMemberstackReady(function () {
         window.$memberstackDom.getCurrentMember().then(function (res) {
           member = res && res.data;
           var plans = (member && member.planConnections) || [];
@@ -9238,7 +9171,7 @@
     var EASE = { io: function (t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }, out: function (t) { return 1 - Math.pow(1 - t, 3); }, in: function (t) { return t * t * t; } };
     var NS = 'http://www.w3.org/2000/svg';
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var all = [], mouse = null, raf = 0;
+    var all = [], mouse = null, raf = 0, pulse = 0;
 
     function path(c) { var o = 'M' + c[0].toFixed(2) + ' ' + c[1].toFixed(2); for (var i = 2; i < c.length; i += 2) o += 'L' + c[i].toFixed(2) + ' ' + c[i + 1].toFixed(2); return o + 'Z'; }
     function deformed() {   // every edge moves along its outward normal by -0.3 to 0.45 cells; the corners follow
@@ -9420,9 +9353,14 @@
         blink(k);
       });
     }
+    // step runs ten times a second, only while one of them is on screen
+    function pace() {
+      var seen = all.some(function (k) { return k.seen; });
+      if (seen && !pulse) pulse = setInterval(step, 100);
+      else if (!seen) { clearInterval(pulse); pulse = 0; }
+    }
 
-    document.querySelectorAll('[data-tinko-mascot]:not([data-tinko-on])').forEach(function (el) {
-      el.setAttribute('data-tinko-on', '');
+    document.querySelectorAll('[data-tinko-mascot]').forEach(function (el) {
       var svg = el.tagName.toLowerCase() === 'svg' ? el : el.appendChild(document.createElementNS(NS, 'svg'));
       svg.setAttribute('viewBox', '-1 -1 16 13');
       svg.setAttribute('aria-hidden', 'true');
@@ -9441,16 +9379,13 @@
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(function (entries) {
           k.seen = entries[0].isIntersecting;
+          pace();
           if (svg.pauseAnimations) { if (k.seen) svg.unpauseAnimations(); else svg.pauseAnimations(); }
           if (k.seen && !k.met) { k.met = true; setTimeout(function () { if (Date.now() - (k.helloAt || 0) > 4500) bwoop(k); }, 350); }
         }, { threshold: 0.6 }).observe(el);
-      } else { k.seen = true; if (svg.unpauseAnimations) svg.unpauseAnimations(); }
+      } else { k.seen = true; pace(); if (svg.unpauseAnimations) svg.unpauseAnimations(); }
     });
-    if (all.length && !dfsTinkoMascot.running) {
-      dfsTinkoMascot.running = true;
-      setInterval(step, 100);
-      document.addEventListener('mousemove', function (e) { mouse = [e.clientX, e.clientY]; }, { passive: true });
-    }
+    if (all.length) document.addEventListener('mousemove', function (e) { mouse = [e.clientX, e.clientY]; }, { passive: true });
   }
 
   // =========================================================
@@ -9488,7 +9423,7 @@
   function tinkoWho() {
     if (tinkoLink.ticket && Date.now() - tinkoLink.ticket.at < 50 * 60 * 1000) return Promise.resolve({ ticket: tinkoLink.ticket.value });
     return new Promise(function (resolve) {
-      whenMemberstackHere(function () {
+      whenMemberstackReady(function () {
         var ms = window.$memberstackDom;
         ms.getCurrentMember().then(function (res) {
           if (!res || !res.data) return resolve(null);
@@ -9732,13 +9667,13 @@
   // worker turns it into a licence.
   // =========================================================
   function dfsHelper() {
-    var MODE = location.hostname === 'dfs-staging.webflow.io' ? 'sandbox' : 'live';
+    var MODE = tinkoMode();
     var status = document.querySelector('[data-helper-status]');
     var who = document.querySelector('[data-helper-who]');
     function setStatus(text) { status.textContent = text; }
 
     // Who Memberstack thinks you are on this domain (staging = sandbox members, live = real members).
-    whenMemberstackHere(function () {
+    whenMemberstackReady(function () {
       window.$memberstackDom.getCurrentMember().then(function (res) {
         var member = res && res.data;
         who.textContent = member
@@ -9749,7 +9684,7 @@
 
     function connect() {
       setStatus('Checking who you are…');
-      whenMemberstackHere(function () {
+      whenMemberstackReady(function () {
         var ms = window.$memberstackDom;
         ms.getCurrentMember().then(function (res) {
           var member = res && res.data;
@@ -10165,7 +10100,7 @@
   // Dither art: small drawn scenes in two colours, read through an 8x8 Bayer pattern (as the homepage's
   // Paper Shaders dither). Each motif is a tone field: 0 = the back colour, 1 = the front, anything between
   // comes out as dots. Coordinates are in cover heights from the middle (X across, Y down), so a scene keeps
-  // its size on any cover. ART.mount(host, name, opts) draws one into host and returns { hover(on), stop() }.
+  // its size on any cover. ART.mount(host, name, opts) draws one into host and returns { hover(on), redraw() }.
   var ART = (function () {
     var B8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
       3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
@@ -10410,17 +10345,16 @@
       return (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0;
     }
 
-    // opts: night() → bool, fine (css px per dot, 2), coarse (14), rest / hover speeds, reduce (no motion), className
+    // opts: reduce (no motion), delay (ms before it comes into focus). The scene stands still once it's in focus and
+    // only moves while hovered (Rim, 18 Dec: no constant jitter, the covers were the heaviest thing on /resources)
     function mount(host, name, o) {
-      var m = M[name]; if (!m) return null;
-      o = o || {};
-      var fine = o.fine || 2, coarse = o.coarse || 14, rest = o.rest == null ? .35 : o.rest, fast = o.hover || 1.1;
+      var m = M[name], fine = 2, coarse = 14, fast = 1.1;   // css px per dot, sharp and out of focus; the hover's speed
       var cv = document.createElement('canvas');
-      cv.className = o.className || 'dfs-art'; cv.setAttribute('aria-hidden', 'true');
+      cv.className = 'dfs-art'; cv.setAttribute('aria-hidden', 'true');
       cv.style.imageRendering = 'pixelated';
       host.appendChild(cv);
       var ctx = cv.getContext('2d'), img = null, px = null, W = 0, H = 0, cell = o.reduce ? fine : coarse, drawn = '';
-      var s = { t: h1(name.length * 9.7 + (o.seed || 0)) * 40 }, speed = rest, target = rest, seen = false, inView = false, live = false, raf = 0, last = 0, f0 = 0;
+      var s = { t: h1(name.length * 9.7) * 40 }, speed = 0, target = 0, seen = false, inView = false, live = false, raf = 0, last = 0, f0 = 0;
 
       function size() {
         var r = host.getBoundingClientRect(); W = r.width; H = r.height;
@@ -10432,7 +10366,7 @@
           cv.width = cols; cv.height = rows; img = ctx.createImageData(cols, rows); px = new Uint32Array(img.data.buffer);
         }
         if (drawn !== cell + 'x' + cols + 'x' + rows) { drawn = cell + 'x' + cols + 'x' + rows; cv.style.width = cols * cell + 'px'; cv.style.height = rows * cell + 'px'; }
-        var pal = PAL[m.pal][o.night && o.night() ? 1 : 0], bk = rgba(pal[0]), fg = rgba(pal[1]);
+        var pal = PAL[m.pal][isNight() ? 1 : 0], bk = rgba(pal[0]), fg = rgba(pal[1]);
         s.A = W / H / 2; s.u = cell / H;
         if (m.frame) m.frame(s);
         var x, y, i = 0, X0 = (cell / 2 - W / 2) / H, Y0 = (cell / 2 - H / 2) / H, du = cell / H;
@@ -10454,73 +10388,61 @@
         }
         speed += (target - speed) * Math.min(1, dt * 4); s.t += dt * speed;
         paint();
-        if (!f0 && !target && speed < .002) { speed = 0; live = false; } // rest 0: settled, so the loop stops (no idle cost)
+        if (!f0 && !target && speed < .002) { speed = 0; live = false; } // settled: the loop stops (no idle cost)
       }
-      function busy() { return rest > 0 || f0 || target > 0 || speed > 0; }
       function run(on) {
-        live = on && !o.reduce && !document.hidden && !!busy();
+        live = on && !o.reduce && !document.hidden && (f0 > 0 || target > 0 || speed > 0);
         if (live && !raf) { last = 0; raf = requestAnimationFrame(tick); }
       }
-      size(); paint();
-      var io = new IntersectionObserver(function (es) {
+      new IntersectionObserver(function (es) {
         var on = inView = es[es.length - 1].isIntersecting;
         if (on && !seen) { seen = true; if (!o.reduce) f0 = performance.now() + (o.delay || 0); }
         run(on);
-      }, { rootMargin: '0px 0px -10% 0px' });
-      io.observe(host);
-      var ro = new ResizeObserver(function () { size(); if (!live) paint(); });
-      ro.observe(host);
-      function vis() { run(inView); }
-      document.addEventListener('visibilitychange', vis);
+      }, { rootMargin: '0px 0px -10% 0px' }).observe(host);
+      // also the first picture: an observer answers once by itself, before the page is painted
+      new ResizeObserver(function () { size(); if (!live) paint(); }).observe(host);
+      document.addEventListener('visibilitychange', function () { run(inView); });
       return {
-        el: cv,
-        hover: function (on) { target = on ? fast : rest; run(inView); },
-        redraw: function () { if (!live) paint(); },
-        again: function () { if (!o.reduce) { f0 = performance.now(); cell = coarse; run(inView); } }, // into focus once more
-        stop: function () { live = false; io.disconnect(); ro.disconnect(); document.removeEventListener('visibilitychange', vis); }
+        hover: function (on) { target = on ? fast : 0; run(inView); },
+        redraw: function () { if (!live) paint(); }
       };
     }
-    return { mount: mount, names: Object.keys(M), motifs: M };
+    return { mount: mount, motifs: M };
   })();
 
   function dfsBlogArt() {
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var canHover = window.matchMedia('(hover: hover)').matches;
-    var night = function () { return document.documentElement.classList.contains('dfs-night'); };
     var arts = [];
-    function measure(card) {
-      var ex = 0, p = card.querySelector('.res_excerpt');
-      if (canHover && p) ex = p.offsetHeight + (parseFloat(getComputedStyle(card).rowGap) || 0);
-      card.style.setProperty('--ex', ex + 'px');
+    // --ex: how tall a card's excerpt is, with the gap above it
+    function room(card) {
+      var p = canHover && card.querySelector('.res_excerpt');
+      return p ? p.offsetHeight + (parseFloat(getComputedStyle(card).rowGap) || 0) : 0;
     }
-    document.querySelectorAll('[data-art]').forEach(function (cover, n) {
-      var name = cover.getAttribute('data-art'), card = cover.closest('.res_card'), host = cover;
-      if (!name || !ART.motifs[name]) return;
+    function setRoom(card, ex) { card.style.setProperty('--ex', ex + 'px'); }
+    // All the measuring first, then all the building: one layout instead of one per card
+    var covers = [].slice.call(document.querySelectorAll('[data-art]')).map(function (cover, n) {
+      var card = cover.closest('.res_card');
+      return { el: cover, n: n, name: cover.getAttribute('data-art'), card: card, ex: card ? room(card) : 0 };
+    }).filter(function (c) { return ART.motifs[c.name]; });
+    covers.forEach(function (c) {
+      var card = c.card, host = c.el;
       if (card) { // the card's scene sits in its own layer, taller than the cover by --ex
         host = document.createElement('div');
         host.className = 'res_cover-fx';
-        cover.appendChild(host);
-        measure(card);
+        c.el.appendChild(host);
+        setRoom(card, c.ex);
         var p = card.querySelector('.res_excerpt'); // the webfont or a narrower card can change its height
-        if (p && window.ResizeObserver) new ResizeObserver(function () { measure(card); }).observe(p);
+        if (p && window.ResizeObserver) new ResizeObserver(function () { setRoom(card, room(card)); }).observe(p);
       }
-      // rest: 0 = the scene stands still once it has come into focus; it only moves while the card is hovered
-      // (Rim, 18 Dec: no constant jitter, the covers were the heaviest thing on /resources)
-      var art = ART.mount(host, name, { night: night, reduce: reduce, delay: (n % 3) * 120, rest: 0 });
+      var art = ART.mount(host, c.name, { reduce: reduce, delay: (c.n % 3) * 120 });
       if (card && canHover) {
         card.addEventListener('pointerenter', function () { art.hover(true); });
         card.addEventListener('pointerleave', function () { art.hover(false); });
       }
       arts.push(art);
     });
-    // Redrawn only when day and night actually swap: <html> also changes class at every scroll start and stop (Lenis)
-    var wasNight = night();
-    new MutationObserver(function () {
-      var n = night();
-      if (n === wasNight) return;
-      wasNight = n;
-      arts.forEach(function (a) { a.redraw(); });
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    onNightSwap(function () { arts.forEach(function (a) { a.redraw(); }); });
   }
 
   // =========================================================
@@ -10552,19 +10474,16 @@
           window.lenis ? window.lenis.scrollTo(y, { duration: 1.6 }) : scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
         });
       });
-      host.querySelectorAll('[data-foot-soon]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); }); });
 
       var login = host.querySelector('[data-foot-login]'), loginText = host.querySelector('[data-foot-login-text]');
       if (login) {
-        var signedIn = function () {
-          try { if (localStorage.getItem('_ms-mid')) return true; } catch (e) {}
-          return /(?:^|;\s*)_ms-mid=/.test(document.cookie);
+        // html.dfs-member: the token in the head (night-early.js), then Memberstack's own answer (dfsMember)
+        var mark = function () {
+          if (!document.documentElement.classList.contains('dfs-member')) return;
+          login.setAttribute('href', '/dashboard'); if (loginText) loginText.textContent = 'My courses';
         };
-        var mark = function (yes) { if (!yes) return; login.setAttribute('href', '/dashboard'); if (loginText) loginText.textContent = 'My courses'; };
-        mark(signedIn());
-        whenMemberstackHere(function () {
-          window.$memberstackDom.getCurrentMember().then(function (r) { mark(!!(r && r.data)); }).catch(function () {});
-        });
+        mark();
+        addEventListener('dfs:member', mark);
         login.addEventListener('click', function (e) {
           if (reduce || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
           e.preventDefault();

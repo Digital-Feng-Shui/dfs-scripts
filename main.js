@@ -826,9 +826,12 @@
     // Page scroll progress bar (only on pages that have one). It grows with scaleX from the left, not width, so
     // scrolling doesn't re-lay out the page every frame: full width scaled to .85 ends where width 85% did
     // (a flat bar, no rounded ends to squash). The Designer's width 0% stays; the 100% is set here.
-    if (document.getElementById("progress_bar")) {
-      gsap.set("#progress_bar", { width: "100%", scaleX: 0, transformOrigin: "0% 50%" });
-      gsap.to("#progress_bar", {
+    // Only the top bar's own bar: the course pages' lesson fill carries the same id (#progress_bar.progress_juice)
+    // and is moved by dfsCourse; the old width tween squeezed it towards 85% on scroll, this leaves it alone.
+    var navProgress = document.querySelector("#progress_bar.navbar_progress-bar");
+    if (navProgress) {
+      gsap.set(navProgress, { width: "100%", scaleX: 0, transformOrigin: "0% 50%" });
+      gsap.to(navProgress, {
         scaleX: 0.85,
         ease: "none",
         scrollTrigger: {

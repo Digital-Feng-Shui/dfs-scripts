@@ -330,8 +330,7 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
 @media (prefers-reduced-motion:reduce){
   .cad_faq-mail{transition:none}
 }
-/* the bar: this page's own (like /rhythms): section links in the middle, the site menu (component) and one blue button */
-@media screen and (min-width:1280px){.navbar_component.is-rhythms .rhythms-nav_links{position:absolute;left:50%;transform:translateX(-50%)}}
+/* the bar: this page's own (like /rhythms): section links centred between the logo and the night switch (the bar's own flex does that), the site menu (component) and one blue button */
 .navbar_account .rhythms-nav_download{white-space:nowrap}
 @media screen and (max-width:479px){.navbar_account .rhythms-nav_download{padding-left:1rem;padding-right:1rem}}
 

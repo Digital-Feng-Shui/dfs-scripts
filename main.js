@@ -13,24 +13,57 @@
 (function () {
 
   // =========================================================
-  // SETTINGS
-  // =========================================================
-
-  // Countdown for every [data-timer] element on the site
-  var COUNTDOWN_DEADLINE = '2026/10/15 00:00';
-
-  // =========================================================
   // SHARED HELPERS — used by more than one section
   // =========================================================
 
   // Runs fn once Memberstack has loaded (checks every 100ms, gives up after 5s).
+  // A page without the Memberstack script (/rhythms, /meet-tinko, …) gives up at once, without a warning.
   function whenMemberstackReady(fn) {
+    if (!window.$memberstackDom && !document.querySelector('script[data-memberstack-app], script[src*="memberstack"]')) return;
     var tries = 0;
     (function check() {
       if (window.$memberstackDom) return fn();
       if (++tries < 50) setTimeout(check, 100);
       else console.warn('Memberstack never loaded');
     })();
+  }
+
+  // Calls fn(true) when el comes within 200px of the screen and fn(false) when it goes further away (one shared
+  // observer for the whole page). Without IntersectionObserver nothing is ever called, so everything simply runs.
+  var onScreen = (function () {
+    if (!('IntersectionObserver' in window)) return function () {};
+    var watched = new Map();   // el -> { seen: undefined until the first answer, fns: [] }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var w = watched.get(e.target);
+        w.seen = e.isIntersecting;
+        w.fns.forEach(function (fn) { fn(w.seen); });
+      });
+    }, { rootMargin: '200px' });
+    return function (el, fn) {
+      if (!el) return;
+      var w = watched.get(el);
+      if (!w) { w = { seen: undefined, fns: [] }; watched.set(el, w); io.observe(el); }
+      w.fns.push(fn);
+      if (w.seen !== undefined) fn(w.seen);
+    };
+  })();
+
+  // Endless GSAP loops (repeat: -1) only play while el is on screen (audit 17 Dec: they kept the homepage busy
+  // when nobody could see them). Off screen the tween pauses; back on screen it resumes where it stopped, so it
+  // looks the same as it scrolls in. A tween made with paused: true is left alone until the returned play() is
+  // called; play() off screen waits until el comes in.
+  function loopOnScreen(el, tween) {
+    var held = false, seen;
+    onScreen(el, function (on) {
+      seen = on;
+      if (!on && !tween.paused()) { tween.pause(); held = true; }
+      else if (on && held) { held = false; tween.resume(); }
+    });
+    return function play() {
+      if (seen === false) held = true;
+      else tween.play();
+    };
   }
 
   // =========================================================
@@ -84,8 +117,10 @@
       // The pattern has a line every 8px, counted from the panel's right edge. The button after the burger gets the few
       // pixels that put the burger's edges on it too.
       var fit = function () {
-        var last = null, el = menu;
-        while ((el = el.nextElementSibling)) { el.style.minWidth = ''; el.style.maxWidth = ''; if (el.getClientRects().length) last = el; }
+        // all the writes first, then the reads: one layout instead of one per button
+        var last = null, el = menu, after = [];
+        while ((el = el.nextElementSibling)) { el.style.minWidth = ''; el.style.maxWidth = ''; after.push(el); }
+        after.forEach(function (b) { if (b.getClientRects().length) last = b; });
         if (!burger.getClientRects().length) return;   // the menu is hidden here: the bar stays as it was
         var gap = function () { return bar.getBoundingClientRect().right - burger.getBoundingClientRect().right - 1; };
         var rest = ((gap() % 8) + 8) % 8;
@@ -521,7 +556,7 @@
     // Chrome | Firefox switch (Rim, 30 Nov, /extensions): fills [data-browser-switch] with two buttons that
     // start on the visitor's browser on every load (a flip isn't remembered: Rim expected a refresh in Zen
     // to bring Firefox back). Links with data-href-chrome / data-href-firefox
-    // follow it; their button text (.dash-card_cta's first div, or [data-browser-cta]) says "Add to Chrome",
+    // follow it; their button text (.dash-card_cta's first div) says "Add to Chrome",
     // and a link without a store for that browser stops being a link and says "Not on Firefox yet"
     (function () {
       var box = document.querySelector('[data-browser-switch]');
@@ -544,7 +579,7 @@
         buttons.forEach(function (x) { x.el.setAttribute('aria-pressed', x.b === b ? 'true' : 'false'); });
         links.forEach(function (a) {
           var url = a.getAttribute('data-href-' + b);
-          var cta = a.querySelector('[data-browser-cta]') || a.querySelector('.dash-card_cta > div');
+          var cta = a.querySelector('.dash-card_cta > div');
           a.classList.toggle('is-unavailable', !url);
           if (url) {
             a.href = url;
@@ -560,70 +595,6 @@
         });
       }
       show(pick);
-    })();
-
-    // single interval timer (updates all [data-timer] elements)
-    (function () {
-      const deadline = COUNTDOWN_DEADLINE;
-      const elTimers = Array.from(document.querySelectorAll('[data-timer]'));
-
-      function pad(num, size = 2) {
-        let s = "0" + Math.abs(num);
-        return s.substr(s.length - size);
-      }
-
-      function parseDate(date) {
-        const parsed = Date.parse(date);
-        if (!isNaN(parsed)) return parsed;
-        return Date.parse(date.replace(/-/g, '/').replace(/[a-z]+/gi, ' '));
-      }
-
-      function getTimeRemaining(endtimeMs) {
-        const total = endtimeMs - Date.now();
-        const seconds = Math.floor((total / 1000) % 60);
-        const minutes = Math.floor((total / 1000 / 60) % 60);
-        const hours = Math.floor((total / (1000 * 60 * 60)) % 24);
-        const days = Math.floor(total / (1000 * 60 * 60 * 24));
-        return { total, days, hours, minutes, seconds };
-      }
-
-      const endMs = parseDate(deadline);
-      if (elTimers.length === 0) return;
-
-      // cache nodes to avoid querying every tick
-      const cached = elTimers.map(el => ({
-        el,
-        days: el.querySelector('[data-days]'),
-        hours: el.querySelector('[data-hours]'),
-        minutes: el.querySelector('[data-minutes]'),
-        seconds: el.querySelector('[data-seconds]')
-      }));
-
-      const tick = () => {
-        const t = getTimeRemaining(endMs);
-        if (t.total <= 0) {
-          cached.forEach(c => {
-            if (c.days) c.days.textContent = '00';
-            if (c.hours) c.hours.textContent = '00';
-            if (c.minutes) c.minutes.textContent = '00';
-            if (c.seconds) c.seconds.textContent = '00';
-          });
-          clearInterval(intervalId);
-          return;
-        }
-        cached.forEach(c => {
-          if (c.days) c.days.textContent = pad(t.days);
-          if (c.hours) c.hours.textContent = pad(t.hours);
-          if (c.minutes) c.minutes.textContent = pad(t.minutes);
-          if (c.seconds) c.seconds.textContent = pad(t.seconds);
-        });
-      };
-
-      // The timer exists before the first tick: once the deadline has passed, that first tick stops it
-      // straight away (it used to stop a timer that didn't exist yet, which threw and ended dfsGlobal).
-      let intervalId = null;
-      intervalId = setInterval(tick, 1000);
-      tick(); // initial render
     })();
 
     // ---- TEXT REVEAL (Osmo) ----
@@ -681,16 +652,16 @@
 
     //360
 
-    document.querySelectorAll("[rotate360], [rotate360_F]").forEach(el => {
+    // turns only while on screen (loopOnScreen)
+    document.querySelectorAll("[rotate360]").forEach(el => {
       const duration = parseFloat(el.getAttribute("rotate360")) || 12;
-      const forward = !el.hasAttribute("rotate360_F");
-      gsap.to(el, {
-        rotation: forward ? 360 : -360,
+      loopOnScreen(el, gsap.to(el, {
+        rotation: 360,
         repeat: -1,
         ease: "none",
         duration,
         transformOrigin: "center center"
-      });
+      }));
     });
 
     // Logo: the Keeper, like the Rhythms app's menu bar icon. Every 4.4s the outer ring turns an eighth
@@ -737,6 +708,7 @@
       const ease = window.CustomEase ? CustomEase.create("dfsKeeper", "0.625,0.05,0,1") : "power2.inOut";
       let angle = 0;
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
+        if (document.hidden) return;   // a hidden tab skips its ticks (they used to pile up and all play on return)
         angle += 45;
         gsap.to(rings, { rotation: angle, duration: 0.6, ease, transformOrigin: "50% 50%" });
         gsap.to(inners, { rotation: -angle, duration: 0.6, ease, transformOrigin: "50% 50%" });
@@ -851,10 +823,13 @@
 
     initButtonCharacterStagger();
 
-    // Page scroll progress bar (only on pages that have one)
+    // Page scroll progress bar (only on pages that have one). It grows with scaleX from the left, not width, so
+    // scrolling doesn't re-lay out the page every frame: full width scaled to .85 ends where width 85% did
+    // (a flat bar, no rounded ends to squash). The Designer's width 0% stays; the 100% is set here.
     if (document.getElementById("progress_bar")) {
+      gsap.set("#progress_bar", { width: "100%", scaleX: 0, transformOrigin: "0% 50%" });
       gsap.to("#progress_bar", {
-        width: "85%",
+        scaleX: 0.85,
         ease: "none",
         scrollTrigger: {
           trigger: "body",
@@ -1065,10 +1040,10 @@
     const q = (sel, root = document) => root.querySelector(sel);
     const qa = (sel, root = document) => root.querySelectorAll(sel);
 
-    // Loop/float a single element by selector, only if it exists.
+    // Loop/float a single element by selector, only if it exists; it plays only while on screen (loopOnScreen).
     function floatEl(sel, vars) {
       const el = q(sel);
-      if (el) gsap.to(el, vars);
+      if (el) loopOnScreen(el, gsap.to(el, vars));
     }
 
     // --- Meet rimbo ---------------------------------------------------
@@ -1108,7 +1083,7 @@
           ease: "power1.inOut",
           paused: true
         });
-        tl_pb1.add(() => pb1_pulse.play());
+        tl_pb1.add(loopOnScreen(powerBar1, pb1_pulse));   // pulses only while on screen
       }
     }
 
@@ -1156,7 +1131,7 @@
           ease: "power1.inOut",
           paused: true
         });
-        tl_pb2.add(() => pb2_pulse.play());
+        tl_pb2.add(loopOnScreen(powerBar2, pb2_pulse));   // pulses only while on screen
       }
     }
 
@@ -1321,12 +1296,21 @@
       wrapT2.addEventListener("click", () => goToState(2));
       wrapT3.addEventListener("click", () => goToState(3));
 
+      // The 12 s autoplay only runs while the section is on screen: off screen the bar (and so the next slide)
+      // waits where it is, and carries on when the section comes back.
+      let progress = null, near = true;
+      onScreen(section, (on) => {
+        near = on;
+        if (progress && progress.progress() < 1) on ? progress.resume() : progress.pause();
+      });
+
       function startProgressLoop() {
         gsap.set(progressBar, { x: "-100%" });
-        gsap.to(progressBar, {
+        progress = gsap.to(progressBar, {
           x: "0%",
           duration: 12,
           ease: "none",
+          paused: !near,
           onComplete: () => goToState(currentTState === 3 ? 1 : currentTState + 1)
         });
       }
@@ -1347,11 +1331,12 @@
       const containerWidth = container.offsetWidth;
 
       gsap.set(line, { x: "-2rem", scaleX: 0.2, transformOrigin: "left center" });
-      gsap.timeline({ repeat: -1, repeatDelay: 0.2 })
+      // watched by its container: the line itself leaves the container's box on every run
+      loopOnScreen(container, gsap.timeline({ repeat: -1, repeatDelay: 0.2 })
         .to(line, { duration: 0.3, ease: "power1.in" })
         .to(line, { x: containerWidth + 160, scaleX: 1.4, duration: 4.4, ease: "power2.inOut" })
         .to(line, { duration: 0.3, ease: "power1.out" })
-        .add(() => { gsap.set(line, { x: "-2rem", scaleX: 0.2 }); });
+        .add(() => { gsap.set(line, { x: "-2rem", scaleX: 0.2 }); }));
     });
 
     // --- dino stuff ---------------------------------------------------
@@ -1472,65 +1457,6 @@
         duration: 0.9, ease: 'expo.out', stagger: 0.1, delay: 0.5
       });
     });
-
-    // --- globe --------------------------------------------------------
-    function initAcceleratingGlobe() {
-      qa('[data-accelerating-globe]').forEach(function (globe) {
-        const circles = globe.querySelectorAll('[data-accelerating-globe-circle]');
-        if (circles.length < 8) return; // needs at least 8
-
-        const tl = gsap.timeline({
-          repeat: -1,
-          defaults: { duration: 1, ease: "none" }
-        });
-
-        const widths = [
-          ["50%", "37.5%"],
-          ["37.5%", "25%"],
-          ["25%", "12.5%"],
-          ["calc(12.5% + 1px)", "calc(0% + 1px)"],
-          ["calc(0% + 1px)", "calc(12.5% + 1px)"],
-          ["12.5%", "25%"],
-          ["25%", "37.5%"],
-          ["37.5%", "50%"]
-        ];
-
-        circles.forEach((el, i) => {
-          const [fromW, toW] = widths[i];
-          tl.fromTo(el, { width: fromW }, { width: toW }, i === 0 ? 0 : "<");
-        });
-
-        let lastY = window.scrollY;
-        let lastT = performance.now();
-        let stopTimeout;
-
-        function onScroll() {
-          const now = performance.now();
-          const dy = window.scrollY - lastY;
-          const dt = now - lastT;
-          lastY = window.scrollY;
-          lastT = now;
-
-          const velocity = dt > 0 ? (dy / dt) * 1000 : 0; // px/s
-          const boost = Math.abs(velocity * 0.005);
-          const targetScale = boost + 1;
-          tl.timeScale(targetScale);
-
-          clearTimeout(stopTimeout);
-          stopTimeout = setTimeout(() => {
-            gsap.to(tl, {
-              timeScale: 1,
-              duration: 0.6,
-              ease: "power2.out",
-              overwrite: true
-            });
-          }, 100);
-        }
-
-        window.addEventListener("scroll", onScroll, { passive: true });
-      });
-    }
-    initAcceleratingGlobe();
 
     // DFS block assembly
     // Host: any element with the custom attribute  data-dfs-blocks

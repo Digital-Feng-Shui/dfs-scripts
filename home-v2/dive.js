@@ -3,7 +3,7 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.5.0/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.5.1/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
@@ -18,6 +18,9 @@
      - v0.5.0 (17 Dec): what we stand for is a sheet of the normal site (grid, dashed lines, side lines) that slides over the
        time story and off over the world; the dithers draw one pixel per square (see lean), and the pixel grids only
        redraw when something changes
+     - v0.5.1 (18 Dec): the sheet's two pictures run their story over a longer stretch (the blue state lands near the
+       top of the screen); a line break set in Webflow is kept in the big lines and their notes (see brLines), and
+       the sheet's heading keeps one sentence per line on phones too
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
@@ -55,6 +58,8 @@ function lean(mount, host, ratio) {
 // loaded as dive.min.js (jsDelivr minifies on request), its own parts come minified too
 const MIN = import.meta.url.includes('.min.js') ? '.min' : '';
 
+// a line break set in Webflow (shift + enter, or a new line in the text) is kept: each part gets its own line
+const brLines = node => { const c = node.cloneNode(true); c.querySelectorAll('br').forEach(b => b.replaceWith('\n')); return c.textContent.split('\n').map(r => r.replace(/\s+/g, ' ').trim()).filter(Boolean); };
 const root = document.querySelector('[data-dive]');
 if (root) init(root); else arrive();
 const timeRoot = document.querySelector('[data-time]');
@@ -442,21 +447,26 @@ function initTime(root) {
   function split(node, step) {
     const parts = [];
     [...node.childNodes].forEach(n => {
-      if (n.nodeType === 3) n.textContent.split(/\s+/).filter(Boolean).forEach(t => parts.push({ t }));
+      if (n.nodeType === 3) n.textContent.split('\n').forEach((row, r) => { if (r) parts.push({ br: true }); row.split(/\s+/).filter(Boolean).forEach(t => parts.push({ t })); });
+      else if (n.nodeName === 'BR') parts.push({ br: true });
       else if (n.nodeType === 1) parts.push({ el: n });
     });
     node.setAttribute('aria-label', node.textContent.replace(/\s+/g, ' ').trim());
     node.textContent = '';
-    const txt = document.createElement('span'); txt.className = 'dive-txt'; txt.setAttribute('aria-hidden', 'true');
-    parts.forEach((p, i) => {
+    // every line set in Webflow is its own row of words
+    let txt = null, i = 0;
+    const row = () => { txt = document.createElement('span'); txt.className = 'dive-txt'; txt.setAttribute('aria-hidden', 'true'); node.append(txt); };
+    row();
+    parts.forEach(p => {
+      if (p.br) { if (txt.childNodes.length) row(); return; }
+      if (txt.childNodes.length) txt.append(' ');
       const w = document.createElement('span'); w.className = 'dive-w';
       const wi = document.createElement('span'); wi.className = 'dive-wi';
-      wi.style.transitionDelay = (reduce ? 0 : i * step) + 'ms';
+      wi.style.transitionDelay = (reduce ? 0 : i++ * step) + 'ms';
       if (p.el) wi.append(p.el); else wi.textContent = p.t;
       w.append(wi); txt.append(w);
-      if (i < parts.length - 1) txt.append(' ');
     });
-    node.append(txt);
+    if (!txt.childNodes.length && node.childNodes.length > 1) txt.remove();
   }
   const countEl = q('[data-time-count]');
   const countFinal = countEl ? countEl.textContent.trim() : '';
@@ -802,10 +812,10 @@ function initStand(root) {
 
   // words rise in once they're in view (the heading and the card titles)
   const rise = [...root.querySelectorAll('[data-stand-rise], [data-stand-card] h3')];
-  // in the heading every sentence gets its own line ("Technology Should Work For You." / "Not On You."); phones let them flow
+  // in the heading every sentence gets its own line ("You Don't Have A Discipline Problem." / "You Have A Design Problem.")
   rise.forEach(node => {
     const text = node.textContent.trim(), heading = node.hasAttribute('data-stand-rise');
-    const lines = heading ? text.split(/(?<=[.!?])\s+/) : [text];
+    const lines = heading ? brLines(node).flatMap(r => r.split(/(?<=[.!?])\s+/)) : [text];
     let n = 0;
     node.setAttribute('aria-label', text);
     node.innerHTML = lines.map(line => `<span class="dive-txt" aria-hidden="true">${line.split(/\s+/).map(w => `<span class="dive-w"><span class="dive-wi" style="transition-delay:${reduce ? 0 : n++ * 55}ms">${w}</span></span>`).join(' ')}</span>`).join(' ');
@@ -875,8 +885,9 @@ function initStand(root) {
     g.globalAlpha = 1;
   }
 
-  // the story runs while the pixel grid travels from the bottom of the screen to above its middle
-  const target = c => reduce ? 1 : sm(.1, .6, (innerHeight - c.host.getBoundingClientRect().top) / innerHeight);
+  // the story runs while the pixel grid travels from the bottom of the screen to near its top: the blue state lands
+  // when the picture sits in the upper part of the screen (Rim, 18 Dec: it ran too fast, the blue came too early)
+  const target = c => reduce ? 1 : sm(.08, .82, (innerHeight - c.host.getBoundingClientRect().top) / innerHeight);
 
   let visible = false;
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '20% 0px' }).observe(root);
@@ -936,8 +947,9 @@ function initMission(root) {
   const PAL = { night: { ink: [241, 237, 226], blue: [29, 171, 250], orange: [240, 110, 40] }, day: { ink: [61, 58, 53], blue: [2, 151, 219], orange: [216, 67, 2] } };
   injectCSS();
   const split = (node, step) => {
-    const text = node.textContent.trim(); node.setAttribute('aria-label', text);
-    node.innerHTML = `<span class="dive-txt" aria-hidden="true">${text.split(/\s+/).map((w, i) => `<span class="dive-w"><span class="dive-wi" style="transition-delay:${reduce ? 0 : i * step}ms">${w}</span></span>`).join(' ')}</span>`;
+    const rows = brLines(node); let n = 0;
+    node.setAttribute('aria-label', rows.join(' '));
+    node.innerHTML = rows.map(r => `<span class="dive-txt" aria-hidden="true">${r.split(' ').map(w => `<span class="dive-w"><span class="dive-wi" style="transition-delay:${reduce ? 0 : n++ * step}ms">${w}</span></span>`).join(' ')}</span>`).join(' ');
   };
   lines.forEach(l => split(l, 70)); notes.forEach(n => split(n, 25));
   const setState = (node, state) => {
@@ -1192,7 +1204,6 @@ function injectCSS() {
 [data-sol-path] .sol_seg{background:linear-gradient(90deg,var(--brand-colors--blue) 50%,transparent 0) 0 0/6px 2px;transform-origin:left;transform:scaleX(0);transition:transform 1.1s cubic-bezier(.625,.05,0,1)}
 [data-sol-path].is-in .sol_seg{transform:none}[data-sol-path].is-in .sol_seg:nth-of-type(4){transition-delay:.5s}
 [data-sol-rhythms] .rhythms-window{box-shadow:0 0 0 1px var(--brand-colors--dark-bage)}
-@media (max-width:767px){[data-stand-rise] .dive-txt{display:inline}}
 /* the top bar: up out of view until html.v2-top, then it drops in (Osmo curve); tucked away (scrolling down past the
    dive) it slides up quicker, and back down when you scroll up */
 html:not(.v2-top) .navbar_component,html.v2-tucked .navbar_component{transform:translateY(-110%)}

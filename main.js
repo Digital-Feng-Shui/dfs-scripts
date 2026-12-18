@@ -84,7 +84,6 @@
       return /(?:^|;\s*)_ms-mid=[^;]/.test(document.cookie);
     };
     addEventListener('pageshow', function (e) { if (e.persisted) mark(token()); });   // back to a page from before the login
-    if (!window.$memberstackDom && !document.querySelector('script[data-memberstack-app]')) return;
     whenMemberstackReady(function () {
       var ms = window.$memberstackDom;
       ms.getCurrentMember().then(function (r) { mark(!!(r && r.data)); }).catch(function () {});
@@ -226,6 +225,9 @@
       if (el) gsap.to(el, { yPercent, duration, ease: 'power2.out' });
     });
   }
+
+  // Our own Cloudflare form endpoint (was Make until Oct 2026; same method, same body): onboarding + feedback
+  const FORMS_HOOK = 'https://dfs-cart.thomas-aukema.workers.dev/forms';
 
   // Slide-up panel with curved caps (.onboarding-overlay). Used by the
   // course onboarding and the feedback form.
@@ -846,7 +848,7 @@
     // ---- FAQ ACCORDION ----
 
     function initAccordionCSS() {
-      document.querySelectorAll('[data-accordion-css-init]').forEach((accordion) => {
+      document.querySelectorAll('[data-accordion-css-init]').forEach((accordion, n) => {
         const closeSiblings = accordion.getAttribute('data-accordion-close-siblings') === 'true';
 
         // Keyboard and screen readers (7 Dec): the FAQ's question becomes a real button inside its heading, so
@@ -874,7 +876,7 @@
             });
           }
           if (panel) {
-            if (!panel.id) panel.id = 'accordion-' + [...document.querySelectorAll('[data-accordion-css-init]')].indexOf(accordion) + '-' + i;
+            if (!panel.id) panel.id = 'accordion-' + n + '-' + i;
             button.setAttribute('aria-controls', panel.id);
           }
           toggle.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
@@ -914,32 +916,6 @@
   // (was Slater HOME.js)
   // =========================================================
   function dfsHome() {
-    /* =========================================================
-       Digital Feng Shui — homepage GSAP script (v7)
-       ---------------------------------------------------------
-       [data-logo-spin]: ONE full turn, then pause, repeating
-       every ~5s (not a continuous spin).
-       Two knobs:
-         duration    = how fast the single turn is
-         repeatDelay = how long it waits between turns
-       (duration 1 + repeatDelay 4 = one turn every 5s)
-
-       No float/bounce on any logo. Course Overview: single toArray.
-       Requires: gsap + ScrollTrigger registered before this runs.
-       ========================================================= */
-
-    // // --- logo spin (one turn every ~5s) -------------------------------
-    // gsap.utils.toArray('[data-logo-spin]').forEach(logo => {
-    //   gsap.to(logo, {
-    //     rotation: 360,
-    //     transformOrigin: "50% 50%",
-    //     duration: 1,
-    //     ease: "power1.inOut",
-    //     repeat: -1,
-    //     repeatDelay: 4
-    //   });
-    // });
-
     // DFS — Get Started popup
     (function () {
       var popup = document.querySelector('[get-started], .get_started_container');
@@ -978,7 +954,7 @@
         if (e.key === 'Escape') close();
       });
 
-      window.dfsPopup = { open: open, close: close };
+      window.dfsPopup = { open: open, close: close };   // Thomas's site.js (timer_guard) uses this
     })();
 
     // DFS — submit to Webflow, then go to Stripe with the email prefilled
@@ -1058,73 +1034,24 @@
       repeat: -1
     });
 
-    // --- POWER BAR 1 --------------------------------------------------
-    const powerBar1 = q('[power_bar="1"]');
-    if (powerBar1) {
-      const pb1_bars1to4 = powerBar1.querySelectorAll(
-        '.e_bar[e_number="1"], .e_bar[e_number="2"], .e_bar[e_number="3"], .e_bar[e_number="4"]'
-      );
-      const pb1_bar5 = powerBar1.querySelector('.e_bar[e_number="5"]');
-
-      const tl_pb1 = gsap.timeline({
-        scrollTrigger: { trigger: powerBar1, start: "top 80%", end: "top 40%" }
+    // --- POWER BARS ---------------------------------------------------
+    // The bars numbered 1 to `lit` turn blue one by one, then the last ones (`pulsing`) pulse while on screen.
+    function powerBar(n, lit, stagger, pulsing) {
+      const bar = q(`[power_bar="${n}"]`);
+      if (!bar) return;
+      const bars = [...qa('.e_bar', bar)];
+      const pick = (from, to) => bars.filter(b => {
+        const nr = Number(b.getAttribute('e_number'));
+        return nr >= from && nr <= to;
       });
-
-      tl_pb1.to(pb1_bars1to4, {
-        backgroundColor: "#0297DB",
-        stagger: 0.2,
-        ease: "power2.out"
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: bar, start: "top 80%", end: "top 40%" }
       });
+      tl.to(pick(1, lit), { backgroundColor: "#0297DB", stagger, ease: "power2.out" });
 
-      if (pb1_bar5) {
-        const pb1_pulse = gsap.to(pb1_bar5, {
-          opacity: 1,
-          backgroundColor: "#0297DB",
-          repeat: -1,
-          yoyo: true,
-          duration: 0.8,
-          ease: "power1.inOut",
-          paused: true
-        });
-        tl_pb1.add(loopOnScreen(powerBar1, pb1_pulse));   // pulses only while on screen
-      }
-    }
-
-    // --- POWER BAR 2 --------------------------------------------------
-    const powerBar2 = q('[power_bar="2"]');
-    if (powerBar2) {
-      const pb2_bars1to15 = powerBar2.querySelectorAll(`
-        .e_bar[e_number="1"],
-        .e_bar[e_number="2"],
-        .e_bar[e_number="3"],
-        .e_bar[e_number="4"],
-        .e_bar[e_number="5"],
-        .e_bar[e_number="6"],
-        .e_bar[e_number="7"],
-        .e_bar[e_number="8"],
-        .e_bar[e_number="9"],
-        .e_bar[e_number="10"],
-        .e_bar[e_number="12"],
-        .e_bar[e_number="13"],
-        .e_bar[e_number="14"],
-        .e_bar[e_number="15"]
-      `);
-      const pb2_bars16to17 = powerBar2.querySelectorAll(
-        '.e_bar[e_number="16"], .e_bar[e_number="17"]'
-      );
-
-      const tl_pb2 = gsap.timeline({
-        scrollTrigger: { trigger: powerBar2, start: "top 80%", end: "top 40%" }
-      });
-
-      tl_pb2.to(pb2_bars1to15, {
-        backgroundColor: "#0297DB",
-        stagger: 0.15,
-        ease: "power2.out"
-      });
-
-      if (pb2_bars16to17.length) {
-        const pb2_pulse = gsap.to(pb2_bars16to17, {
+      const last = pick(lit + 1, lit + pulsing);
+      if (last.length) {
+        tl.add(loopOnScreen(bar, gsap.to(last, {
           opacity: 1,
           backgroundColor: "#0297DB",
           repeat: -1,
@@ -1133,10 +1060,11 @@
           stagger: 0.1,
           ease: "power1.inOut",
           paused: true
-        });
-        tl_pb2.add(loopOnScreen(powerBar2, pb2_pulse));   // pulses only while on screen
+        })));
       }
     }
+    powerBar(1, 4, 0.2, 1);
+    powerBar(2, 15, 0.15, 2);
 
     // --- COURSE OVERVIEW ----------------------------------------------
     const courseOverview = q("#Course_Overview");
@@ -1190,7 +1118,7 @@
 
     // --- TESTIMONIAL --------------------------------------------------
     qa('[data-testimonial]').forEach((section, idx) => {
-      let currentTState = null;
+      let currentTState = 1;
       const T1 = section.querySelector('[data-t="1"]');
       const T2 = section.querySelector('[data-t="2"]');
       const T3 = section.querySelector('[data-t="3"]');
@@ -1200,10 +1128,7 @@
       const wrapT1 = section.querySelector('[data-wrap-t="1"]');
       const wrapT2 = section.querySelector('[data-wrap-t="2"]');
       const wrapT3 = section.querySelector('[data-wrap-t="3"]');
-      const progressBar =
-        section.querySelector('[data-progress]') ||
-        section.querySelector('[progress_bar_t]') ||
-        section.querySelector('#Progress_bar_T');
+      const progressBar = section.querySelector('[progress_bar_t]');   // an attribute, not an id
 
       if (!T1 || !T2 || !T3 || !btnT1 || !btnT2 || !btnT3 ||
         !wrapT1 || !wrapT2 || !wrapT3 || !progressBar) {
@@ -1219,7 +1144,6 @@
       gsap.set(T1, { autoAlpha: 1, pointerEvents: "auto" });
       section.querySelectorAll(".t-btn").forEach((b) => b.classList.remove("is-active"));
       btnT1.classList.add("is-active");
-      currentTState = 1;
 
       // --- line reveal: oude regels schuiven omhoog weg, nieuwe komen van onder ---
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1404,12 +1328,15 @@
       if (!marquees.length) return;
 
       // Copy the list until it fills the widest screen the marquee may stretch to
-      // (one copy was too short on very wide screens, so its end came into view)
-      marquees.forEach(marquee => {
+      // (one copy was too short on very wide screens, so its end came into view).
+      // All of them are measured before the first copy goes in: one layout instead of one per marquee
+      const plans = [...marquees].map(marquee => {
         const originals = [...marquee.querySelectorAll('[data-css-marquee-list]')];
         const listWidth = originals.reduce((w, list) => w + list.offsetWidth, 0);
         const wide = Math.max(marquee.offsetWidth, window.screen ? screen.width : 0);
-        const copies = listWidth ? Math.max(1, Math.ceil(wide / listWidth)) : 1;
+        return { marquee, originals, copies: listWidth ? Math.max(1, Math.ceil(wide / listWidth)) : 1 };
+      });
+      plans.forEach(({ marquee, originals, copies }) => {
         for (let i = 0; i < copies; i++) {
           originals.forEach(list => {
             const duplicate = list.cloneNode(true);
@@ -1539,10 +1466,6 @@
         ROWS = 5,
         MAX_CELL = 46,
         MIN_CELL = 14;
-      // Glow once the pieces come together. 0 = off.
-      var GLOW_HOLD = 0.55; // steady glow while assembled
-      var GLOW_FLASH = 0.45; // extra burst at the moment they merge
-      var GLOW_SIZE = 0.55; // blur radius as a fraction of one block
       // Colour the pieces settle to once assembled. Set to null to keep the base tone.
       var MERGE_TONE = '#4696E2';
       // Pixel-stepped corners instead of a CSS radius.
@@ -1674,15 +1597,13 @@
           };
         });
         var W = 0,
-          H = 0,
-          cellPx = 0;
+          H = 0;
 
         function layout() {
           W = host.clientWidth;
           H = host.clientHeight;
           if (!W || !H) return false;
           var cell = Math.max(MIN_CELL, Math.min(W * 0.92 / COLS, H * 0.72 / ROWS, MAX_CELL));
-          cellPx = cell;
           var ox = (W - cell * COLS) / 2,
             oy = (H - cell * ROWS) / 2;
           var side = cell - gap * 2;
@@ -1708,20 +1629,27 @@
           return true;
         }
 
+        // Only what changed since the last frame is written: the colour moves during the merge alone, and
+        // while the blocks sit together nothing does
         function paint(gather, merge) {
-          var loose = 1 - gather;
+          var loose = 1 - gather,
+            lift = gather > 0.85 ? 'drop-shadow(' + shadow + ')' : 'none';
           pieces.forEach(function (p) {
             var dx = p.homeX + Math.sin(p.driftX + p.phaseX) * W * p.wobbleAmp * 0.5;
             var dy = p.homeY + Math.cos(p.driftY + p.phaseY) * H * p.wobbleAmp * 0.5;
-            p.el.style.transform =
+            var move =
               'translate(' + (dx * loose).toFixed(2) + 'px,' + (dy * loose).toFixed(2) + 'px)' +
               ' rotate(' + (p.angle * loose).toFixed(2) + 'deg)';
-            p.el.style.filter = gather > 0.85 ? 'drop-shadow(' + shadow + ')' : 'none';
+            if (move !== p.move) p.el.style.transform = p.move = move;
+            if (lift !== p.lift) p.el.style.filter = p.lift = lift;
             var c = 'rgb(' +
               Math.round(p.from[0] + (mergeRGB[0] - p.from[0]) * merge) + ',' +
               Math.round(p.from[1] + (mergeRGB[1] - p.from[1]) * merge) + ',' +
               Math.round(p.from[2] + (mergeRGB[2] - p.from[2]) * merge) + ')';
-            p.squares.forEach(function (s) { s.style.background = c; });
+            if (c !== p.colour) {
+              p.colour = c;
+              p.squares.forEach(function (s) { s.style.background = c; });
+            }
           });
         }
 
@@ -1835,16 +1763,12 @@
   // COURSE PLAYER — /courses/fundamentals
   // (was Slater Course.js)
   // =========================================================
-  // demo (no page asks for it since /helper-test went, 17 Dec): one lesson in the real player. Nothing is read
-  // from or saved to the member's progress, there's no onboarding, and the menu is only for show.
   function dfsCourse(opts) {
-    const DEMO = !!(opts && opts.demo);
     // V2 (lessonsFromMenu): lesson switches ease in (text block, cards over the player) instead of cutting
     const SMOOTH = !!(opts && opts.lessonsFromMenu) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let shownStage = null;
     const hamburger = document.querySelector('.bold-nav-full__hamburger');
     const menuWrap = document.querySelector('.absoulte_menu_wrap');
-    const menuToggle = document.querySelector('.Menu_toggle');
     let isOpen = false;
     let heightUpdateTimeout = null;
     let preferredSpeed = 1;
@@ -1936,11 +1860,6 @@
           heightUpdateTimeout = setTimeout(updateMenuHeight, 350);
         }
       });
-    }
-
-    // Also support .Menu_toggle for mobile/tablet
-    if (menuToggle && menuWrap) {
-      menuToggle.addEventListener('click', toggleMenu);
     }
 
     // ---- WATER HORSE (hydration reminder) ----
@@ -2153,11 +2072,7 @@
     completeButtons.forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        let lessonId = btn.getAttribute('data-lesson-id');
-        if (!lessonId) {
-          const activeLesson = document.querySelector('.c_item.is-active');
-          lessonId = activeLesson?.id;
-        }
+        const lessonId = document.querySelector('.c_item.is-active')?.id;
         if (lessonId) {
           markLessonComplete(lessonId);
           goToNextLesson(lessonId);
@@ -2169,11 +2084,7 @@
     toggleButtons.forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        let lessonId = btn.getAttribute('data-lesson-id');
-        if (!lessonId) {
-          const closestItem = btn.closest('.c_item');
-          lessonId = closestItem?.id;
-        }
+        const lessonId = btn.closest('.c_item')?.id;
         if (lessonId) {
           toggleLessonComplete(lessonId);
         }
@@ -2239,13 +2150,7 @@
       const lessonItem = document.getElementById(lessonId);
       if (!lessonItem) return;
       const checkFill = lessonItem.querySelector(".check_fill");
-      if (checkFill) {
-        if (isComplete) {
-          checkFill.classList.add("is-complete");
-        } else {
-          checkFill.classList.remove("is-complete");
-        }
-      }
+      if (checkFill) checkFill.classList.toggle("is-complete", !!isComplete);
     }
 
     function updateProgress(isPageLoad = false) {
@@ -2280,7 +2185,7 @@
       const firstIncompleteLesson = lessons.find(l => !l.complete && !l.extra);
       // If all complete, use last lesson; otherwise use first incomplete
       const targetLesson = firstIncompleteLesson || lessons[lessons.length - 1];
-      const targetLessonElement = document.getElementById(DEMO ? (opts.lesson || 'lesson-2.1') : targetLesson.id);
+      const targetLessonElement = document.getElementById(targetLesson.id);
       if (!targetLessonElement) return;
       // Activate the lesson
       targetLessonElement.classList.add('is-active');
@@ -2300,10 +2205,10 @@
       return parts.filter(el => !parts.some(other => other !== el && other.contains(el)));
     }
 
-    function switchStageSmooth(next) {
+    function switchStageSmooth(stages, next) {
       const old = shownStage;
       shownStage = next;
-      document.querySelectorAll('[data-lesson-stage]').forEach(stage => {
+      stages.forEach(stage => {
         if (stage === next || stage === old) return;
         gsap.killTweensOf(stage);
         gsap.set(stage, { clearProps: 'opacity' });
@@ -2371,14 +2276,12 @@
       // ---- STAGE SWITCH ----
       // A lesson without a video can show a panel in the video's place: a Webflow element with
       // data-lesson-stage="<lesson id>" next to the player. It covers the player while its lesson is open.
-      let hasStage = false;
+      const stages = document.querySelectorAll('[data-lesson-stage]');
       let nextStage = null;
-      document.querySelectorAll('[data-lesson-stage]').forEach(stage => {
-        if (stage.getAttribute('data-lesson-stage') === item.id) { nextStage = stage; hasStage = true; }
-      });
-      if (SMOOTH) switchStageSmooth(nextStage);
-      else document.querySelectorAll('[data-lesson-stage]').forEach(stage => stage.classList.toggle('is-active', stage === nextStage));
-      if (hasStage) {
+      stages.forEach(stage => { if (stage.getAttribute('data-lesson-stage') === item.id) nextStage = stage; });
+      if (SMOOTH) switchStageSmooth(stages, nextStage);
+      else stages.forEach(stage => stage.classList.toggle('is-active', stage === nextStage));
+      if (nextStage) {
         const playing = oldPlayer && oldPlayer.querySelector('video');
         if (playing && !playing.paused) playing.pause();
         return;
@@ -2417,10 +2320,6 @@
           if (item.classList.contains('is-active')) {
             return; // Don't reload if already active
           }
-          // --- Close menu on mobile/tablet ---
-          if (isMobileView() && isOpen) {
-            closeMenu();
-          }
           // --- Update active lesson ---
           document.querySelectorAll('.c_item').forEach(el => el.classList.remove(
             'is-active'));
@@ -2433,7 +2332,7 @@
           if (module) module.classList.add('is-active');
           // --- Update accordion status attributes ---
           updateAccordionStatus();
-          // --- Switch content + video ---
+          // --- Switch content + video (closes the menu on mobile/tablet too) ---
           switchLessonContent(item);
         });
       });
@@ -2461,9 +2360,9 @@
         placeholder.removeAttribute('srcset');
       }
       // Load member progress first (before setting initial state)
-      if (!DEMO) await loadMemberProgress();
+      await loadMemberProgress();
       setInitialState();
-      if (!DEMO) setupCourseItemClicks();
+      setupCourseItemClicks();
       updateAccordionStatus(); // Set initial accordion status
     }), 200);
     // Function to load member's progress from Memberstack
@@ -2494,7 +2393,6 @@
     }
     // Function to save progress to Memberstack
     async function saveMemberProgress() {
-      if (DEMO) return;
       try {
         // First get existing data to preserve other courses
         const memberData = await window.$memberstackDom.getMemberJSON();
@@ -2659,7 +2557,6 @@
         }
         // Attach media only once (for actual playback)
         var isAttached = false;
-        var userInteracted = false;
         var lastPauseBy = '';
 
         function attachMediaOnce() {
@@ -2792,7 +2689,6 @@
         }
         // Toggle play/pause
         function togglePlay() {
-          userInteracted = true;
           if (video.paused || video.ended) {
             if ((isLazyTrue || isLazyMeta) && !isAttached) attachMediaOnce();
             pendingPlay = true;
@@ -2900,37 +2796,22 @@
             video);
         });
         video.addEventListener('durationchange', updateTimeTexts);
-        // Check if video has finished and show finish link block
-        function checkVideoFinished() {
-          if (finishLinkBlock && video.duration > 0) {
-            // Check if current time is at or very close to duration (within 0.5 seconds)
-            if (video.currentTime >= video.duration - 0.5) {
-              // Smooth fade in with GSAP after a small delay
-              gsap.to(finishLinkBlock, {
-                display: 'flex',
-                opacity: 1,
-                duration: 0.5,
-                delay: 0.3,
-                ease: 'power2.out'
-              });
-            }
-          }
+        // The finish link block fades in when the video is done
+        function showFinishLink() {
+          if (!finishLinkBlock) return;
+          gsap.to(finishLinkBlock, {
+            display: 'flex',
+            opacity: 1,
+            duration: 0.5,
+            delay: 0.3,
+            ease: 'power2.out'
+          });
         }
-        // Listen for timeupdate to check if video finished
-        video.addEventListener('timeupdate', checkVideoFinished);
-        // Also show on 'ended' event for reliability
-        video.addEventListener('ended', function () {
-          if (finishLinkBlock) {
-            // Smooth fade in with GSAP after a small delay
-            gsap.to(finishLinkBlock, {
-              display: 'flex',
-              opacity: 1,
-              duration: 0.5,
-              delay: 0.3,
-              ease: 'power2.out'
-            });
-          }
+        // Done = within half a second of the end; 'ended' as well, for reliability
+        video.addEventListener('timeupdate', function () {
+          if (video.duration > 0 && video.currentTime >= video.duration - 0.5) showFinishLink();
         });
+        video.addEventListener('ended', showFinishLink);
         // Hide finish link block when video starts playing again
         video.addEventListener('play', function () {
           if (finishLinkBlock && video.currentTime < video.duration - 0.5) {
@@ -2947,12 +2828,17 @@
         // rAF visuals (progress + handle only)
         var rafId;
 
+        // In steps of a hundredth of a percent (a tenth of a pixel on a 1000px bar), and written only when it
+        // moved one: on a long video most frames have nothing to move, and the handle's left is a layout each time.
+        // Compared with what's on the element, so a reset from outside (a lesson switch) is painted over as before
+        function paintProgress(pct) {
+          var move = 'translateX(' + +(pct - 100).toFixed(2) + '%)', left = +pct.toFixed(2) + '%';
+          if (progressBar && progressBar.style.transform !== move) progressBar.style.transform = move;
+          if (handle && handle.style.left !== left) handle.style.left = left;
+        }
+
         function updateProgressVisuals() {
-          if (!video.duration) return;
-          var playedPct = (video.currentTime / video.duration) * 100;
-          if (progressBar) progressBar.style.transform = 'translateX(' + (-100 + playedPct) +
-            '%)';
-          if (handle) handle.style.left = playedPct + '%';
+          if (video.duration) paintProgress((video.currentTime / video.duration) * 100);
         }
 
         function loop() {
@@ -3016,10 +2902,7 @@
 
           function previewAtFraction(f) {
             if (!video.duration) return;
-            var pct = f * 100;
-            if (progressBar) progressBar.style.transform = 'translateX(' + (-100 + pct) +
-              '%)';
-            if (handle) handle.style.left = pct + '%';
+            paintProgress(f * 100);
             if (timeProgressEls.length) setText(timeProgressEls, formatTime(f * video
               .duration));
           }
@@ -3255,31 +3138,25 @@
             try {
               var tmp = new Hls();
               var out = { width: 0, height: 0, duration: NaN };
-              var haveLvls = false,
-                haveDur = false;
+              var done = function () {
+                try { tmp.destroy(); } catch (_) {}
+                resolve(out);
+              };
               tmp.on(Hls.Events.MANIFEST_PARSED, function (e, data) {
                 var lvls = (data && data.levels) || tmp.levels || [];
                 var best = bestLevel(lvls);
                 if (best && best.width && best.height) {
                   out.width = best.width;
                   out.height = best.height;
-                  haveLvls = true;
                 }
               });
               tmp.on(Hls.Events.LEVEL_LOADED, function (e, data) {
                 if (data && data.details && isFinite(data.details.totalduration)) {
                   out.duration = data.details.totalduration;
-                  haveDur = true;
                 }
+                done();
               });
-              tmp.on(Hls.Events.ERROR, function () {
-                try { tmp.destroy(); } catch (_) {}
-                resolve(out);
-              });
-              tmp.on(Hls.Events.LEVEL_LOADED, function () {
-                try { tmp.destroy(); } catch (_) {}
-                resolve(out);
-              });
+              tmp.on(Hls.Events.ERROR, done);
               tmp.loadSource(src);
               return;
             } catch (_) {
@@ -3355,7 +3232,7 @@
     initBunnyPlayer();
 
     // ONBOARDING
-    if (!DEMO) (function () {
+    (function () {
       const overlay = document.querySelector(".onboarding-overlay");
       const panel = overlay?.querySelector(".transition-panel");
       const capTop = overlay?.querySelector(".panel-cap-top");
@@ -3366,9 +3243,6 @@
       if (!overlay || !panel) return console.warn("onboarding: missing element");
 
       const DURATION = OVERLAY_DURATION;
-      // Our own Cloudflare form endpoint (was Make until Oct 2026; same method, same body)
-      const HOOK = "https://dfs-cart.thomas-aukema.workers.dev/forms";
-
       let submitting = false;
 
       function coverIn() {
@@ -3385,14 +3259,6 @@
           .to(form, { autoAlpha: 0, y: -20, duration: 0.4, ease: "power2.in" }, 0)
           .to(panel, { yPercent: -200, y: "-25vw", duration: DURATION, ease: "power2.inOut" }, 0.4)
           .to(capBottom, { scaleY: 0.35, duration: DURATION, ease: "none" }, 0.4);
-      }
-
-      // Every visible question answered (the form validation marks what's missing)
-      function isFormValid() {
-        if (formEl.__dfsValidate) return formEl.__dfsValidate();
-        const name = formEl.querySelector('[name="name"]')?.value.trim() || "";
-        const picked = (n) => formEl.querySelectorAll(`[name="${n}"]:checked`).length > 0;
-        return name.length >= 2 && picked("problems") && picked("planning") && picked("Nudge");
       }
 
       function readAnswers() {
@@ -3436,11 +3302,11 @@
           console.warn("onboarding: work/start-day not saved in Memberstack", err);
         }
 
-        document.querySelectorAll('[data-ms-content="first-name"], [data-ms-member="first-name"]')
+        document.querySelectorAll('[data-ms-member="first-name"]')
           .forEach(el => { el.textContent = data.firstName; });
 
         try {
-          await fetch(HOOK, {
+          await fetch(FORMS_HOOK, {
             method: "POST",
             body: new URLSearchParams({
               formType: "onboarding",
@@ -3467,7 +3333,8 @@
 
         await new Promise(r => setTimeout(r, 0));
 
-        if (!isFormValid()) {
+        // Every visible question answered (dfsFormValidation marks what's missing)
+        if (!formEl.__dfsValidate()) {
           submitting = false;
           return;
         }
@@ -3482,13 +3349,8 @@
         }
       });
 
-      async function gate() {
+      whenMemberstackReady(async function gate() {
         try {
-          for (let i = 0; i < 50 && !window.$memberstackDom; i++) {
-            await new Promise(r => setTimeout(r, 100));
-          }
-          if (!window.$memberstackDom) return console.warn("onboarding: memberstack never loaded");
-
           const member = await window.$memberstackDom.getCurrentMember();
           const fields = member?.data?.customFields || {};
 
@@ -3498,10 +3360,7 @@
         } catch (err) {
           console.error("onboarding gate failed", err);
         }
-      }
-
-      gate();
-      window.dfsOnboarding = { coverIn, coverOut };
+      });
     })();
   }
 
@@ -3551,7 +3410,7 @@
     // Run when page loads (as soon as Memberstack is there)
     whenMemberstackReady(loadDashboardProgress);
 
-    // CARD HOVER ANIMATIONS (your existing code)
+    // CARD HOVER ANIMATIONS
     const cards = document.querySelectorAll('[course_card]');
     cards.forEach(card => {
       const topPart = card.querySelector('[top-card]');
@@ -3610,15 +3469,13 @@
     });
 
     // ---- TAB SWITCHING ----
-    // A menu item says which tab it opens with data-dash-tab="courses|tools|account|orders"; without it,
-    // its visible text is used (the old way, which broke when a tab was renamed). Each tab has its own
+    // A menu item says which tab it opens with data-dash-tab="courses|tools|account|orders". Each tab has its own
     // #hash, so /dashboard#tools opens Tools straight away (links from emails, the course, Tinko).
     function initDashboardTabs() {
       const tabs = { courses: 'courses', tools: 'tools', account: 'accountd', orders: 'orders' };
-      const byText = { 'courses': 'courses', 'my account': 'account', 'account': 'account', 'orders': 'orders', 'tools': 'tools' };
       const menuItems = [].slice.call(document.querySelectorAll('.menu_item'));
-      const keyOf = item => item.getAttribute('data-dash-tab') ||
-        byText[(item.querySelector('.menu_txt')?.textContent || '').trim().toLowerCase()];
+      const keyOf = item => item.getAttribute('data-dash-tab');
+      let started = false;   // the first time, the progress is already on its way (whenMemberstackReady above)
 
       function open(key, fromClick) {
         if (!tabs[key]) key = 'courses';
@@ -3628,7 +3485,7 @@
         });
         // On phones "Orders" lives inside "My account": its menu item is hidden there
         menuItems.forEach(mi => mi.classList.toggle('is-active', keyOf(mi) === key));
-        if (key === 'courses') loadDashboardProgress();
+        if (key === 'courses' && started) loadDashboardProgress();
         if (fromClick && history.replaceState) history.replaceState(null, '', key === 'courses' ? location.pathname : '#' + key);
       }
 
@@ -3646,6 +3503,7 @@
         if (window.lenis && typeof window.lenis.scrollTo === 'function') window.lenis.scrollTo(0, { immediate: true });
       }
       open((location.hash || '').replace('#', ''));
+      started = true;
       if (location.hash) {
         toTop();
         if (document.readyState === 'complete') setTimeout(toTop, 50);
@@ -3657,11 +3515,13 @@
     // ---- NAME ----
     // Buyers get their first name from Stripe (Make), but not everyone has one. Without a name the
     // greeting reads "Welcome back" instead of showing the placeholder, and the account row says so.
+    let named = false;
     function showName() {
       whenMemberstackReady(function () {
         window.$memberstackDom.getCurrentMember().then(function (res) {
           const f = (res && res.data && res.data.customFields) || {};
           const name = f['first-name'] ? String(f['first-name']).trim() : '';
+          named = !!name;
           document.querySelectorAll('[data-ms-member="first-name"]').forEach(function (el) {
             if (name) { el.textContent = name; return; }
             if (el.closest('.toop_dash')) el.style.display = 'none';
@@ -3672,7 +3532,9 @@
       });
     }
     showName();
-    setTimeout(showName, 1500); // Memberstack fills these fields itself too, sometimes after us
+    // Memberstack fills these fields itself too, sometimes after us. With a name that's the same text;
+    // without one our own words go back in
+    setTimeout(() => { if (!named) showName(); }, 1500);
 
     // Initialize tabs when DOM is ready
     initDashboardTabs();
@@ -3683,23 +3545,15 @@
   // (was Slater FEEDBACK.js)
   // =========================================================
   function dfsFeedback() {
-    // DFS · Feedback page — NPS branching + form validation
-    // Page-local copy. The global form-validation script must NOT load on this page.
+    // DFS · Feedback page — NPS branching (the form validation is dfsFormValidation, see there)
     //
     // Attributes:
-    //   data-form-validate      on the form wrapper (once)
-    //   data-validate           on every form-field-group
-    //   data-radiocheck-group   on the radio/checkbox group inside a field group
     //   data-nps-group          on the 1–10 scale's radio group
     //   data-nps-branch         "promoter" | "passive" | "detractor" (comma-separated ok)
     //   data-nps-min / -max     custom range instead of a named branch
     //   data-nps-display        override the default display mode for one element
 
     (function () {
-
-      /* ---------------------------------------------------------------
-         1. NPS BRANCHING
-         --------------------------------------------------------------- */
 
       var DISPLAY_MODE = 'flex'; // default; override per element with data-nps-display
       var DURATION = 650; // ms — baseline for a ~400px tall branch
@@ -3714,21 +3568,6 @@
 
       var reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      // Lenis caches the document height, so it has to be told when the page
-      // grows or shrinks — otherwise you can't scroll to newly revealed content.
-      function refreshScroll() {
-        var l = window.lenis || window.Lenis || window.smoothScroll ||
-          (window.dfs && window.dfs.lenis);
-
-        if (l && typeof l.resize === 'function') {
-          l.resize();
-          return;
-        }
-
-        // Fallback: a resize event makes most smooth-scroll libraries remeasure.
-        window.dispatchEvent(new Event('resize'));
-      }
 
       function initNpsBranching() {
         var group = document.querySelector('[data-nps-group]');
@@ -3791,12 +3630,13 @@
           return Math.max(400, Math.min(1100, d));
         }
 
-        // Keep the scroll length in sync while the height is actually changing.
+        // Keep the scroll length in sync while the height is actually changing
+        // (dfsScrollHeightWatch is a frame behind, which shows when you're at the very bottom).
         function trackWhileAnimating(el, ms) {
           var start = Date.now();
 
           function tick() {
-            refreshScroll();
+            relayoutScroll();
             if (Date.now() - start < ms + 100) {
               el._npsTick = requestAnimationFrame(tick);
             } else {
@@ -3818,7 +3658,7 @@
             done = true;
             clearTimer(el);
             fn();
-            refreshScroll();
+            relayoutScroll();
           }
 
           el._npsEnd = finish;
@@ -3832,7 +3672,7 @@
 
           if (reduceMotion) {
             resetStyles(el);
-            refreshScroll();
+            relayoutScroll();
             return;
           }
 
@@ -3845,7 +3685,7 @@
               ', transform 400ms ' + EASING;
             el.style.opacity = '1';
             el.style.transform = 'translateY(0)';
-            refreshScroll();
+            relayoutScroll();
             return;
           }
 
@@ -3872,25 +3712,16 @@
 
           trackWhileAnimating(el, ms);
 
-          onSettled(el, ms, function () {
-            resetStyles(el);
-          });
+          onSettled(el, ms, function () { resetStyles(el); });
         }
 
-        function closeBranch(el, instant) {
+        function closeBranch(el) {
           clearTimer(el);
 
-          if (reduceMotion || instant) {
+          if (reduceMotion || el.hasAttribute('data-nps-fade')) {
             resetStyles(el);
             el.style.display = 'none';
-            refreshScroll();
-            return;
-          }
-
-          if (el.hasAttribute('data-nps-fade')) {
-            resetStyles(el);
-            el.style.display = 'none';
-            refreshScroll();
+            relayoutScroll();
             return;
           }
 
@@ -3962,275 +3793,12 @@
         update();
       }
 
-      /* ---------------------------------------------------------------
-         2. FORM VALIDATION
-         Local copy. Changes from the global version:
-           · hidden field groups are skipped, so closed branches don't block submit
-           · validateAll is exposed on the form element as __dfsValidate, so the
-             overlay script can call it directly instead of firing a submit event
-         --------------------------------------------------------------- */
-
-      var SPAM_THRESHOLD = 3000; // ms since load before a submit is accepted
-
-      function initFormValidation() {
-        var forms = document.querySelectorAll('[data-form-validate]');
-
-        Array.prototype.forEach.call(forms, function (formContainer) {
-          if (formContainer.__validationInitialized) return;
-          formContainer.__validationInitialized = true;
-
-          var form = formContainer.querySelector('form');
-          if (!form) return;
-
-          var startTime = new Date().getTime();
-          var validateFields = form.querySelectorAll('[data-validate]');
-          var realSubmitInput = form.querySelector('input[type="submit"]');
-          if (!realSubmitInput) return;
-
-          function isSpam() {
-            return (new Date().getTime() - startTime) < SPAM_THRESHOLD;
-          }
-
-          // Skip anything inside a closed branch.
-          function isHidden(el) {
-            return !el.offsetParent && getComputedStyle(el).position !== 'fixed';
-          }
-
-          // Disable select options with invalid values on page load.
-          Array.prototype.forEach.call(validateFields, function (fieldGroup) {
-            var select = fieldGroup.querySelector('select');
-            if (!select) return;
-
-            Array.prototype.forEach.call(select.querySelectorAll('option'), function (
-              option) {
-              if (option.value === '' || option.value === 'disabled' ||
-                option.value === 'null' || option.value === 'false') {
-                option.setAttribute('disabled', 'disabled');
-              }
-            });
-          });
-
-          function isValid(fieldGroup) {
-            var radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-
-            if (radioCheckGroup) {
-              var inputs = radioCheckGroup.querySelectorAll(
-                'input[type="radio"], input[type="checkbox"]');
-              var checkedInputs = radioCheckGroup.querySelectorAll('input:checked');
-              var gMin = parseInt(radioCheckGroup.getAttribute('min'), 10) || 1;
-              var gMax = parseInt(radioCheckGroup.getAttribute('max'), 10) || inputs.length;
-
-              if (!inputs.length) return true;
-
-              if (inputs[0].type === 'radio') {
-                return checkedInputs.length >= 1;
-              }
-              if (inputs.length === 1) {
-                return inputs[0].checked;
-              }
-              return checkedInputs.length >= gMin && checkedInputs.length <= gMax;
-            }
-
-            var input = fieldGroup.querySelector('input, textarea, select');
-            if (!input) return false;
-
-            var value = input.value.trim();
-            var length = value.length;
-            var min = parseInt(input.getAttribute('min'), 10) || 0;
-            var max = parseInt(input.getAttribute('max'), 10) || Infinity;
-            var valid = true;
-
-            if (input.tagName.toLowerCase() === 'select') {
-              if (value === '' || value === 'disabled' ||
-                value === 'null' || value === 'false') {
-                valid = false;
-              }
-            } else if (input.type === 'email') {
-              valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-            } else {
-              if (input.hasAttribute('min') && length < min) valid = false;
-              if (input.hasAttribute('max') && length > max) valid = false;
-            }
-
-            return valid;
-          }
-
-          function updateFieldStatus(fieldGroup) {
-            if (isHidden(fieldGroup)) {
-              fieldGroup.classList.remove('is--error', 'is--success', 'is--filled');
-              return;
-            }
-
-            var radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-            var valid = isValid(fieldGroup);
-
-            if (radioCheckGroup) {
-              var inputs = radioCheckGroup.querySelectorAll(
-                'input[type="radio"], input[type="checkbox"]');
-              var checkedInputs = radioCheckGroup.querySelectorAll('input:checked');
-
-              fieldGroup.classList.toggle('is--filled', checkedInputs.length > 0);
-
-              if (valid) {
-                fieldGroup.classList.add('is--success');
-                fieldGroup.classList.remove('is--error');
-              } else {
-                fieldGroup.classList.remove('is--success');
-                var started = Array.prototype.some.call(inputs, function (i) {
-                  return i.__validationStarted;
-                });
-                fieldGroup.classList.toggle('is--error', started);
-              }
-              return;
-            }
-
-            var input = fieldGroup.querySelector('input, textarea, select');
-            if (!input) return;
-
-            fieldGroup.classList.toggle('is--filled', !!input.value.trim());
-
-            if (valid) {
-              fieldGroup.classList.add('is--success');
-              fieldGroup.classList.remove('is--error');
-            } else {
-              fieldGroup.classList.remove('is--success');
-              fieldGroup.classList.toggle('is--error', !!input.__validationStarted);
-            }
-          }
-
-          function validateAll() {
-            var allValid = true;
-            var firstInvalid = null;
-
-            Array.prototype.forEach.call(validateFields, function (fieldGroup) {
-              if (isHidden(fieldGroup)) {
-                fieldGroup.classList.remove('is--error', 'is--success', 'is--filled');
-                return;
-              }
-
-              var input = fieldGroup.querySelector('input, textarea, select');
-              var radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-              if (!input && !radioCheckGroup) return;
-
-              if (input) input.__validationStarted = true;
-
-              if (radioCheckGroup) {
-                radioCheckGroup.__validationStarted = true;
-                Array.prototype.forEach.call(
-                  radioCheckGroup.querySelectorAll(
-                    'input[type="radio"], input[type="checkbox"]'),
-                  function (i) { i.__validationStarted = true; }
-                );
-              }
-
-              updateFieldStatus(fieldGroup);
-
-              if (!isValid(fieldGroup)) {
-                allValid = false;
-                if (!firstInvalid) {
-                  firstInvalid = input || radioCheckGroup.querySelector('input');
-                }
-              }
-            });
-
-            if (!allValid && firstInvalid) firstInvalid.focus();
-            return allValid;
-          }
-
-          // Exposed so the overlay script can validate without firing an event.
-          form.__dfsValidate = validateAll;
-          form.__dfsIsSpam = isSpam;
-
-          // Live validation listeners.
-          Array.prototype.forEach.call(validateFields, function (fieldGroup) {
-            var input = fieldGroup.querySelector('input, textarea, select');
-            var radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-
-            if (radioCheckGroup) {
-              var inputs = radioCheckGroup.querySelectorAll(
-                'input[type="radio"], input[type="checkbox"]');
-
-              Array.prototype.forEach.call(inputs, function (i) {
-                i.__validationStarted = false;
-
-                i.addEventListener('change', function () {
-                  requestAnimationFrame(function () {
-                    if (!i.__validationStarted) {
-                      var checkedCount = radioCheckGroup.querySelectorAll(
-                        'input:checked').length;
-                      var gMin = parseInt(radioCheckGroup.getAttribute('min'),
-                        10) || 1;
-                      if (checkedCount >= gMin) i.__validationStarted = true;
-                    }
-                    if (i.__validationStarted) updateFieldStatus(fieldGroup);
-                  });
-                });
-
-                i.addEventListener('blur', function () {
-                  i.__validationStarted = true;
-                  updateFieldStatus(fieldGroup);
-                });
-              });
-
-              return;
-            }
-
-            if (!input) return;
-
-            input.__validationStarted = false;
-
-            if (input.tagName.toLowerCase() === 'select') {
-              input.addEventListener('change', function () {
-                input.__validationStarted = true;
-                updateFieldStatus(fieldGroup);
-              });
-            } else {
-              input.addEventListener('input', function () {
-                var length = input.value.trim().length;
-                var min = parseInt(input.getAttribute('min'), 10) || 0;
-                var max = parseInt(input.getAttribute('max'), 10) || Infinity;
-
-                if (!input.__validationStarted) {
-                  if (input.type === 'email') {
-                    if (isValid(fieldGroup)) input.__validationStarted = true;
-                  } else if ((input.hasAttribute('min') && length >= min) ||
-                    (input.hasAttribute('max') && length <= max)) {
-                    input.__validationStarted = true;
-                  }
-                }
-
-                if (input.__validationStarted) updateFieldStatus(fieldGroup);
-              });
-
-              input.addEventListener('blur', function () {
-                input.__validationStarted = true;
-                updateFieldStatus(fieldGroup);
-              });
-            }
-          });
-
-          // Belt and braces: block any native submit that gets this far.
-          form.addEventListener('submit', function (e) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-          }, true);
-
-          form.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
-              e.preventDefault();
-            }
-          });
-        });
-      }
-
-      /* ---------------------------------------------------------------
-         3. BOOT
-         --------------------------------------------------------------- */
-
       initNpsBranching();
-      initFormValidation();
 
     })();
+
+    // The submit button below calls the validation itself and sends the answers: nothing is submitted natively
+    dfsFormValidation({ spamMs: 3000, ownSubmit: true });
 
     // DFS · Feedback page — submit overlay + save
     // Intercepts the submit, validates, slides the panel up, then posts to Make
@@ -4250,9 +3818,6 @@
       if (!overlay || !panel || !formEl || !submitBtn) {
         return console.warn('feedback overlay: missing element');
       }
-
-      // Our own Cloudflare form endpoint (was Make until Oct 2026; same method, same body)
-      var HOOK = "https://dfs-cart.thomas-aukema.workers.dev/forms";
 
       var submitting = false;
 
@@ -4336,7 +3901,7 @@
         }, feedbackType ? linkInfo() : {}, data);
 
         try {
-          await fetch(HOOK, {
+          await fetch(FORMS_HOOK, {
             method: "POST",
             body: new URLSearchParams(payload)
           });
@@ -4367,360 +3932,169 @@
   }
 
   // =========================================================
-  // FORM VALIDATION — auth pages + course
-  // (was Slater FORM_CODE.js)
+  // FORM VALIDATION — auth pages, course onboarding, feedback
+  // (was Slater FORM_CODE.js, and a second copy in FEEDBACK.js until 18 Dec)
+  //   data-form-validate      on the form wrapper
+  //   data-validate           on every field group; one that's hidden (a closed branch, the day picker while
+  //                           "Right now" is picked) is skipped
+  //   data-radiocheck-group   on the radio/checkbox group inside a field group
+  //   data-submit             on a custom submit trigger (optional)
+  // opts.spamMs: ms since load before a submit is accepted (default 2000)
+  // opts.ownSubmit: the page sends the answers itself (feedback), so the form is never submitted natively
   // =========================================================
-  function dfsFormValidation() {
-    // Advanced form validation — global
-    // Attributes:
-    //   data-form-validate      on the form wrapper
-    //   data-validate           on every field group
-    //   data-radiocheck-group   on the radio/checkbox group inside a field group
-    //   data-submit             on a custom submit trigger (optional)
+  function dfsFormValidation(opts) {
+    const spamMs = (opts && opts.spamMs) || 2000;
+    const ownSubmit = !!(opts && opts.ownSubmit);
+    const FIELD = 'input, textarea, select';
+    const CHOICE = 'input[type="radio"], input[type="checkbox"]';
+    const noAnswer = (value) => value === '' || value === 'disabled' || value === 'null' || value === 'false';
+    const number = (el, name, fallback) => parseInt(el.getAttribute(name), 10) || fallback;
 
-    function initAdvancedFormValidation() {
-      const SPAM_THRESHOLD = 2000; // ms since load before a submit is accepted
+    document.querySelectorAll('[data-form-validate]').forEach((formContainer) => {
+      if (formContainer.__validationInitialized) return;
+      formContainer.__validationInitialized = true;
 
-      const forms = document.querySelectorAll('[data-form-validate]');
+      const form = formContainer.querySelector('form');
+      if (!form) return;
 
-      forms.forEach((formContainer) => {
-        if (formContainer.__validationInitialized) return;
-        formContainer.__validationInitialized = true;
+      const startTime = Date.now();
+      const fieldGroups = form.querySelectorAll('[data-validate]');
+      const dataSubmit = form.querySelector('[data-submit]');
+      const realSubmitInput = form.querySelector('input[type="submit"]');
+      if (!realSubmitInput) return;
 
-        const form = formContainer.querySelector('form');
-        if (!form) return;
+      const isSpam = () => Date.now() - startTime < spamMs;
+      const isHidden = (el) => !el.offsetParent && getComputedStyle(el).position !== 'fixed';
+      const choicesOf = (fieldGroup) => fieldGroup.querySelector('[data-radiocheck-group]');
 
-        const startTime = new Date().getTime();
-        const validateFields = form.querySelectorAll('[data-validate]');
-        const dataSubmit = form.querySelector('[data-submit]');
-        const realSubmitInput = form.querySelector('input[type="submit"]');
-        if (!realSubmitInput) return;
-
-        function isSpam() {
-          const currentTime = new Date().getTime();
-          return currentTime - startTime < SPAM_THRESHOLD;
-        }
-
-        // Disable select options with invalid values on page load
-        validateFields.forEach(function (fieldGroup) {
-          const select = fieldGroup.querySelector('select');
-          if (select) {
-            const options = select.querySelectorAll('option');
-            options.forEach(function (option) {
-              if (
-                option.value === '' ||
-                option.value === 'disabled' ||
-                option.value === 'null' ||
-                option.value === 'false'
-              ) {
-                option.setAttribute('disabled', 'disabled');
-              }
-            });
-          }
+      // Select options that aren't an answer can't be picked
+      fieldGroups.forEach((fieldGroup) => {
+        const select = fieldGroup.querySelector('select');
+        if (select) select.querySelectorAll('option').forEach((option) => {
+          if (noAnswer(option.value)) option.setAttribute('disabled', 'disabled');
         });
+      });
 
-        // Skip fields that are hidden (e.g. the day picker while "Right now" is picked)
-        function isHidden(el) {
-          return !el.offsetParent && getComputedStyle(el).position !== 'fixed';
+      function isValid(fieldGroup) {
+        const choices = choicesOf(fieldGroup);
+        if (choices) {
+          const inputs = choices.querySelectorAll(CHOICE);
+          if (!inputs.length) return true;
+          const checked = choices.querySelectorAll('input:checked').length;
+          if (inputs[0].type === 'radio') return checked >= 1;
+          if (inputs.length === 1) return inputs[0].checked;
+          return checked >= number(choices, 'min', 1) && checked <= number(choices, 'max', inputs.length);
         }
 
-        function validateAndStartLiveValidationForAll() {
-          let allValid = true;
-          let firstInvalidField = null;
+        const input = fieldGroup.querySelector(FIELD);
+        if (!input) return false;
+        const value = input.value.trim();
+        if (input.tagName === 'SELECT') return !noAnswer(value);
+        if (input.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+        return !(input.hasAttribute('min') && value.length < number(input, 'min', 0)) &&
+          !(input.hasAttribute('max') && value.length > number(input, 'max', Infinity));
+      }
 
-          validateFields.forEach(function (fieldGroup) {
-            if (isHidden(fieldGroup)) {
-              fieldGroup.classList.remove('is--error', 'is--success', 'is--filled');
-              return;
-            }
-            const input = fieldGroup.querySelector('input, textarea, select');
-            const radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-            if (!input && !radioCheckGroup) return;
+      // Green when it's right; red only once the visitor has been at it (__validationStarted)
+      function updateFieldStatus(fieldGroup) {
+        if (isHidden(fieldGroup)) {
+          fieldGroup.classList.remove('is--error', 'is--success', 'is--filled');
+          return;
+        }
+        const choices = choicesOf(fieldGroup);
+        const input = fieldGroup.querySelector(FIELD);
+        if (!choices && !input) return;
 
+        const filled = choices ? !!choices.querySelector('input:checked') : !!input.value.trim();
+        const started = choices ?
+          [...choices.querySelectorAll(CHOICE)].some((i) => i.__validationStarted) :
+          !!input.__validationStarted;
+        const valid = isValid(fieldGroup);
+        fieldGroup.classList.toggle('is--filled', filled);
+        fieldGroup.classList.toggle('is--success', valid);
+        fieldGroup.classList.toggle('is--error', !valid && started);
+      }
+
+      function validateAll() {
+        let firstInvalid = null;
+
+        fieldGroups.forEach((fieldGroup) => {
+          const input = fieldGroup.querySelector(FIELD);
+          const choices = choicesOf(fieldGroup);
+          const hidden = isHidden(fieldGroup);
+          if (!hidden) {
             if (input) input.__validationStarted = true;
-
-            if (radioCheckGroup) {
-              radioCheckGroup.__validationStarted = true;
-              const inputs = radioCheckGroup.querySelectorAll(
-                'input[type="radio"], input[type="checkbox"]'
-              );
-              inputs.forEach(function (input) {
-                input.__validationStarted = true;
-              });
-            }
-
-            updateFieldStatus(fieldGroup);
-
-            if (!isValid(fieldGroup)) {
-              allValid = false;
-              if (!firstInvalidField) {
-                firstInvalidField = input || radioCheckGroup.querySelector('input');
-              }
-            }
-          });
-
-          if (!allValid && firstInvalidField) {
-            firstInvalidField.focus();
+            if (choices) choices.querySelectorAll(CHOICE).forEach((i) => { i.__validationStarted = true; });
           }
+          updateFieldStatus(fieldGroup);
+          if (!hidden && input && !firstInvalid && !isValid(fieldGroup)) firstInvalid = input;
+        });
 
-          return allValid;
-        }
+        if (firstInvalid) firstInvalid.focus();
+        return !firstInvalid;
+      }
 
-        function isValid(fieldGroup) {
-          const radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
+      // The page's own scripts check the whole form with these (course onboarding, feedback)
+      form.__dfsValidate = validateAll;
+      form.__dfsIsSpam = isSpam;
 
-          if (radioCheckGroup) {
-            const inputs = radioCheckGroup.querySelectorAll(
-              'input[type="radio"], input[type="checkbox"]'
-            );
-            const checkedInputs = radioCheckGroup.querySelectorAll('input:checked');
-            const min = parseInt(radioCheckGroup.getAttribute('min')) || 1;
-            const max = parseInt(radioCheckGroup.getAttribute('max')) || inputs.length;
-            const checkedCount = checkedInputs.length;
+      // Live validation: from the first answer that's right, or from the moment a field is left
+      fieldGroups.forEach((fieldGroup) => {
+        const choices = choicesOf(fieldGroup);
+        const update = () => updateFieldStatus(fieldGroup);
 
-            if (!inputs.length) return true;
+        (choices ? choices.querySelectorAll(CHOICE) : [fieldGroup.querySelector(FIELD)]).forEach((input) => {
+          if (!input) return;
+          const startAndUpdate = () => { input.__validationStarted = true; update(); };
+          input.__validationStarted = false;
 
-            if (inputs[0].type === 'radio') {
-              return checkedCount >= 1;
-            } else {
-              if (inputs.length === 1) {
-                return inputs[0].checked;
-              } else {
-                return checkedCount >= min && checkedCount <= max;
-              }
-            }
-          } else {
-            const input = fieldGroup.querySelector('input, textarea, select');
-            if (!input) return false;
-
-            let valid = true;
-            const min = parseInt(input.getAttribute('min')) || 0;
-            const max = parseInt(input.getAttribute('max')) || Infinity;
-            const value = input.value.trim();
-            const length = value.length;
-
-            if (input.tagName.toLowerCase() === 'select') {
-              if (
-                value === '' ||
-                value === 'disabled' ||
-                value === 'null' ||
-                value === 'false'
-              ) {
-                valid = false;
-              }
-            } else if (input.type === 'email') {
-              const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-              valid = emailPattern.test(value);
-            } else {
-              if (input.hasAttribute('min') && length < min) valid = false;
-              if (input.hasAttribute('max') && length > max) valid = false;
-            }
-
-            return valid;
-          }
-        }
-
-        function updateFieldStatus(fieldGroup) {
-          if (isHidden(fieldGroup)) {
-            fieldGroup.classList.remove('is--error', 'is--success', 'is--filled');
+          if (choices) {
+            input.addEventListener('change', () => requestAnimationFrame(() => {
+              if (!input.__validationStarted &&
+                choices.querySelectorAll('input:checked').length >= number(choices, 'min', 1)) input.__validationStarted = true;
+              if (input.__validationStarted) update();
+            }));
+          } else if (input.tagName === 'SELECT') {
+            input.addEventListener('change', startAndUpdate);
             return;
-          }
-          const radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-
-          if (radioCheckGroup) {
-            const inputs = radioCheckGroup.querySelectorAll(
-              'input[type="radio"], input[type="checkbox"]'
-            );
-            const checkedInputs = radioCheckGroup.querySelectorAll('input:checked');
-
-            if (checkedInputs.length > 0) {
-              fieldGroup.classList.add('is--filled');
-            } else {
-              fieldGroup.classList.remove('is--filled');
-            }
-
-            const valid = isValid(fieldGroup);
-
-            if (valid) {
-              fieldGroup.classList.add('is--success');
-              fieldGroup.classList.remove('is--error');
-            } else {
-              fieldGroup.classList.remove('is--success');
-              const anyInputValidationStarted = Array.from(inputs).some(
-                (input) => input.__validationStarted
-              );
-              if (anyInputValidationStarted) {
-                fieldGroup.classList.add('is--error');
-              } else {
-                fieldGroup.classList.remove('is--error');
-              }
-            }
           } else {
-            const input = fieldGroup.querySelector('input, textarea, select');
-            if (!input) return;
-
-            const value = input.value.trim();
-
-            if (value) {
-              fieldGroup.classList.add('is--filled');
-            } else {
-              fieldGroup.classList.remove('is--filled');
-            }
-
-            const valid = isValid(fieldGroup);
-
-            if (valid) {
-              fieldGroup.classList.add('is--success');
-              fieldGroup.classList.remove('is--error');
-            } else {
-              fieldGroup.classList.remove('is--success');
-              if (input.__validationStarted) {
-                fieldGroup.classList.add('is--error');
-              } else {
-                fieldGroup.classList.remove('is--error');
+            input.addEventListener('input', () => {
+              if (!input.__validationStarted) {
+                const length = input.value.trim().length;
+                input.__validationStarted = input.type === 'email' ? isValid(fieldGroup) :
+                  (input.hasAttribute('min') && length >= number(input, 'min', 0)) ||
+                  (input.hasAttribute('max') && length <= number(input, 'max', Infinity));
               }
-            }
-          }
-        }
-
-        validateFields.forEach(function (fieldGroup) {
-          const input = fieldGroup.querySelector('input, textarea, select');
-          const radioCheckGroup = fieldGroup.querySelector('[data-radiocheck-group]');
-
-          if (radioCheckGroup) {
-            const inputs = radioCheckGroup.querySelectorAll(
-              'input[type="radio"], input[type="checkbox"]'
-            );
-
-            inputs.forEach(function (input) {
-              input.__validationStarted = false;
-
-              input.addEventListener('change', function () {
-                requestAnimationFrame(function () {
-                  if (!input.__validationStarted) {
-                    const checkedCount = radioCheckGroup.querySelectorAll(
-                      'input:checked'
-                    ).length;
-                    const min = parseInt(radioCheckGroup.getAttribute('min')) || 1;
-                    if (checkedCount >= min) {
-                      input.__validationStarted = true;
-                    }
-                  }
-                  if (input.__validationStarted) {
-                    updateFieldStatus(fieldGroup);
-                  }
-                });
-              });
-
-              input.addEventListener('blur', function () {
-                input.__validationStarted = true;
-                updateFieldStatus(fieldGroup);
-              });
+              if (input.__validationStarted) update();
             });
-          } else if (input) {
-            input.__validationStarted = false;
-
-            if (input.tagName.toLowerCase() === 'select') {
-              input.addEventListener('change', function () {
-                input.__validationStarted = true;
-                updateFieldStatus(fieldGroup);
-              });
-            } else {
-              input.addEventListener('input', function () {
-                const value = input.value.trim();
-                const length = value.length;
-                const min = parseInt(input.getAttribute('min')) || 0;
-                const max = parseInt(input.getAttribute('max')) || Infinity;
-
-                if (!input.__validationStarted) {
-                  if (input.type === 'email') {
-                    if (isValid(fieldGroup)) input.__validationStarted = true;
-                  } else {
-                    if (
-                      (input.hasAttribute('min') && length >= min) ||
-                      (input.hasAttribute('max') && length <= max)
-                    ) {
-                      input.__validationStarted = true;
-                    }
-                  }
-                }
-
-                if (input.__validationStarted) {
-                  updateFieldStatus(fieldGroup);
-                }
-              });
-
-              input.addEventListener('blur', function () {
-                input.__validationStarted = true;
-                updateFieldStatus(fieldGroup);
-              });
-            }
           }
-        });
-
-        // Exposed so page scripts (course onboarding) can check the whole form
-        form.__dfsValidate = validateAndStartLiveValidationForAll;
-
-        if (dataSubmit) {
-          dataSubmit.addEventListener('click', function (e) {
-            e.preventDefault();
-            if (validateAndStartLiveValidationForAll()) {
-              if (isSpam()) return;
-              realSubmitInput.click();
-            }
-          });
-        }
-
-        form.addEventListener('submit', function (e) {
-          if (!validateAndStartLiveValidationForAll()) {
-            e.preventDefault();
-            return;
-          }
-          if (isSpam()) {
-            e.preventDefault();
-            return;
-          }
-        });
-
-        form.addEventListener('keydown', function (event) {
-          if (event.key === 'Enter' && event.target.tagName !== 'TEXTAREA') {
-            event.preventDefault();
-            if (validateAndStartLiveValidationForAll()) {
-              if (isSpam()) return;
-              realSubmitInput.click();
-            }
-          }
+          input.addEventListener('blur', startAndUpdate);
         });
       });
-    }
 
-    // Run on initial page load
-    initAdvancedFormValidation();
+      function submitIfValid() {
+        if (validateAll() && !isSpam()) realSubmitInput.click();
+      }
 
-    // Run again when a form wrapper is added later (dynamically loaded content) — at most once per frame.
-    // Only added [data-form-validate] wrappers (or elements holding one) count: a wrapper is only ever set up
-    // once, so text and other elements coming and going (timers, players, animations) have nothing to set up
-    const holdsForm = function (n) {
-      return n.nodeType === 1 && (n.matches('[data-form-validate]') || !!n.querySelector('[data-form-validate]'));
-    };
-    let recheckQueued = false;
-    const observer = new MutationObserver(function (mutations) {
-      if (recheckQueued) return;
-      if (!mutations.some(m => Array.prototype.some.call(m.addedNodes, holdsForm))) return;
-      recheckQueued = true;
-      requestAnimationFrame(function () {
-        recheckQueued = false;
-        initAdvancedFormValidation();
+      if (dataSubmit && !ownSubmit) dataSubmit.addEventListener('click', (e) => {
+        e.preventDefault();
+        submitIfValid();
+      });
+
+      // ownSubmit: caught on the way in, so Webflow's own handler never hears about it
+      form.addEventListener('submit', (e) => {
+        if (ownSubmit) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        } else if (!validateAll() || isSpam()) e.preventDefault();
+      }, ownSubmit);
+
+      form.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.target.tagName === 'TEXTAREA') return;
+        e.preventDefault();
+        if (!ownSubmit) submitIfValid();
       });
     });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
-
-    // Make the function globally available
-    window.initAdvancedFormValidation = initAdvancedFormValidation;
   }
 
   // =========================================================

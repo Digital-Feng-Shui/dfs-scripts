@@ -334,3 +334,37 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
 @media screen and (min-width:1280px){.navbar_component.is-rhythms .rhythms-nav_links{position:absolute;left:50%;transform:translateX(-50%)}}
 .navbar_account .rhythms-nav_download{white-space:nowrap}
 @media screen and (max-width:479px){.navbar_account .rhythms-nav_download{padding-left:1rem;padding-right:1rem}}
+
+/* ---------- 18 Dec, on brand (Rim: "every time I see these rounded corners it feels off-brand") ----------
+   No rounded trays. A tray is now an open spread, drawn the way How It Works and the course page draw theirs: a solid
+   hairline above and below, a solid line between the halves, each picture on the site's grid paper (fading out at its
+   edges, as in How It Works), a dashed line between picture and words, and small + marks at the four corners. */
+.cad_base-tray,.cad_insights-board{--cad-line:var(--brand-colors--dark-bage);--cad-mark:color-mix(in srgb,var(--brand-colors--dark-bage) 35%,var(--brand-colors--light-gray));position:relative;border-radius:0;background:none;padding:0;border-top:1px solid var(--cad-line);border-bottom:1px solid var(--cad-line)}
+.cad_base-tray::before,.cad_insights-board::before{content:"";position:absolute;z-index:2;inset:-6px;pointer-events:none;
+  --m:linear-gradient(var(--cad-mark),var(--cad-mark));
+  background:var(--m) left 0 top 5px/11px 1px no-repeat,var(--m) left 5px top 0/1px 11px no-repeat,
+    var(--m) right 0 top 5px/11px 1px no-repeat,var(--m) right 5px top 0/1px 11px no-repeat,
+    var(--m) left 0 bottom 5px/11px 1px no-repeat,var(--m) left 5px bottom 0/1px 11px no-repeat,
+    var(--m) right 0 bottom 5px/11px 1px no-repeat,var(--m) right 5px bottom 0/1px 11px no-repeat}
+.cad_problem-half{--pt:3rem;--px:3rem;--pb:3rem;--gap:2.5rem;position:relative;isolation:isolate;gap:var(--gap);padding:var(--pt) var(--px) var(--pb)}
+.cad_problem-half+.cad_problem-half{border-left:1px solid var(--brand-colors--dark-bage)}
+/* the picture's grid paper fills the top of its half, edge to edge; the dashed line sits halfway between picture and words */
+.cad_problem-scene{position:relative}
+.cad_problem-scene::before,.cad_problem-scene::after{content:"";position:absolute;z-index:-1;left:calc(var(--px) * -1);right:calc(var(--px) * -1);pointer-events:none}
+.cad_problem-scene::before{top:calc(var(--pt) * -1);bottom:calc(var(--gap) / -2);
+  background:repeating-linear-gradient(to right,var(--cad-grid) 0 1px,transparent 1px 32px),repeating-linear-gradient(var(--cad-grid) 0 1px,transparent 1px 32px);background-position:center;
+  -webkit-mask-image:radial-gradient(80% 75% at 50% 50%,#000 40%,transparent 100%);mask-image:radial-gradient(80% 75% at 50% 50%,#000 40%,transparent 100%)}
+.cad_problem-scene::after{bottom:calc(var(--gap) / -2);border-top:1px dashed var(--brand-colors--dark-bage)}
+.cad_problem-section,.cad_together-section{--cad-grid:color-mix(in srgb,var(--brand-colors--dark-bage) 75%,transparent)}
+.cad_base-tray .cad_base-text,.cad_base-tray .cad_base-label:not([data-ink]):not([data-blue]){color:var(--brand-colors--light-gray)}
+@media screen and (max-width:991px){
+  .cad_problem-half{--pt:2.5rem;--px:2.5rem;--pb:2.5rem;--gap:2.25rem}
+  .cad_problem-half+.cad_problem-half{border-left:0;border-top:1px solid var(--brand-colors--dark-bage)}
+}
+@media screen and (max-width:767px){
+  .cad_problem-half{--pt:1.75rem;--px:1.25rem;--pb:2rem;--gap:1.75rem}
+}
+@media screen and (max-width:479px){
+  .cad_problem-half{--pt:1.5rem;--px:1rem;--pb:1.75rem;--gap:1.5rem}
+  .cad_base-tray::before,.cad_insights-board::before{inset:-5px -1px}
+}

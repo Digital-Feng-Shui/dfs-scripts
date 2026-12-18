@@ -2285,7 +2285,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 /* the showcase board */
 .cd-show{--u:min(1.12px,calc(100cqw/920));align-items:stretch}
 /* the board (round 6): one surface in the app's pane colour (the site's tray colour by day), three bands split by dashed lines */
-.cd-board{display:flex;flex-direction:column;padding:32u 32u 36u;border-radius:18px;background:var(--sand)}
+.cd-board{display:flex;flex-direction:column;padding:40u 0 44u}
 .cd-board>*+*{margin-top:32u;padding-top:32u;border-top:1px dashed var(--line)}
 /* the two halves of a band share their rows (subgrid): captions on one line, card tops on one line, bottoms on one line */
 .cd-band{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;gap:14u 32u}
@@ -2404,7 +2404,7 @@ html.dfs-night .cd-tag{color:color-mix(in srgb,var(--c) 92%,#fff)}
 }
 @container (max-width:859px){
   .cd-show{--u:min(1px,calc(100cqw/392))}
-  .cd-board{padding:20u 16u 24u;border-radius:14px}
+  .cd-board{padding:24u 0 28u}
   .cd-board>*+*{margin-top:28u;padding-top:28u}
   .cd-band,.cd-band.is-heatband{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:32u}
   .cd-band>.cd-fig{display:flex;grid-row:auto}

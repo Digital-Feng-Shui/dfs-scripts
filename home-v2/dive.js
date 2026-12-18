@@ -3,7 +3,7 @@
    A copy of dive/dive.js at dive-v0.9.36 (New Home V1 stays on that tag, untouched). Once V2 settles, the two get
    merged again.
 
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.6.0/home-v2/dive.min.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@home-v2-v0.6.1/home-v2/dive.min.js"></script>
 
    What's different from V1:
      - no bottom nav: the Continue box no longer turns into a menu; it fades out at the closing sentence
@@ -23,6 +23,8 @@
        the sheet's heading keeps one sentence per line on phones too
      - v0.6.0 (18 Dec): the tools (Tinko, Rhythms, Cadence) share one row and are picked from a Dock with only our
        own apps in it (see initTools); Cadence's demo from /cadence joins, loaded when it is opened
+     - v0.6.1 (18 Dec): Cadence's whole demo fits the Rhythms window's box (laid out wide, scaled down); the three
+       rows share one height on desktop; a row sliding in no longer makes the page scroll sideways
 
    Webflow structure: as dive/dive.js (see there), plus
      .navbar_component           the Navbar component, first in .page-wrapper (sticky; here it takes no space)
@@ -1182,7 +1184,14 @@ function initSol(root) {
    The open tool is the Dock's own sign for it: the icon is larger and has the dot under it, and its name stands
    above. Only the open tool's row is laid out, so a demo that isn't shown is off screen to its own script and
    rests. Cadence's demo (cadence/demo.js, the one on /cadence) is fetched when the Dock comes near and started the
-   first time Cadence is opened. A row comes in from the side it lies on in the Dock. */
+   first time Cadence is opened. A row comes in from the side it lies on in the Dock.
+
+   Cadence at the Rhythms window's size (Rim, 18 Dec: "make the Cadence demo the same size as the Rhythms", he wants
+   the whole demo in one view with the words beside it). In a column its own layout is one tall pane; so where the
+   column has room (600 px and up) the demo is laid out 1000 wide, its full bar with all three panes, and scaled
+   down into a box as tall as the Rhythms window (.sol_cadence around [data-cadence-demo]). Narrower, it keeps its
+   own phone layout. With the rows side by side they also get one height, the tallest of the three, so nothing
+   under the Dock moves when you switch. */
 function initTools(root) {
   const host = root.querySelector('[data-tools]');
   if (!host) return;
@@ -1203,6 +1212,37 @@ function initTools(root) {
   const cadenceURL = new URL(`../cadence/demo${MIN}.js`, import.meta.url).href;
   let cadence = false;
   const startCadence = () => { if (cadence) return; cadence = true; import(cadenceURL).catch(e => { cadence = false; console.warn('[tools] the Cadence demo did not load', e); }); };
+
+  // One measurement with all three rows laid out (never painted: the class goes on and off in one go): Cadence's
+  // box takes the Rhythms window's height and its scale, and the rows take the height of the tallest.
+  const cadHost = host.querySelector('[data-cadence-demo]'), cadBox = cadHost && cadHost.parentElement.matches('.sol_cadence') ? cadHost.parentElement : null;
+  const CAD_W = 1000;
+  let seen = {}, seenAt = 0;
+  const measure = () => {
+    host.classList.add('is-measuring'); host.classList.remove('is-even');
+    let wide = false;
+    if (cadBox) {
+      cadBox.classList.remove('is-wide'); cadBox.style.height = '';
+      const w = cadBox.clientWidth, rh = host.querySelector('[data-sol-rhythms]');
+      wide = w >= 600;
+      if (wide) { cadBox.classList.add('is-wide'); cadBox.style.setProperty('--cad-s', (w / CAD_W).toFixed(4)); cadBox.style.height = Math.round(rh && rh.offsetHeight || w / 1.5) + 'px'; }
+    }
+    if (wide && innerWidth >= 992) {
+      // a row that isn't shown can measure short (Tinko's demo sizes itself while it is on screen), so each row also
+      // keeps the height it had when it was last the open one, for as long as the window keeps its width
+      if (seenAt !== innerWidth) { seen = {}; seenAt = innerWidth; }
+      const tall = panels.map(p => { const k = p.dataset.toolPanel, h = p.offsetHeight; if (p.classList.contains('is-active')) seen[k] = h; return Math.max(h, seen[k] || 0); });
+      host.style.setProperty('--tool-row', Math.max(...tall) + 'px'); host.classList.add('is-even');
+    }
+    host.classList.remove('is-measuring');
+  };
+  let due = 0;
+  const remeasure = () => { if (!due) due = requestAnimationFrame(() => { due = 0; measure(); }); };
+  addEventListener('resize', remeasure);
+  // a row that gets its size later (the demos load after the page, and add to their cell) is measured again; setting
+  // the shared height changes the cells once more, which settles on the next measurement
+  const sized = new ResizeObserver(remeasure);
+  panels.forEach(p => p.querySelectorAll('.split_section').forEach(c => sized.observe(c)));
 
   let at = -1;
   const show = i => {
@@ -1225,6 +1265,7 @@ function initTools(root) {
   });
   show(0);
   host.classList.add('is-ready');
+  measure();
 
   // Cadence's demo is fetched ahead, so opening it doesn't wait for the download
   if (host.querySelector('[data-cadence-demo]')) new IntersectionObserver((es, o) => {
@@ -1300,10 +1341,14 @@ html.dfs-night .sol_dock-item{color:#e6e0d6}
   [data-tools].is-ready [data-tool]:hover .sol_dock-name{opacity:1;transform:none}
   [data-tools].is-ready .sol_dock:hover [data-tool].is-on:not(:hover) .sol_dock-name{opacity:0}
 }
-[data-tools].is-ready [data-tool-panel]:not(.is-active){display:none}
+[data-tools]{overflow-x:clip}
+[data-tools].is-ready:not(.is-measuring) [data-tool-panel]:not(.is-active){display:none}
+[data-tools].is-even [data-tool-panel] .split_grid{min-height:var(--tool-row)}
+.sol_cadence.is-wide{display:flex;align-items:center}
+.sol_cadence.is-wide [data-cadence-demo]{flex:none;width:1000px;transform-origin:0 50%;transform:scale(var(--cad-s,1))}
 [data-tools].is-moving [data-tool-panel].is-active{animation:tool-in .6s cubic-bezier(.16,1,.3,1) backwards}
 @keyframes tool-in{from{opacity:0;transform:translateX(calc(var(--tool-dir,1)*2rem))}}
-[data-cadence-demo]:empty{aspect-ratio:var(--cadence-room,704/690)}
+.sol_cadence:not(.is-wide) [data-cadence-demo]:empty,.split_section>[data-cadence-demo]:empty{aspect-ratio:var(--cadence-room,704/690)}
 @media (prefers-reduced-motion: reduce){[data-tools].is-ready [data-tool],[data-tools].is-ready .sol_dock-name{transition:none}}
 @media (prefers-reduced-motion: reduce){html.v2-ready .navbar_component{transition-duration:.01s!important}}
 @media (prefers-reduced-motion: reduce){[data-dive-cue-text],[data-dive-cue-line]::after{animation:none}[data-dive-cue-line]::after{transform:scaleY(1)}.dive-wi,.dive-ra,.dive-rb{transition:none}}

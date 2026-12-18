@@ -338,8 +338,8 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
    No rounded trays. A tray is now an open spread, drawn the way How It Works and the course page draw theirs: a solid
    hairline above and below, a solid line between the halves, each picture on the site's grid paper (fading out at its
    edges, as in How It Works), a dashed line between picture and words, and small + marks at the four corners. */
-.cad_base-tray,.cad_insights-board{--cad-line:var(--brand-colors--dark-bage);--cad-mark:color-mix(in srgb,var(--brand-colors--dark-bage) 35%,var(--brand-colors--light-gray));position:relative;border-radius:0;background:none;padding:0;border-top:1px solid var(--cad-line);border-bottom:1px solid var(--cad-line)}
-.cad_base-tray::before,.cad_insights-board::before{content:"";position:absolute;z-index:2;inset:-6px;pointer-events:none;
+.cad_base-tray,.cad_insights-board,.cad_buy-tray{--cad-line:var(--brand-colors--dark-bage);--cad-mark:color-mix(in srgb,var(--brand-colors--dark-bage) 35%,var(--brand-colors--light-gray));position:relative;border-radius:0;background:none;padding:0;border-top:1px solid var(--cad-line);border-bottom:1px solid var(--cad-line)}
+.cad_base-tray::before,.cad_insights-board::before,.cad_buy-tray::before{content:"";position:absolute;z-index:2;inset:-6px;pointer-events:none;
   --m:linear-gradient(var(--cad-mark),var(--cad-mark));
   background:var(--m) left 0 top 5px/11px 1px no-repeat,var(--m) left 5px top 0/1px 11px no-repeat,
     var(--m) right 0 top 5px/11px 1px no-repeat,var(--m) right 5px top 0/1px 11px no-repeat,
@@ -365,7 +365,7 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
 }
 @media screen and (max-width:479px){
   .cad_problem-half{--pt:1.5rem;--px:1rem;--pb:1.75rem;--gap:1.5rem}
-  .cad_base-tray::before,.cad_insights-board::before{inset:-5px -1px}
+  .cad_base-tray::before,.cad_insights-board::before,.cad_buy-tray::before{inset:-5px -1px}
 }
 
 /* ---------- 18 Dec: the icon follows day and night (Rim) ----------
@@ -380,3 +380,12 @@ html.dfs-night img[src*="dock/cadence.webp"]{content:url(dock/cadence-night.webp
 .cad_hero-icon,.cad_buy-icon{content:url(icon-512.webp)}
 html.dfs-night img[src*="dock/rhythms.webp"]{content:url(dock/rhythms-night.webp)}
 html.dfs-night img[src*="dock/tinko.webp"]{content:url(dock/tinko-night.webp)}
+
+/* the pricing card: square, lying on the same grid paper (as the course page's offer), no rounded tray */
+.cad_buy-tray{--cad-grid:color-mix(in srgb,var(--brand-colors--dark-bage) 75%,transparent);isolation:isolate;max-width:56rem;padding:3rem 4.25rem}
+.cad_buy-tray::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to right,var(--cad-grid) 0 1px,transparent 1px 32px),repeating-linear-gradient(var(--cad-grid) 0 1px,transparent 1px 32px);background-position:center;
+  -webkit-mask-image:radial-gradient(75% 80% at 50% 50%,#000 55%,transparent 100%);mask-image:radial-gradient(75% 80% at 50% 50%,#000 55%,transparent 100%)}
+.cad_buy-plan{border-radius:0;text-wrap:balance}
+@media screen and (max-width:767px){.cad_buy-tray{max-width:30rem;padding:1.75rem 1.25rem}}
+@media screen and (max-width:479px){.cad_buy-tray{padding:1.25rem .75rem}}

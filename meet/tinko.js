@@ -393,7 +393,10 @@ function initStage(host) {
   // 14 Dec: "it's like he does not load in. Or now he's loading in on the wrong spot"). There his window is up
   // before you reach it and he wakes in his own place as it comes into view.
   const deep = r0.top + scrollY > innerHeight * 1.5;
-  if (deep) heroTitle.play(0, true);
+  // The script came in late and the title is already up (slow connection): no intro either. It would take the title
+  // away again to let it rise (Rim, 19 Dec). The title stays, his window comes in and he wakes in his own place.
+  const calm = deep || late;
+  if (calm) heroTitle.play(0, true);
   else if (!reduce && scrollY < 40 && !location.hash && r0.top < innerHeight * .92 && r0.bottom > 0) { started = shown = true; heroTitle.reset(); queueMicrotask(() => intro()); }   // once the rest below is set up (the title hidden again, if the page's safety net already showed it)
   else if (reduce) heroTitle.play(120);
   let idle = 0;
@@ -405,11 +408,11 @@ function initStage(host) {
       started = shown = true; heroTitle.reset(); intro();
     }, 300);
   };
-  if (!started && !reduce && !deep) addEventListener('scroll', () => { if (!started) later(); }, { passive: true });
+  if (!started && !reduce && !calm) addEventListener('scroll', () => { if (!started) later(); }, { passive: true });
   const born = performance.now();
   function appear() {
     if (shown) return; shown = true;
-    setTimeout(() => win.classList.add('is-on'), reduce ? 0 : Math.max(0, 900 - (performance.now() - born)));
+    setTimeout(() => win.classList.add('is-on'), reduce || late ? 0 : Math.max(0, 900 - (performance.now() - born)));
   }
   /* The page-load intro (Rim, 19 Oct): Tinko on his own in the middle of the screen, larger. His pixels come in,
      he wakes up and says hello, then he glides down to his place while his box opens out around him and the
@@ -483,14 +486,14 @@ function initStage(host) {
 
   async function start() {
     started = true; appear();
-    await new Promise(r => setTimeout(r, reduce ? 0 : deep ? 150 : Math.max(450, 1300 - (performance.now() - born))));
+    await new Promise(r => setTimeout(r, reduce ? 0 : deep ? 150 : late ? 600 : Math.max(450, 1300 - (performance.now() - born))));
     await tinko.wakeUp(1, ARRIVE);
     screen.classList.remove('is-hidden');
   }
   new IntersectionObserver(([e]) => {
     tinko.show(e.isIntersecting);
-    if (e.isIntersecting && (reduce || started)) appear();   // (a later intro opens the window itself)
-    if (e.isIntersecting && e.intersectionRatio > .35 && !started) reduce || deep ? start() : later();
+    if (e.isIntersecting && (reduce || late || started)) appear();   // (a later intro opens the window itself)
+    if (e.isIntersecting && e.intersectionRatio > .35 && !started) reduce || calm ? start() : later();
   }, { threshold: [0, .01, .35] }).observe(win);
   // further down a page: his window is drawn while it's still most of a screen away, so you never scroll into an empty box
   if (deep) new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); appear(); } }, { rootMargin: '80% 0px' }).observe(win);
@@ -2727,7 +2730,11 @@ function injectCSS() {
 
 /* ---------- start ---------- */
 
+// this script came in after the page head's safety net had already put the title up (3 s, see init)
+let late = false;
+
 function init() {
+  late = document.documentElement.classList.contains('tinko-ready');
   clearTimeout(window.tinkoReadyTimer);   // the page head's safety net (shows the title if this script never runs): it does run
   // a refresh starts at the top (no scroll kept from before), so the intro plays; a link to a section still goes there
   // (ScrollTrigger, on every page, keeps its own scroll memory and sets the browser's back to auto: its own switch)
@@ -2735,7 +2742,7 @@ function init() {
   const first = document.querySelector('[data-tinko-stage]');
   if ((!first || first.getBoundingClientRect().top + scrollY < innerHeight) && !location.hash && 'scrollRestoration' in history) {
     if (window.ScrollTrigger?.clearScrollMemory) ScrollTrigger.clearScrollMemory('manual'); else history.scrollRestoration = 'manual';
-    if (scrollY) { scrollTo(0, 0); window.lenis?.scrollTo?.(0, { immediate: true }); }
+    if (scrollY && !late) { scrollTo(0, 0); window.lenis?.scrollTo?.(0, { immediate: true }); }
   }
   injectCSS();
   introTitle();

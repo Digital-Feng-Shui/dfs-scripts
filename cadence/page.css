@@ -370,14 +370,12 @@ html.dfs-night .cad_buy-section{--pr-tray:#111b31;--pr-card:#1a2640;--pr-ink:#dd
 
 /* ---------- 18 Dec: the icon follows day and night (Rim) ----------
    Night: the same clouds in slate (navy until cadence-v0.12.2), the Clock in cream. A thin light edge keeps the dark tile apart from the navy page. */
-html.dfs-night .cad_hero-icon,html.dfs-night .cad_buy-icon{content:url(icon-512-night.webp);box-shadow:0 0 0 1px rgba(251,247,239,.16),0 .04em .1em rgba(0,0,0,.4)}
+html.dfs-night .cad_hero-icon,html.dfs-night .cad_buy-icon{content:url(icon-256-night.webp);box-shadow:0 0 0 1px rgba(251,247,239,.16),0 .04em .1em rgba(0,0,0,.4)}
 html.dfs-night img[src*="dock/cadence.webp"]{content:url(dock/cadence-night.webp)}
 
 /* ---------- 18 Dec, later: one icon suite for Tinko, Rhythms and Cadence (Rim's pick in the icon lab) ----------
-   Day: sand dither, the marks in Tinko's dark grey (#3D3A36). Night: slate dither, the marks in cream. Tinko keeps his
-   mountains, Rhythms sits on Cadence's clouds. The hero and pricing icons take the file next to this sheet by day too,
-   so the Clock is the same dark grey as in the Dock (the Webflow asset still holds the near-black one). */
-.cad_hero-icon,.cad_buy-icon{content:url(icon-512.webp)}
+   Day: sand dither, the marks in Tinko's dark grey (#3D3A36). Night: slate dither, the marks in cream. By day the hero and
+   pricing icons are the Webflow asset (icon-256.webp, the same file as next to this sheet): one small file, loaded once. */
 html.dfs-night img[src*="dock/rhythms.webp"]{content:url(dock/rhythms-night.webp)}
 html.dfs-night img[src*="dock/tinko.webp"]{content:url(dock/tinko-night.webp)}
 

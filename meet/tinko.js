@@ -2620,7 +2620,9 @@ const OUTRO_CSS = `
 
 function injectCSS() {
   if (!document.querySelector('link[href*="Space+Mono"]')) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Space+Mono&display=swap'; document.head.append(l);
+    // as print first, so nothing waits for it: while a stylesheet is on its way Safari holds back every new style, and the
+    // boxes measured right after this (the pixel grids) came out too wide: the page scrolled sideways (19 Dec)
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.media = 'print'; l.onload = () => { l.media = 'all'; }; l.href = 'https://fonts.googleapis.com/css2?family=Space+Mono&display=swap'; document.head.append(l);
   }
   const s = document.createElement('style'); s.id = 'meet-tinko-css';
   s.textContent = `

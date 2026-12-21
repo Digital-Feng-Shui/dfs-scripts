@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.29.3/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.30.0/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -28,6 +28,9 @@
    Big screens: the frame stops at FRAME wide and never so wide that the video and Previous / Next leave the screen;
    cards grow their contents with the card.
    Midway note (2.6): one field, sent to Airtable; the thank-you takes the form's place.
+   Not out yet (Rim, 21 Dec, soft launch): a menu row with data-soon is greyed; a click on it opens the midway video
+   (2.6) at SOON_AT seconds, where Rim says what is still coming. A module whose rows are all data-soon shows a small
+   SOON tag after its title (the title itself stays as it is). Take data-soon off a row in Webflow to release it.
    Speed tip: on videos of 7+ minutes still playing at 1x, a short bubble over the speed control suggests 1.5x.
    Volume (Rim, 14 Dec): the mute button grows a slider to its left on hover; drag it for softer or louder, the
    button still mutes. The level is remembered across lessons and visits.
@@ -46,6 +49,8 @@ const MAX_H = 820; // px, the tallest the video gets in focus mode (a big screen
 const FRAME = 1760; // px, the widest the page's frame gets (big screens get wider margins instead)
 const CARD_W = 1100, CARD_MAX = 1.3; // a card wider than CARD_W px grows its contents with it, up to CARD_MAX times
 const TAB_GAP = 16; // px between the video's edge and the menu tab (1rem, Rim, 30 Oct)
+const SOON_OPENS = 'lesson-2.6'; // a lesson that isn't out yet (data-soon) opens this one instead: the midway video
+const SOON_AT = 45;              // seconds into it: the pause before Rim says what is still coming
 const WORD = 'Focus', SIDE = 14, LETTER_MS = 40; // the button's word, px of air either side, ms per letter
 
 const css = `
@@ -117,6 +122,12 @@ const css = `
 :root.dfs-v2 .course_content .hero_tag.is-template,:root.dfs-v2 .course_content .hero_tag.is-work{cursor:pointer}
 .v2-text_links .v2-link{min-height:7.5rem}
 
+.c_item[data-soon] .left_content,.c_item[data-soon] .lesson_duration{opacity:.36;transition:opacity .25s ease}
+@media (hover:hover){.c_item[data-soon]:hover .left_content,.c_item[data-soon]:hover .lesson_duration{opacity:.6}}
+.accordion-css__item:has(.c_item[data-soon]):not(:has(.c_item:not([data-soon]))) .course_item_title::after{content:"Soon";
+  display:inline-block;vertical-align:middle;margin-left:.75rem;padding:.1rem .4rem;font-family:var(--_typography---font-styles--mono);
+  font-size:.7rem;line-height:1.5;letter-spacing:.08em;text-transform:uppercase;
+  background-color:var(--brand-colors--light-bleu);color:var(--brand-colors--blue)}
 .v2-focus-btn,.v2-menu-box{display:none}
 .next_lesson_container.v2-no-video::after{content:"Video coming soon";position:absolute;inset:0;z-index:12;display:flex;
   align-items:center;justify-content:center;background-color:#f1ebe1;color:#3d3a35;
@@ -593,6 +604,11 @@ function markNoVideo() {
 function onLesson() {
   const now = document.querySelector('.c_item.is-active');
   if (now === openItem) return;
+  // a lesson that isn't out yet never opens (the course starting on it, Complete and Continue): the midway video does
+  if (now && now.hasAttribute('data-soon')) {
+    const mid = document.getElementById(SOON_OPENS);
+    if (mid && mid !== now && !mid.hasAttribute('data-soon')) { mid.click(); return; }
+  }
   openItem = now;
   markNoVideo();
   hideTip();
@@ -613,6 +629,51 @@ new MutationObserver((records) => {
   }
   if (lesson) onLesson();
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-player-status', 'class'] });
+
+/* ---------- lessons that aren't out yet ---------- */
+
+let soonRun = 0;
+
+function playMidway() {
+  const mid = document.getElementById(SOON_OPENS);
+  if (!mid || mid.hasAttribute('data-soon')) return;
+  if (!mid.classList.contains('is-active')) mid.click();   // main.js swaps the lesson in (and closes the phone menu)
+  else if (document.body.classList.contains('menu-open')) {
+    const burger = document.querySelector('.bold-nav-full__hamburger');
+    if (burger) burger.click();
+  }
+  toTop();
+  const run = ++soonRun;   // a second click takes over from the first
+  let tries = 0, asked = false;
+  (function go() {
+    if (run !== soonRun) return;
+    const player = document.getElementById('video-player');
+    const video = player && player.querySelector('video');
+    if (!video || !mid.classList.contains('is-active')) return;
+    const mine = player.getAttribute('data-player-src') === mid.getAttribute('data-video-src');
+    if (mine && video.readyState >= 1 && video.duration > SOON_AT + 1) {
+      try { video.currentTime = SOON_AT; } catch (_) {}
+      if (video.paused && !asked) { const play = player.querySelector('.bunny-player__playpause'); if (play) play.click(); }
+      return;
+    }
+    // a player that only loads on play: ask for it once, the jump follows when the video knows its length
+    if (mine && !asked && tries === 10 && video.readyState < 1) {
+      asked = true;
+      const play = player.querySelector('.bunny-player__playpause');
+      if (play && video.paused) play.click();
+    }
+    if (++tries < 100) setTimeout(go, 100);
+  })();
+}
+
+// before main.js's own row and checkbox handlers: a greyed row opens nothing and can't be ticked
+document.addEventListener('click', (e) => {
+  const row = e.target.closest && e.target.closest('.c_item[data-soon]');
+  if (!row) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.isTrusted) playMidway();   // Previous / Next and Complete and Continue click rows too: those just stop here
+}, true);
 
 /* ---------- the instructor (0.1) ---------- */
 

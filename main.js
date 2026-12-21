@@ -7138,7 +7138,7 @@
     if (!root || root.dataset.built) return;
     root.dataset.built = '1';
     var MONTH = 15, YEAR = 96, LIFE = 199;
-    var eur = function (n) { return '€' + (n % 1 === 0 ? n : n.toFixed(2)); };
+    var usd = function (n) { return '$' + (n % 1 === 0 ? n : n.toFixed(2)); };   // prices in US dollars (Rim, 21 Dec: we sell in the US)
     var off = Math.round((1 - YEAR / (MONTH * 12)) * 100);   // what a year saves against twelve months
     var yearsOfYearly = Math.round(LIFE / YEAR);   // lifetime, counted in years of yearly
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -7166,10 +7166,10 @@
     // The ways to pay, in the order of the switch. n is the big number, say is what a screen reader hears.
     var ORDER = ['year', 'month', 'life'];
     var BILL = {
-      year: { label: 'Yearly', n: YEAR / 12, unit: ['<span class="rhythms-pr_was">' + eur(MONTH) + '</span>', 'a month'], line: eur(YEAR) + ' billed yearly', chip: 'Save ' + off + '%',
-        cta: eur(YEAR) + ' a year', say: eur(YEAR / 12) + ' a month instead of ' + eur(MONTH) + ', ' + eur(YEAR) + ' billed yearly' },
-      month: { label: 'Monthly', n: MONTH, unit: ['a month'], line: 'Billed monthly', chip: '', cta: eur(MONTH) + ' a month', say: eur(MONTH) + ' a month, billed monthly' },
-      life: { label: 'Lifetime', n: LIFE, unit: ['once'], line: '<em>About ' + yearsOfYearly + ' years of yearly</em>', chip: 'Best value', cta: eur(LIFE) + ' once', say: eur(LIFE) + ' once, about ' + yearsOfYearly + ' years of yearly' }
+      year: { label: 'Yearly', n: YEAR / 12, unit: ['<span class="rhythms-pr_was">' + usd(MONTH) + '</span>', 'a month'], line: usd(YEAR) + ' billed yearly', chip: 'Save ' + off + '%',
+        cta: usd(YEAR) + ' a year', say: usd(YEAR / 12) + ' a month instead of ' + usd(MONTH) + ', ' + usd(YEAR) + ' billed yearly' },
+      month: { label: 'Monthly', n: MONTH, unit: ['a month'], line: 'Billed monthly', chip: '', cta: usd(MONTH) + ' a month', say: usd(MONTH) + ' a month, billed monthly' },
+      life: { label: 'Lifetime', n: LIFE, unit: ['once'], line: '<em>About ' + yearsOfYearly + ' years of yearly</em>', chip: 'Best value', cta: usd(LIFE) + ' once', say: usd(LIFE) + ' once, about ' + yearsOfYearly + ' years of yearly' }
     };
     root.innerHTML = '<div class="rhythms-pr_tray">' + PLANS.map(function (p) {
         return '<article class="rhythms-pr_plan' + (p.paid ? ' is-lifted is-paid' : '') + '" data-plan="' + p.key + '">' +
@@ -7178,20 +7178,20 @@
           (p.paid ? '<div class="rhythms-pr_seg" role="radiogroup" aria-label="How you pay for Pro"><span class="rhythms-pr_pill"></span>' +
             ORDER.map(function (k) { return '<button type="button" role="radio" data-bill="' + k + '">' + BILL[k].label + '</button>'; }).join('') + '</div>' : '') +
           '<div class="rhythms-pr_price"><div class="rhythms-pr_amount">' + (p.paid
-            ? '<span class="rhythms-pr_num" aria-hidden="true"><span class="rhythms-pr_cur">€</span></span><span class="rhythms-pr_unit" aria-hidden="true"></span><span class="rhythms-sr" aria-live="polite"></span>'
-            : '<b>€0</b><span class="rhythms-pr_unit"><span>Forever</span></span>') + '</div></div>' +
+            ? '<span class="rhythms-pr_num" aria-hidden="true"><span class="rhythms-pr_cur">$</span></span><span class="rhythms-pr_unit" aria-hidden="true"></span><span class="rhythms-sr" aria-live="polite"></span>'
+            : '<b>$0</b><span class="rhythms-pr_unit"><span>Forever</span></span>') + '</div></div>' +
           '<div class="rhythms-pr_bill"><span' + (p.paid ? ' aria-hidden="true"' : '') + '>' + (p.paid ? '' : 'No account, no card') + '</span></div>' +
           '<div class="rhythms-pr_list"><h4>' + p.head + '</h4><ul>' + p.list.map(function (r, i) { return '<li style="--i:' + i + '"><span class="rhythms-pr_ic">' + I[r[0]] + '</span>' + r[1] + '</li>'; }).join('') + '</ul></div>' +
           '<div class="rhythms-pr_foot"><a href="' + (p.paid ? RHYTHMS_CODE_MAIL : RHYTHMS_FILE) + '" class="rhythms-pr_cta has-roll"' + (p.paid ? ' data-rhythms-pro="pro" aria-haspopup="dialog"' : ' data-rhythms-download=""') + ' aria-label="' + p.cta + '">' +
             (p.icon ? I[p.icon] : '') + (p.paid ? '<span class="rhythms-pr_lab">' + rkRoll(p.cta, 90) + '</span>' : rkRoll(p.cta, 90)) + '</a></div>' +
           '</article>';
       }).join('') + '</div>' +
-      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Activate Pro in the app</span><span>macOS 14 or later</span><span>Prices in euro</span></div>';
+      '<div class="rhythms-pr_fine"><span>Pro works on 2 Macs</span><span>Activate Pro in the app</span><span>macOS 14 or later</span><span>Prices in US dollars</span></div>';
     var q = function (s) { return root.querySelector(s); };
     // The compare table higher up names the same prices: its Rhythms cell is filled from these numbers, so
     // there is one place to change them.
     var cell = document.querySelector('[data-rhythms-table] .rhythms-table_cell.is-rhythms .rhythms-table_sub');
-    if (cell) cell.textContent = 'Pro ' + eur(YEAR) + ' a year or ' + eur(LIFE) + ' once';
+    if (cell) cell.textContent = 'Pro ' + usd(YEAR) + ' a year or ' + usd(LIFE) + ' once';
     var tray = q('.rhythms-pr_tray'), seg = q('.rhythms-pr_seg'), pill = q('.rhythms-pr_pill'), radios = [].slice.call(seg.querySelectorAll('[role="radio"]'));
     var save = q('.rhythms-pr_chip.is-save'), num = q('.rhythms-pr_num'), unit = q('[data-plan="pro"] .rhythms-pr_unit'), say = q('[data-plan="pro"] .rhythms-sr');
     var billLine = q('[data-plan="pro"] .rhythms-pr_bill span'), buy = q('[data-plan="pro"] .rhythms-pr_cta'), lab = q('.rhythms-pr_lab');

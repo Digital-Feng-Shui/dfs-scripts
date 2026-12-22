@@ -925,6 +925,9 @@ html.dfs-night .rhythms-strip_tile{background-color:#172138;box-shadow:none}
 /* Login help (main.js dfsLoginHelp): the second blue box stays closed until "Trouble logging in?" opens it */
 [data-login-help]{overflow:hidden}
 [data-login-help]:not(.is-open){display:none}
+/* Memberstack's code step (step 2 of the email login) starts hidden in CSS, so it can't show for a moment before
+   Memberstack's script hides it. Memberstack opens it with an inline display:block, which wins over this rule. */
+[data-ms-passwordless="step-2"]{display:none}
 
 /* TINKO ADD-ON — lesson 0.3 (main.js dfsTinko). Only the states live here; the look is Webflow's
    tinko-stage_* / tinko-gate_* classes. The stage covers the video player while lesson 0.3 is open. */

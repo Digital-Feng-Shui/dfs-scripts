@@ -2259,12 +2259,12 @@ const CLIPS = { 'dcf95851-4ac1-4e1a-b9a8-de42d1b05d05@28': ['lesson-0.1.mp4', 8]
 const wave = () => { let d = ''; for (let x = 0; x <= 66; x++) d += (x ? 'L' : 'M') + x + ' ' + (6 + 3.6 * Math.sin(x / 13 * Math.PI * 2)).toFixed(2); return `<svg class="tkc-wave" viewBox="0 0 40 12" fill="none" aria-hidden="true"><path d="${d}"/></svg>`; };
 const CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg>';
 // the V2 menu (courses/fundamentals-v2, 24 Oct), a few lessons per module
-const COURSE = [   // the V2 course menu as it stands on staging (30 Nov)
+const COURSE = [   // the V2 course menu as it stands on staging (22 Dec: module 2 rebuilt around the browser choice, titles with capitals)
   ['0: Start', [['0.1', 'Welcome', '3:09'], ['0.2', 'Install Tinko', 'Action']]],
-  ['1: Clear', [['1.1', 'Before Tinko starts', '7:56'], ['1.2', 'Clear your Mac', 'Tinko'], ['1.3', 'Stop the flood', '4:47'], ['1.4', 'Clear your inbox', 'Tinko'], ['1.5', 'Clear your feeds', '4:20']]],
-  ['2: Setup', [['2.1', 'What’s inside', '3:00'], ['2.2', 'Set up your tools', 'Tinko'], ['2.3', 'Zen and your spaces', '8:00'], ['2.4', 'Extensions', 'Action'], ['2.5', 'Rhythms', '5:00'], ['2.6', 'Rhythms on your iPhone', 'Action'], ['2.7', 'Mac and iPhone as one', 'Action'], ['2.8', 'Raycast, in short', '2:00']]],
-  ['3: Tend', [['3.1', 'The invisible clutter', '3:59'], ['3.2', 'Clarity principles', '6:00'], ['3.3', 'Your new workspace', '10:00'], ['3.4', 'Normal Human Docs', 'Action'], ['3.5', 'Level 2: Plan', '3:00'], ['3.6', 'Level 3: Personal OS', '7:10']]],
-  ['4: Flow', [['4.1', 'How I navigate', '10:00'], ['4.2', 'One-key capture', 'Action'], ['4.3', 'Shortcut masterclass', '14:13'], ['4.4', 'The final layer', '1:44'], ['4.5', 'The art of doing nothing', '5:48'], ['4.6', 'Rituals for flow', '8:27'], ['4.7', 'Graduation', '2:00']]],
+  ['1: Clear', [['1.1', 'Before Tinko Starts', '7:56'], ['1.2', 'Clear Your Mac', 'Tinko'], ['1.3', 'Stop the Flood', '4:47'], ['1.4', 'Clear Your Inbox', 'Tinko'], ['1.5', 'Clear Your Feeds', '4:20']]],
+  ['2: Setup', [['2.1', 'What’s Inside', '5:39'], ['2.2', 'Choose Your Browser', '4:32'], ['2.3', 'Set Up Your Tools', 'Tinko'], ['2.4', 'Set Up Your Browser', '8:38'], ['2.5', 'Rhythms', '5:01'], ['2.6', 'Midway Point', '1:10']]],
+  ['3: Tend', [['3.1', 'The Invisible Clutter', '3:59'], ['3.2', 'Clarity Principles', '6:00'], ['3.3', 'Your New Workspace', '10:00'], ['3.4', 'Normal Human Docs', 'Action'], ['3.5', 'Level 2: Plan', '3:00'], ['3.6', 'Level 3: Personal OS', '7:10']]],
+  ['4: Flow', [['4.1', 'How I Navigate', '10:00'], ['4.2', 'One-Key Capture', 'Action'], ['4.3', 'Shortcut Masterclass', '14:13'], ['4.4', 'The Final Layer', '1:44'], ['4.5', 'The Art of Doing Nothing', '5:48'], ['4.6', 'Rituals for Flow', '8:27'], ['4.7', 'Graduation', '2:00']]],
 ];
 const lessonName = n => COURSE.flatMap(m => m[1]).find(l => l[0] === n)?.[1] || '';
 function initCourse(host) {

@@ -7887,14 +7887,15 @@
       toast.addEventListener('mouseleave', function () { if (open) run(); });
       if (close) close.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); hide(); });
       run();
-      // Nothing ticks while the window is off screen
+      // Nothing ticks while the note itself is off screen: watching the whole section started the ten seconds
+      // while the note was still below the fold, so a visitor reading the hero found it half drained
       if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
         seen = entries[0].isIntersecting;
         if (!seen) { if (drain) drain.pause(); }
         else if (waiting) show();
         else if (open && drain) drain.resume();
         else if (open && !toast.matches(':hover')) run();
-      }).observe(toast.closest('section') || toast);
+      }).observe(toast.parentNode || toast);   // the note's layer: the note itself fades to hidden between notes
     });
   }
 

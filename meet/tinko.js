@@ -1891,6 +1891,14 @@ function initOutro(host) {
     const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l);
   }, { rootMargin: '0px' }).observe(host);   // once the outro is on screen, not 1.5 screens ahead: the cube's frame runs the
   // whole page it loads (its trackers too), so only visitors who reach the outro load it (audit, 24 Oct)
+  // The cube is back (Rim, 22 Dec: the box was "a lot less exciting"; "a very low priority load… once the whole page is
+  // loaded in"). Its far face now loads when this page is done and the browser has nothing to do, and the frame runs no
+  // scripts (the page footer's cube code sandboxes it): no trackers, no Memberstack, no loops, so it costs a still page
+  // and no second visit is counted. Reaching the outro or pointing at a Fundamentals button still loads it at once.
+  if (cubeOn()) {
+    const idle = () => { const go = () => { if (!fetched && cubeOn()) { fetched = true; window.tinkoCube.preload(href); } }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500); };
+    if (document.readyState === 'complete') setTimeout(idle, 2500); else addEventListener('load', () => setTimeout(idle, 2500), { once: true });
+  }
 
   // Space, or a click on the key: the page scrolls itself to the end, so it's the same press as scrolling
   function autoPress() {

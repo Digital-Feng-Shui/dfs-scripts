@@ -1,5 +1,5 @@
 /* Fundamentals V2 (/courses/fundamentals-v2, staging). Loaded only on that page (page head code):
-   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.30.0/course/v2.js"></script>
+   <script type="module" src="https://cdn.jsdelivr.net/gh/Digital-Feng-Shui/dfs-scripts@course-v2-v0.30.1/course/v2.js"></script>
    The course itself (lessons, player, cards) is dfsCourse in main.js; this adds the V2-only parts on top of it.
 
    Focus mode: a corner button on the video (FOCUS MODE). The menu rolls up to its top and the progress block above
@@ -29,8 +29,8 @@
    cards grow their contents with the card.
    Midway note (2.6): one field, sent to Airtable; the thank-you takes the form's place.
    Not out yet (Rim, 21 Dec, soft launch): a menu row with data-soon is greyed; a click on it opens the midway video
-   (2.6) at SOON_AT seconds, where Rim says what is still coming. A module whose rows are all data-soon shows a small
-   SOON tag after its title (the title itself stays as it is). Take data-soon off a row in Webflow to release it.
+   (2.6) at SOON_AT seconds, where Rim says what is still coming. No "Soon" tag by the module title (Rim, 23 Dec: he doesn't like it); the grey
+   rows say it. Take data-soon off a row in Webflow to release it.
    Speed tip: on videos of 7+ minutes still playing at 1x, a short bubble over the speed control suggests 1.5x.
    Volume (Rim, 14 Dec): the mute button grows a slider to its left on hover; drag it for softer or louder, the
    button still mutes. The level is remembered across lessons and visits.
@@ -124,10 +124,6 @@ const css = `
 
 .c_item[data-soon] .left_content,.c_item[data-soon] .lesson_duration{opacity:.36;transition:opacity .25s ease}
 @media (hover:hover){.c_item[data-soon]:hover .left_content,.c_item[data-soon]:hover .lesson_duration{opacity:.6}}
-.accordion-css__item:has(.c_item[data-soon]):not(:has(.c_item:not([data-soon]))) .course_item_title::after{content:"Soon";
-  display:inline-block;vertical-align:middle;margin-left:.75rem;padding:.1rem .4rem;font-family:var(--_typography---font-styles--mono);
-  font-size:.7rem;line-height:1.5;letter-spacing:.08em;text-transform:uppercase;
-  background-color:var(--brand-colors--light-bleu);color:var(--brand-colors--blue)}
 .v2-focus-btn,.v2-menu-box{display:none}
 .next_lesson_container.v2-no-video::after{content:"Video coming soon";position:absolute;inset:0;z-index:12;display:flex;
   align-items:center;justify-content:center;background-color:#f1ebe1;color:#3d3a35;

@@ -76,13 +76,13 @@ html.rhythms-jump .rhythms-amber_veil{display:none!important}
 /* Night: the page follows the site's night switch */
 html.dfs-night .rhythms-window,html.dfs-night .rhythms-shot,html.dfs-night .rhythms-browser{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.7)}
 html.dfs-night .rhythms-menu{color:#ecebe8}
-html.dfs-night .rhythms-menu_bar{background-color:rgba(30,40,64,.8);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.6)}
+html.dfs-night .rhythms-menu_bar{background-color:rgba(33,39,51,.8);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.6)}
 html.dfs-night .rhythms-menu_star{background-color:rgba(255,255,255,.16)}
-html.dfs-night .rhythms-menu_list{background-color:rgba(32,42,66,.92);box-shadow:0 0 0 .5px rgba(255,255,255,.14),0 22px 44px -14px rgba(0,0,0,.7)}
+html.dfs-night .rhythms-menu_list{background-color:rgba(35,41,54,.92);box-shadow:0 0 0 .5px rgba(255,255,255,.14),0 22px 44px -14px rgba(0,0,0,.7)}
 html.dfs-night .rhythms-menu_label{color:rgba(236,235,232,.5)}
 html.dfs-night .rhythms-menu_divider{background-color:rgba(255,255,255,.1)}
 html.dfs-night .rhythms-unlock_card{box-shadow:0 30px 60px -24px rgba(0,0,0,.7)}
-html.dfs-night .rhythms-chip,html.dfs-night .rhythms-review,html.dfs-night .rhythms-unlock_field textarea{background-color:#172138}
+html.dfs-night .rhythms-chip,html.dfs-night .rhythms-review,html.dfs-night .rhythms-unlock_field textarea{background-color:#1c212c}
 html.dfs-night .rhythms-download{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 34px -14px rgba(0,0,0,.7)}
 @media (prefers-reduced-motion:reduce){.rhythms-calmpage_breath,[data-rhythms-caret],.rhythms-download_shine,[data-rhythms-reviews] .rhythms-reviews_track{animation:none}.w-mod-js [data-rhythms-intro-title]{visibility:visible;animation:none}}
 /* ---- 7 Dec round: the pieces added in Webflow after the audit ---- */

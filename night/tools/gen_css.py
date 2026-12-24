@@ -31,16 +31,16 @@ RAMP = [
     (0.08, (236, 232, 222)),
     (0.22, (222, 217, 205)),  # #3d3a35 Gari text   -> #ded9cd
     (0.37, (180, 178, 172)),  # #625f5a             -> soft grey-beige
-    (0.43, (152, 155, 166)),  # #6f6e6b             -> muted
-    (0.52, (122, 128, 146)),  # #868480             -> quiet blue-grey
-    (0.72, (58, 70, 98)),
-    (0.84, (35, 48, 78)),     # #dfd5c9 lines       -> #23304e
-    (0.915, (20, 30, 52)),    # #f1ede2 panels      -> #141e34 (raised)
-    (0.96, (14, 22, 40)),     # #fbf7ee page        -> #0e1628
-    (1.00, (23, 33, 56)),     # #fff boxes          -> #172138 (raised most)
+    (0.43, (147, 153, 165)),  # #6f6e6b             -> muted
+    (0.52, (119, 127, 141)),  # #868480             -> quiet blue-grey
+    (0.72, (61, 70, 86)),
+    (0.84, (40, 48, 61)),     # #dfd5c9 lines       -> #23304e
+    (0.915, (26, 30, 40)),    # #f1ede2 panels      -> #141e34 (raised)
+    (0.96, (20, 24, 32)),     # #fbf7ee page        -> #0e1628
+    (1.00, (28, 33, 44)),     # #fff boxes          -> #172138 (raised most)
 ]
 HIGHLIGHT = (17, 35, 61)      # #eff9fd light blue  -> #11233d
-PAGE = (14, 22, 40)
+PAGE = (20, 24, 32)
 LINE_ALPHA = 0.45             # faint dark lines/grids: keep them a whisper
 # Brand blues at night: the exact brand Calm Blue / Spark Blue.
 BLUES = {(2, 151, 219): (26, 151, 215), (0, 172, 255): (29, 171, 250)}  # site blues -> brand Calm/Spark Blue

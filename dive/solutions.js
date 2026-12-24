@@ -907,7 +907,7 @@ function initFounders(host) {
     const sticky = field.querySelector('.found_field-sticky') || field;
     const shader = field.querySelector('[data-found-shader]'), box = field.querySelector('[data-found-box]');
     const rise = field.querySelector('[data-found-rise]'), sol = document.querySelector('[data-sol]');
-    if (shader) dither(shader, { u_shape: 2, u_scale: .7 }, .35, () => isNight() ? ['#0e1628', '#46557c'] : ['#f1ede2', '#c2b9aa']);
+    if (shader) dither(shader, { u_shape: 2, u_scale: .7 }, .35, () => isNight() ? ['#141820', '#4c5565'] : ['#f1ede2', '#c2b9aa']);
     if (rise) riseWords(rise);
     // the box grows (so its glass edge and blur go along), from the small label to the player's size; --open is how far
     // it's open (the heading steps aside with it), --dark how far it's the player (early, so it reads as a screen coming)
@@ -981,8 +981,8 @@ function initFounders(host) {
    --------------------------------------------------------- */
 const COVERS = {
   stack: { shape: 3, scale: .8, back: ['#16181d', '#16181d'], front: ['#e9e3d6', '#c9c3b6'] },   // dots: columns of busy little lights
-  flow:  { shape: 4, scale: .7, back: ['#e3dccf', '#1b2236'], front: ['#0297db', '#1dabfa'] },   // a sine wave: the current you never chose
-  sun:   { shape: 7, scale: .62, back: ['#0e1628', '#0e1628'], front: ['#7f90bb', '#8a9bc6'] },  // a sphere with the light going round it
+  flow:  { shape: 4, scale: .7, back: ['#e3dccf', '#1d222d'], front: ['#0297db', '#1dabfa'] },   // a sine wave: the current you never chose
+  sun:   { shape: 7, scale: .62, back: ['#0e1628', '#141820'], front: ['#7f90bb', '#9299a5'] },  // a sphere with the light going round it
 };
 
 function initJournal(host) {
@@ -1034,7 +1034,7 @@ function initClose(host, above) {
   if (rise) riseWords(rise);
   if (kicker) riseWords(kicker);
   // the dive's own colours
-  const pal = () => isNight() ? ['#0e1628', '#5f719c'] : ['#f1ede2', '#3d3a35'];
+  const pal = () => isNight() ? ['#141820', '#67707e'] : ['#f1ede2', '#3d3a35'];
   let fx = null, lastSpd = -1, lastScale = -1, lastType = 0;
   if (shader) dither(shader, { u_shape: 6, u_scale: 1.5, u_type: 1, u_pxSize: 2 }, reduce ? 0 : 1.3, pal).then(f => { fx = f; if (reduce && fx) fx.set({ u_scale: .7, u_type: 4 }); });
   const settle = e => {
@@ -1235,11 +1235,11 @@ function injectSolCSS() {
 
 /* Tinko on a Mac: a 1000 x 650 crop of a screen, framed like the course player */
 [data-tinko-demo]{position:relative;width:100%;aspect-ratio:1000/650;overflow:hidden;outline:none;border:1px solid var(--brand-colors--dark-bage,#dfd5c9);border-radius:4px;background:#e9e4da;box-shadow:rgba(61,58,53,.08) 0 0 0 1px,rgba(61,58,53,.42) 0 40px 80px -30px;transform-style:preserve-3d;will-change:transform;-webkit-user-select:none;user-select:none}
-.dfs-night [data-tinko-demo]{background:#141b2c;box-shadow:rgba(0,0,0,.2) 0 0 0 1px,rgba(0,0,0,.55) 0 40px 80px -30px}
+.dfs-night [data-tinko-demo]{background:#181c25;box-shadow:rgba(0,0,0,.2) 0 0 0 1px,rgba(0,0,0,.55) 0 40px 80px -30px}
 [data-tinko-demo]:focus-visible{box-shadow:0 0 0 2px var(--brand-colors--blue,#0297db)}
 .ms{--ds:44px;position:absolute;left:0;top:0;width:1000px;height:650px;transform-origin:0 0;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#1d1d1f}
 .ms-wall{position:absolute;inset:0;background:url(${new URL('./media/mac/wall-day.webp', import.meta.url).href}) 30% 100%/cover no-repeat}
-.dfs-night .ms-wall{background-image:linear-gradient(rgba(12,18,34,.28),rgba(12,18,34,.28)),url(${new URL('../night/HERO_BG_4-night.webp', import.meta.url).href})}
+.dfs-night .ms-wall{background-image:linear-gradient(rgba(17,20,26,.28),rgba(17,20,26,.28)),url(${new URL('../night/HERO_BG_4-night.webp', import.meta.url).href})}
 /* the menu bar (macOS 26: no bar, the wallpaper shows through) */
 .ms-bar{position:absolute;left:0;right:0;top:0;height:24px;display:flex;align-items:center;gap:18px;padding:0 14px 0 16px;font-size:13px;line-height:1;letter-spacing:-.08px;z-index:5;color:rgba(0,0,0,.85)}
 .ms-bar b{font-weight:700}
@@ -1270,7 +1270,7 @@ function injectSolCSS() {
 /* the Dock (macOS 26 glass) */
 /* the Dock, measured on a real macOS 26 one: corners about a fifth of its height, even padding all round */
 .ms-dock{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;padding:calc(var(--ds) * .145) calc(var(--ds) * .12);border-radius:calc(var(--ds) * .27);background:rgba(255,255,255,.26);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(255,255,255,.2),0 10px 30px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.12);z-index:4;transition:border-radius .5s ${EASE},padding .5s ${EASE}}
-.dfs-night .ms-dock{background:rgba(40,46,64,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 1px rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.4)}
+.dfs-night .ms-dock{background:rgba(39,46,59,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 1px rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.4)}
 .ms-dapp{position:relative;width:var(--ds);height:var(--ds);margin:0 calc(var(--ds) * .03);flex:none;transition:width .5s ${EASE},height .5s ${EASE},margin .45s ${EASE},opacity .35s,transform .45s ${EASE}}
 .ms-dapp img{width:100%;height:100%;display:block}
 .ms-dapp i{position:absolute;left:50%;bottom:calc(var(--ds) * -.08 - 1.5px);width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:rgba(0,0,0,.6);opacity:0}
@@ -1287,7 +1287,7 @@ function injectSolCSS() {
 /* the open windows of the mess (macOS 26, light and dark) */
 .ms-apps{position:absolute;inset:0;z-index:2;pointer-events:none}
 .ms-app{--w-bg:#fff;--w-chrome:#f5f4f2;--w-side:#ecebe8;--w-ink:#1d1d1f;--w-soft:#86868b;--w-line:rgba(0,0,0,.09);--w-row:#f4f4f6;position:absolute;display:flex;overflow:hidden;border-radius:14px;background:var(--w-bg);color:var(--w-ink);font-size:11px;line-height:1.3;box-shadow:0 0 0 .5px rgba(0,0,0,.24),0 18px 44px rgba(0,0,0,.2),0 4px 10px rgba(0,0,0,.08);transition:opacity .25s,transform .25s cubic-bezier(.33,1,.68,1)}
-.dfs-night .ms-app{--w-bg:#1f1f21;--w-chrome:#2b2b2d;--w-side:#29292b;--w-ink:#f2f2f4;--w-soft:#98989d;--w-line:rgba(255,255,255,.09);--w-row:#262628;box-shadow:0 0 0 .5px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 44px rgba(0,0,0,.45)}
+.dfs-night .ms-app{--w-bg:#1f1f21;--w-chrome:#2b2b2d;--w-side:#29292b;--w-ink:#f2f2f4;--w-soft:#9097a3;--w-line:rgba(255,255,255,.09);--w-row:#262628;box-shadow:0 0 0 .5px rgba(0,0,0,.6),inset 0 0 0 .5px rgba(255,255,255,.12),0 18px 44px rgba(0,0,0,.45)}
 .ms-app.is-shut{opacity:0;transform:scale(.94);visibility:hidden;transition:opacity .2s,transform .2s,visibility 0s .2s}
 .ms-app.is-hid{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .ma-lights{display:flex;gap:7px}.ma-lights i{width:11px;height:11px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}.ma-lights i:nth-child(2){background:#febc2e}.ma-lights i:nth-child(3){background:#28c840}
@@ -1319,7 +1319,7 @@ function injectSolCSS() {
 .ms-win .tkw{border-radius:12px;overflow:hidden}
 /* Tinko's window (after the app: Views.swift, Theme.swift, Surface.swift) */
 .tkw{--c-card:#fbf7ef;--c-ink:#3d3a36;--c-soft:#7d776f;--c-line:#dfd5ca;--c-calm:#1a97d7;--c-calmsoft:#edf5f9;position:absolute;left:0;top:0;width:614px;height:540px;background:var(--c-card);color:var(--c-ink);font-family:"Space Mono",monospace;font-size:12px;-webkit-font-smoothing:antialiased}
-.dfs-night .tkw{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#173241}
+.dfs-night .tkw{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#262d3a}
 .tkw-grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .dfs-night .tkw-grain{mix-blend-mode:screen;opacity:.05}
 .tkw-lights{position:absolute;left:9px;top:8px;display:flex;gap:8px;z-index:1}
@@ -1441,12 +1441,12 @@ function injectSolCSS() {
 .rs-calm-btn{margin-top:2.4em;display:flex;align-items:center;gap:.75em;padding:.75em .9em .75em 1em;border-radius:.25em;background:#3d3a36;color:#fbf7ef;font-size:.8em;letter-spacing:.08em;text-transform:uppercase}
 .rs-calm-btn i{display:grid;place-items:center;width:1.2em;height:1.2em;border-radius:.125em;background:#fbf7ef;color:#3d3a36;font-style:normal;font-size:.8em}
 @keyframes rsBreathe{0%,100%{transform:scale(.88)}50%{transform:scale(1.12)}}
-.dfs-night .rs-calm{color:#ddd8cc;background:repeating-linear-gradient(to right,rgba(255,255,255,.035) 0 1px,transparent 1px .6em) 0 0/1.2em 1.2em,repeating-linear-gradient(rgba(255,255,255,.035) 0 1px,transparent 1px .6em) 0 0/1.2em 1.2em,#141e34 var(--calm-night) center bottom/cover no-repeat}
-.dfs-night .rs-calm::before{background:radial-gradient(circle at 50% 50%,rgba(14,22,40,.86),rgba(14,22,40,0) 46%)}
+.dfs-night .rs-calm{color:#ddd8cc;background:repeating-linear-gradient(to right,rgba(255,255,255,.035) 0 1px,transparent 1px .6em) 0 0/1.2em 1.2em,repeating-linear-gradient(rgba(255,255,255,.035) 0 1px,transparent 1px .6em) 0 0/1.2em 1.2em,#1a1e28 var(--calm-night) center bottom/cover no-repeat}
+.dfs-night .rs-calm::before{background:radial-gradient(circle at 50% 50%,rgba(20,24,32,.86),rgba(20,24,32,0) 46%)}
 .dfs-night .rs-calm-mark::before,.dfs-night .rs-calm-chip{background:#11233d}
-.dfs-night .rs-calm-btn{background:#ddd8cc;color:#0e1628}.dfs-night .rs-calm-btn i{background:#0e1628;color:#ddd8cc}
+.dfs-night .rs-calm-btn{background:#ddd8cc;color:#141820}.dfs-night .rs-calm-btn i{background:#141820;color:#ddd8cc}
 @media (prefers-reduced-motion:reduce){.rs-calm-mark::before{animation:none}}
-.dfs-night .rs-browser{background:#1b2236}.dfs-night .rs-bbar{background:#232b42;color:#ecebe8;border-color:rgba(255,255,255,.08)}.dfs-night .rs-btab,.dfs-night .rs-baddr{background:#2b3450}.dfs-night .rs-bcaret{background:#ecebe8}.dfs-night .rs-bstart{color:#ecebe8}.dfs-night .rs-bstart i{background:#2b3450}
+.dfs-night .rs-browser{background:#1d222d}.dfs-night .rs-bbar{background:#242b37;color:#ecebe8;border-color:rgba(255,255,255,.08)}.dfs-night .rs-btab,.dfs-night .rs-baddr{background:#2d3542}.dfs-night .rs-bcaret{background:#ecebe8}.dfs-night .rs-bstart{color:#ecebe8}.dfs-night .rs-bstart i{background:#2d3542}
 @media (max-width:767px){.rs-toast{left:0;width:19em;font-size:.9em}.rs-browser{right:0;width:21em}}
 /* Who's behind it, the journal and the close: their look is on their Webflow classes (found_*, journal_*, close_*,
    sol_section found_section / journal_section). Here only what the Designer can't hold: what the script moves
@@ -1458,7 +1458,7 @@ function injectSolCSS() {
 [data-found] .found_box::before,[data-found] .found_box::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 [data-found] .found_box::before{background:rgba(241,237,226,.72);box-shadow:inset 0 0 0 1px rgba(61,58,53,.2),inset 0 1px 0 rgba(255,255,255,.55);opacity:calc(1 - var(--dark,0))}
 [data-found] .found_box::after{background:rgba(9,10,13,.86);opacity:var(--dark,0)}
-.dfs-night [data-found] .found_box::before{background:rgba(14,22,40,.62);box-shadow:inset 0 0 0 1px rgba(241,237,226,.18),inset 0 1px 0 rgba(255,255,255,.07)}
+.dfs-night [data-found] .found_box::before{background:rgba(20,24,32,.62);box-shadow:inset 0 0 0 1px rgba(241,237,226,.18),inset 0 1px 0 rgba(255,255,255,.07)}
 [data-found] .found_box-small{opacity:calc(1 - var(--open,0) * 4)}
 .dfs-night [data-found] .found_box-small{color:#f1ede2}
 [data-found] .found_box-player{opacity:0;transition:opacity .5s ease}
@@ -1491,7 +1491,7 @@ function injectSolCSS() {
 [data-foot] .foot_line.is-dash{background-image:repeating-linear-gradient(to bottom,var(--brand-colors--dark-bage) 0 4px,transparent 4px 8px)}
 [data-foot] .foot_hline,[data-foot] .foot_cline,[data-foot] .foot_rule{background-image:repeating-linear-gradient(to right,var(--brand-colors--dark-bage) 0 4px,transparent 4px 8px)}
 [data-foot] .foot_col,[data-foot] .foot_cell-in{will-change:opacity,transform}
-.dfs-night [data-foot] .foot_mtn{filter:contrast(1.45) invert(1) sepia(.55) hue-rotate(178deg) saturate(1.5) brightness(.95);mix-blend-mode:screen}
+.dfs-night [data-foot] .foot_mtn{filter:contrast(1.45) invert(1) sepia(.55) hue-rotate(178deg) saturate(.72) brightness(.95);mix-blend-mode:screen}
 [data-foot] .foot_login-load{background:color-mix(in srgb,var(--brand-colors--blue) 12%,var(--brand-colors--light-bleu))}
 [data-foot] .foot_cell.is-login:hover .foot_login-fill,[data-foot] .foot_cell.is-login:focus-visible .foot_login-fill,[data-foot] .foot_cell.is-login.is-loading .foot_login-fill{opacity:1}
 [data-foot] .foot_cell.is-login.is-loading .foot_login-load{transform:scaleX(1);transition:transform .65s cubic-bezier(.625,.05,0,1)}

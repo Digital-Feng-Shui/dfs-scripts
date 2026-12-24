@@ -108,9 +108,9 @@ function init(root) {
     logo: root.dataset.logo || 'keeper',
   };
   const PAL = {
-    night: { back: '#0e1628', front: '#5f719c', text: '#f1ede2', accent: '#1dabfa', end: '#05070d', endText: '#f1ede2',
-             glass: 'rgba(14,22,40,.42)', glassHover: 'rgba(14,22,40,.62)', glassHi: 'rgba(255,255,255,.07)',
-             navBg: 'rgba(14,22,40,.82)', navLine: 'rgba(241,237,226,.14)' },
+    night: { back: '#141820', front: '#67707e', text: '#f1ede2', accent: '#1dabfa', end: '#06080a', endText: '#f1ede2',
+             glass: 'rgba(20,24,32,.42)', glassHover: 'rgba(20,24,32,.62)', glassHi: 'rgba(255,255,255,.07)',
+             navBg: 'rgba(20,24,32,.82)', navLine: 'rgba(241,237,226,.14)' },
     day:   { back: '#f1ede2', front: '#3d3a35', text: '#3d3a35', accent: '#0297db', end: '#f1ede2', endText: '#3d3a35',
              glass: 'rgba(241,237,226,.5)', glassHover: 'rgba(241,237,226,.78)', glassHi: 'rgba(255,255,255,.55)',
              navBg: 'rgba(241,237,226,.86)', navLine: 'rgba(61,58,53,.14)' },
@@ -442,7 +442,7 @@ function initTime(root) {
   const isNight = () => document.documentElement.classList.contains('dfs-night');
   const PAL = {
     // orange = attention taken (the opposite hue of the brand blue), bleeding to red at its worst; blue = digital done right
-    night: { text: [241, 237, 226], orange: [240, 110, 40], red: [215, 55, 40], blue: [29, 171, 250], back: '#05070d', tense: '#361509', calm: '#0f3a57', calmTo: .75 },
+    night: { text: [241, 237, 226], orange: [240, 110, 40], red: [215, 55, 40], blue: [29, 171, 250], back: '#06080a', tense: '#361509', calm: '#0f3a57', calmTo: .75 },
     day:   { text: [61, 58, 53],    orange: [216, 67, 2],   red: [200, 25, 15], blue: [2, 151, 219],  back: '#f1ede2', tense: '#dca98d', calm: '#c9e2ef', calmTo: 1 },
   };
   injectCSS();
@@ -588,7 +588,7 @@ function initTime(root) {
      never stops at a hard edge. In the time story it's the dither around the edges; as the cards come up it fades out,
      quietly turns into calm ripples, and fades back in. At night it leaves the dive's black early in the time story and
      settles on the site's dark navy. ([data-time-canvas] is no longer drawn into; it can stay or go in Webflow.) */
-  const NAVY = '#0e1628';
+  const NAVY = '#141820';
   const standEl = document.querySelector('[data-stand]');
   const lastEl = document.querySelector('[data-mission]') || standEl;   // the layer runs on to the end of the mission
   const bgEl = document.createElement('div'); bgEl.className = 'dive-bg'; bgEl.setAttribute('aria-hidden', 'true');

@@ -1437,7 +1437,7 @@ const DEMO_CSS = `
 .tkd-scene{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#1d1d1f}
 .tkd-wall{position:absolute;inset:0;background:url(${WALL_DAY}) 30% 100%/cover no-repeat;opacity:.66}
 .dfs-night .tkd-wall{opacity:1}
-.dfs-night .tkd-wall{background-image:linear-gradient(rgba(12,18,34,.28),rgba(12,18,34,.28)),url(${WALL_NIGHT})}
+.dfs-night .tkd-wall{background-image:linear-gradient(rgba(17,20,26,.28),rgba(17,20,26,.28)),url(${WALL_NIGHT})}
 .tkd-bar{position:absolute;left:0;right:0;top:0;height:22px;display:flex;align-items:center;gap:15px;padding:0 12px 0 14px;font-size:12px;line-height:1;z-index:6;color:rgba(0,0,0,.85)}
 .tkd-bar i{flex:1}.tkd-bar b{font-weight:700}.tkd-apple svg{width:12px;height:12px;display:block;margin-top:-2px}
 .dfs-night .tkd-bar{color:rgba(255,255,255,.92)}
@@ -1446,7 +1446,7 @@ const DEMO_CSS = `
 /* Tinko's window: the app's own, 614 x 540, drawn smaller */
 .tkd-win{--c-card:#fbf7ef;--c-ink:#3d3a36;--c-soft:#7d776f;--c-line:#dfd5ca;--c-calm:#1a97d7;--c-calmsoft:#edf5f9;--tkh-cell:6px;position:absolute;z-index:3;width:614px;height:540px;transform:scale(.74);transform-origin:0 0;border-radius:12px;overflow:hidden;background:var(--c-card);color:var(--c-ink);font-family:"Space Mono",monospace;font-size:12px;-webkit-font-smoothing:antialiased;
   box-shadow:0 0 0 1px rgba(0,0,0,.12),0 22px 50px -12px rgba(0,0,0,.45);transition:left .6s cubic-bezier(.33,1,.68,1),top .6s cubic-bezier(.33,1,.68,1)}
-.dfs-night .tkd-win{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#173241}
+.dfs-night .tkd-win{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#262d3a}
 .tkd-grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .dfs-night .tkd-grain{mix-blend-mode:screen;opacity:.05}
 .tkd-lights{position:absolute;left:9px;top:8px;display:flex;gap:8px;z-index:2}
@@ -1472,7 +1472,7 @@ const DEMO_CSS = `
 @keyframes tkdAsk{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--c-calm) 40%,transparent)}}
 @keyframes tkdAskL{0%,100%{box-shadow:inset 0 0 0 1px var(--c-line),0 0 0 0 transparent}50%{box-shadow:inset 0 0 0 1px var(--c-line),0 0 0 4px color-mix(in srgb,var(--c-calm) 40%,transparent)}}
 .tkd.tkd-ba{height:100%;border-radius:0;box-shadow:none}
-.dfs-night .tkd-ba .tkd-wall{background-color:#0e1628}
+.dfs-night .tkd-ba .tkd-wall{background-color:#141820}
 .tkd-scene.is-ba:not(.is-tall) .tkd-dock{--ds:32px}
 .tkb-badge{position:absolute;z-index:2;top:calc(var(--ds) * -.2);right:calc(var(--ds) * -.16);min-width:calc(var(--ds) * .46);height:calc(var(--ds) * .46);padding:0 calc(var(--ds) * .13);box-sizing:border-box;border-radius:calc(var(--ds) * .23);background:#ff453a;color:#fff;font-weight:600;font-size:calc(var(--ds) * .3);line-height:calc(var(--ds) * .46);text-align:center;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .tkb-dl svg{position:absolute;left:28%;top:34%;width:44%;height:44%;color:rgba(14,76,150,.7)}
@@ -1522,7 +1522,7 @@ const DEMO_CSS = `
 .tkd-hkd-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;align-content:start}
 .tkd-scene.is-tall .tkd-hkd-grid{grid-template-columns:repeat(4,1fr)}
 .tkd-hk{padding:9px 9px 10px;border-radius:5px;background:#edf5f9;transition:box-shadow .35s,background-color .35s;min-width:0}
-.dfs-night .tkd-hk{background:#173241}
+.dfs-night .tkd-hk{background:#262d3a}
 .tkd-hk.is-now{box-shadow:inset 0 0 0 1.5px #1a97d7}.tkd-hk.is-learned{background:#1a97d7;color:#fff}
 .tkd-hk-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
 .tkd-hk-top span{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#1a97d7}.tkd-hk.is-learned .tkd-hk-top span{color:inherit}
@@ -1561,7 +1561,7 @@ const DEMO_CSS = `
 /* the Dock */
 .tkd-dock{--ds:25px;position:absolute;z-index:4;left:50%;bottom:6px;transform:translateX(-50%);display:flex;align-items:center;padding:calc(var(--ds) * .145) calc(var(--ds) * .12);border-radius:calc(var(--ds) * .27)}
 .tkd-dock::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.26);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.18)}
-.dfs-night .tkd-dock::before{background:rgba(40,46,64,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35)}
+.dfs-night .tkd-dock::before{background:rgba(39,46,59,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35)}
 .tkd-scene.is-tall .tkd-dock{--ds:17px}
 .tkd-dapp{position:relative;width:var(--ds);height:var(--ds);margin:0 calc(var(--ds) * .03);flex:none;transition:width .5s cubic-bezier(.625,.05,0,1),margin .45s cubic-bezier(.625,.05,0,1),opacity .35s,transform .45s cubic-bezier(.625,.05,0,1)}
 .tkd-dapp img{width:100%;height:100%;display:block}
@@ -1940,7 +1940,7 @@ function initOutro(host) {
   // the cube (page code): the page as it is now turns away; true once Fundamentals faces you, and then it opens
   async function turn() {
     const bg = pageColour();
-    if (!await window.tinkoCube.play({ bg, voidColour: isNight() ? '#070c18' : '#e2dbcf', night: isNight() })) return false;
+    if (!await window.tinkoCube.play({ bg, voidColour: isNight() ? '#0b0d11' : '#e2dbcf', night: isNight() })) return false;
     try { sessionStorage.setItem(HAND_OFF, JSON.stringify({ t: Date.now(), bg, mode: 'cube' })); } catch (e) {}
     location.assign(href);
     return true;
@@ -1984,7 +1984,7 @@ function initOutro(host) {
   // the page's colour here (the section wears the site's background), the same one Fundamentals is drawn on
   function pageColour() {
     for (const el of [host, document.body, document.documentElement]) { const c = getComputedStyle(el).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; }
-    return isNight() ? '#0e1628' : '#f1ede2';
+    return isNight() ? '#141820' : '#f1ede2';
   }
   // back from Fundamentals (the page kept in the browser's memory): no cover, he's back, the key half way up again
   addEventListener('pageshow', e => {
@@ -2111,7 +2111,7 @@ function initMess(host) {
     const phone = W < 600, ih = phone ? 28 : 40, gap = phone ? 46 : 62, top = phone ? 64 : 84, bottom = H - (phone ? 140 : 150);
     const rows = Math.max(4, Math.floor((bottom - top) / gap) + 1);
     // beige sheets, as on the homepage's storm (Rim: the text's colour was too loud), the paper a shade lighter than the page
-    if (im) sprites = night ? fileSprites(im, ih, '#3a4662', '#141d33', 'rgba(0,0,0,.3)', dpr) : fileSprites(im, ih, '#d3c8ba', '#fbf7ee', 'rgba(61,58,53,.07)', dpr);
+    if (im) sprites = night ? fileSprites(im, ih, '#3d4656', '#191e28', 'rgba(0,0,0,.3)', dpr) : fileSprites(im, ih, '#d3c8ba', '#fbf7ee', 'rgba(61,58,53,.07)', dpr);
     const r = bin.getBoundingClientRect(), pr = cv.getBoundingClientRect(); binAt = { x: r.left - pr.left + r.width / 2, y: r.top - pr.top + r.height * .42 };
     if (head) { const hr = head.getBoundingClientRect(); headBand = [hr.top - pr.top - 10, hr.bottom - pr.top + 10]; }
     placeCard();
@@ -2454,7 +2454,7 @@ function initBadge(host) {
 // the first colour behind an element (sections can be see-through), for eyes that should read as holes
 function backdrop(el) {
   for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; }
-  return isNight() ? '#0e1628' : '#f1ede2';
+  return isNight() ? '#141820' : '#f1ede2';
 }
 function initPeek(host) {
   host.classList.add('tko-peek');
@@ -2479,7 +2479,7 @@ const OUTRO_CSS = `
 .tkm-stage{position:absolute!important;inset:0;z-index:1;pointer-events:none}.tkm-stage .tinko-ph{display:none!important}.tkm-dock,.tkm-card{pointer-events:auto}
 .tkm-then{display:inline-block;clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.625,.05,0,1)}.tkm-then.is-on{clip-path:inset(0 -5% 0 0)}
 .tkm-dock{--c-ink:#3d3a36;--c-card:#f1ede2;--tkh-cell:6px;position:absolute;left:50%;bottom:1.5rem;display:flex;align-items:flex-end;gap:1rem;transform:translateX(-50%);transition:opacity .5s,transform .6s cubic-bezier(.625,.05,0,1)}
-.dfs-night .tkm-dock{--c-ink:#fbf7ef;--c-card:#0e1628}
+.dfs-night .tkm-dock{--c-ink:#fbf7ef;--c-card:#141820}
 .tkm-bin{position:relative;width:64px;height:64px;transform-origin:50% 90%}.tkm-bin img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .25s}.tkm-bin img+img{opacity:0}.tkm-bin.is-full img{opacity:0}.tkm-bin.is-full img+img{opacity:1}
 .tkm-count{min-width:7.5rem;padding-bottom:.6rem;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--c-ink)}
 .tkm-count b{font-family:var(--_typography---font-styles--heading),Georgia,serif;font-size:2rem;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
@@ -2488,7 +2488,7 @@ const OUTRO_CSS = `
 .tkm-dock.is-done .tkm-count{opacity:0;min-width:0;max-width:0}.tkm-dock.is-done{gap:1.25rem}
 .tkm-card{--c-card:#fbf7ef;--c-ink:#3d3a36;--c-soft:#7d776f;--c-line:#dfd5ca;--c-calm:#1a97d7;--c-calmsoft:#edf5f9;--fr:28px;position:absolute;left:50%;top:30%;width:min(48rem,calc(100% - 2rem));overflow:hidden;padding:var(--fr);border:0;border-radius:12px;background:var(--c-card);color:var(--c-ink);text-align:center;font-family:"Space Mono",monospace;-webkit-font-smoothing:antialiased;box-shadow:0 0 0 1px rgba(0,0,0,.1),0 50px 100px -40px rgba(61,58,53,.55);opacity:0;transform:translateX(-50%) translateY(24px) scale(calc(var(--fit,1) * .88));transform-origin:50% 0;pointer-events:none;transition:opacity .45s,transform .8s cubic-bezier(.34,1.45,.64,1)}
 .tkm-card.is-on{opacity:1;transform:translateX(-50%) scale(var(--fit,1));pointer-events:auto}
-.dfs-night .tkm-card{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#173241;box-shadow:0 50px 100px -40px rgba(0,0,0,.8)}
+.dfs-night .tkm-card{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#262d3a;box-shadow:0 50px 100px -40px rgba(0,0,0,.8)}
 .tkm-card .tkd-dash.is-top{top:var(--fr)}.tkm-card .tkd-dash.is-bottom{bottom:var(--fr)}
 .tkm-col{position:absolute;left:var(--fr);right:var(--fr);top:var(--fr);bottom:var(--fr);border-inline:1px solid var(--c-line);pointer-events:none}
 .tkm-body{position:relative}
@@ -2515,7 +2515,7 @@ const OUTRO_CSS = `
 /* the safety box (Webflow: .tinko-safebox): its corner brackets, like the course player's focus frame */
 .tinko-safebox::before{content:"";position:absolute;inset:-5px;pointer-events:none;--k:#3d3a35;background:linear-gradient(var(--k),var(--k)) 0 0/18px 2px,linear-gradient(var(--k),var(--k)) 0 0/2px 18px,linear-gradient(var(--k),var(--k)) 100% 0/18px 2px,linear-gradient(var(--k),var(--k)) 100% 0/2px 18px,linear-gradient(var(--k),var(--k)) 0 100%/18px 2px,linear-gradient(var(--k),var(--k)) 0 100%/2px 18px,linear-gradient(var(--k),var(--k)) 100% 100%/18px 2px,linear-gradient(var(--k),var(--k)) 100% 100%/2px 18px;background-repeat:no-repeat;transition:inset .55s cubic-bezier(.625,.05,0,1)}
 .tinko-safebox:hover::before{inset:-12px}
-.dfs-night .tinko-safebox{background-color:rgba(251,247,239,.025);border-color:#2a3550}.dfs-night .tinko-safebox::before{--k:#fbf7ef}
+.dfs-night .tinko-safebox{background-color:rgba(251,247,239,.025);border-color:#2d3543}.dfs-night .tinko-safebox::before{--k:#fbf7ef}
 .dfs-night .tinko-safebox_item{color:#b3aca2}.dfs-night .tinko-safebox_name,.dfs-night .tinko-safebox_icon{color:#fbf7ef}
 .tinko-safebox_badge .tinko-ph{display:none!important}
 .tinko-safebox{background-image:linear-gradient(rgba(61,58,54,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(61,58,54,.055) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
@@ -2553,10 +2553,10 @@ const OUTRO_CSS = `
 .tkc-install b{font-family:var(--_typography---font-styles--heading),Georgia,serif;font-weight:400;font-size:1.6rem;line-height:1}
 .tkc-bar{width:100%;height:3px;border-radius:2px;background:color-mix(in srgb,var(--c-ink) 12%,transparent);overflow:hidden}.tkc-bar i{display:block;width:0;height:100%;background:#1a97d7}.tkc-bar.is-run i{width:100%;transition:width 2s cubic-bezier(.4,0,.2,1)}
 .tkc-install_note{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--c-soft)}
-.dfs-night .tkc-install_tag{background:#173241;color:#1dabfa}
+.dfs-night .tkc-install_tag{background:#262d3a;color:#1dabfa}
 .tinko-course_step{opacity:0;transition:opacity .6s}.tinko-course_step.is-on{opacity:1}
 .tkc-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}.tinko-course_step.is-in .tkc-video{opacity:1}
-.dfs-night .tinko-course_player{background-color:#1b2338;box-shadow:0 0 0 1px rgba(251,247,239,.08),0 34px 70px -36px rgba(0,0,0,.85)}
+.dfs-night .tinko-course_player{background-color:#1d232e;box-shadow:0 0 0 1px rgba(251,247,239,.08),0 34px 70px -36px rgba(0,0,0,.85)}
 .tkc-stage{--c-card:#f6f2ea;--c-ink:#3d3a36;--c-soft:#7d776f;--c-mod:#ebe6dc;--tkh-cell:8px;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;background-color:var(--c-card);background-image:linear-gradient(rgba(61,58,54,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(61,58,54,.05) 1px,transparent 1px);background-size:32px 32px;color:var(--c-ink);font-family:"Space Mono",monospace}
 .tkc-stage_corner{position:absolute;left:4%;right:4%;top:6%;display:flex;justify-content:space-between;font-size:.55rem;line-height:1.35;letter-spacing:.08em;text-transform:uppercase;color:var(--c-soft)}
 .tkc-stage_corner b{font-weight:400;color:var(--c-ink)}.tkc-stage_corner span{text-align:right}
@@ -2642,7 +2642,7 @@ function injectCSS() {
   position:relative;aspect-ratio:1000/620;border-radius:clamp(10px,1.3cqw,14px);overflow:hidden;background:var(--c-card);color:var(--c-ink);font-family:"Space Mono",monospace;-webkit-font-smoothing:antialiased;
   box-shadow:0 0 0 1px rgba(61,58,53,.1),0 2px 4px rgba(61,58,53,.06),0 40px 90px -40px rgba(61,58,53,.55);opacity:0;transform:translateY(1.5rem);transition:opacity .9s cubic-bezier(.33,1,.68,1),transform 1.1s cubic-bezier(.625,.05,0,1),box-shadow .8s cubic-bezier(.33,1,.68,1)}
 .tkh-win.is-on{opacity:1;transform:none}
-.dfs-night .tkh-win{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#173241;box-shadow:0 0 0 1px rgba(251,247,239,.08),0 40px 90px -40px rgba(0,0,0,.75)}
+.dfs-night .tkh-win{--c-card:#292724;--c-ink:#fbf7ef;--c-soft:#b3aca2;--c-line:#3d3a36;--c-calm:#1dabfa;--c-calmsoft:#262d3a;box-shadow:0 0 0 1px rgba(251,247,239,.08),0 40px 90px -40px rgba(0,0,0,.75)}
 @container (max-width:600px){.tkh-win{aspect-ratio:auto;min-height:31rem;--tkh-cell:clamp(9px,3.4cqw,14px)}}
 .tkh-grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .dfs-night .tkh-grain{mix-blend-mode:screen;opacity:.05}

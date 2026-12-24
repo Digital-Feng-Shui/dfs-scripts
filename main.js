@@ -8428,7 +8428,7 @@
     beige: { bg: '#b9af9b', ink: '#3d3a35', light: '#f3ece0', white: '#ffffff' },
     sand: { bg: '#dfd5c9', ink: '#3d3a35', light: '#f6f0e4', white: '#ffffff' },
     blue: { bg: '#0297db', ink: '#143a5e', light: '#e4f3fb', white: '#ffffff' },
-    night: { bg: '#172138', ink: '#0e1628', light: '#8fd3ff', white: '#ffffff' },
+    night: { bg: '#1c212c', ink: '#141820', light: '#8fd3ff', white: '#ffffff' },
     green: { bg: '#8cbf6c', ink: '#122a1e', light: '#d4e8b8', white: '#f4fbe6' }
   };
 
@@ -9547,8 +9547,8 @@
     for (var b = 0; b < 64; b++) B8[b] = (B8[b] + .5) / 64;
     var PAL = { // [day, night], each [back, front]: the homepage journal's colours
       ink: [['#16181d', '#e9e3d6'], ['#16181d', '#c9c3b6']],
-      sea: [['#e3dccf', '#0297db'], ['#1b2236', '#1dabfa']],
-      dusk: [['#0e1628', '#7f90bb'], ['#1b2236', '#8a9bc6']], // night back a step lighter than the page (Rim 30 Nov: at the page's own navy the cover had no edge and looked shorter than its neighbours)
+      sea: [['#e3dccf', '#0297db'], ['#1d222d', '#1dabfa']],
+      dusk: [['#0e1628', '#7f90bb'], ['#1d222d', '#9299a5']], // night back a step lighter than the page (Rim 30 Nov: at the page's own navy the cover had no edge and looked shorter than its neighbours)
       paper: [['#e3dccf', '#3d3a35'], ['#1f2024', '#c9c3b6']]
     };
     var PI = Math.PI;

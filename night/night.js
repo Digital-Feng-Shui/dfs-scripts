@@ -5,7 +5,7 @@
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
   var NIGHT_HERO = BASE + 'HERO_BG_4-night.webp';
   var NIGHT_OVERVIEW = BASE + 'BG_v5-night.webp';
-  var THEME = { day: '#201A1A', night: '#0e1628' };
+  var THEME = { day: '#201A1A', night: '#141820' };
 
   // Pixel icons, drawn on a 9x9 grid so they match the pixel-zen look.
   function pixels(rows, cls) {

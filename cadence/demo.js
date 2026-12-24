@@ -713,7 +713,7 @@ Object.assign(VIGNETTE, {
 });
 EXTRA_CSS.push(u(`.cd-ps{--u:calc(100cqw/900);position:relative;width:900u;height:560u;margin:0;font-size:12u}
 .cd-ps-screen{position:absolute;inset:0;border-radius:10u;background:color-mix(in srgb,var(--line) 50%,var(--sand));overflow:hidden;overflow:clip}
-html.dfs-night .cd-ps-screen{background:var(--brand-colors--light-bage,#0b1630)}
+html.dfs-night .cd-ps-screen{background:var(--brand-colors--light-bage,#141820)}
 .cd-ps-mbar{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:13u;height:18u;padding:0 14u;background:color-mix(in srgb,var(--card) 62%,transparent)}
 .cd-ps-mbar>i{flex:none;width:28u;height:5u;border-radius:3u;background:color-mix(in srgb,var(--soft) 38%,transparent)}
 .cd-ps-mbar>i:first-child{width:9u;background:color-mix(in srgb,var(--ink) 55%,transparent)}

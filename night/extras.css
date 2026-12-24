@@ -3,8 +3,8 @@
 /* Light text on a dark ground looks heavier than dark on light. Thin it back
    so RM Mono and Mondwest keep their light, calm feel at night. */
 html.dfs-night { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-html.dfs-night body { background-color: #0e1628; }
-html.dfs-night ::selection { background: #1a97d7; color: #0e1628; }
+html.dfs-night body { background-color: #141820; }
+html.dfs-night ::selection { background: #1a97d7; color: #141820; }
 
 /* Mountains: night versions of the same images (recoloured, no AI).
    IMAGE LINKS: after uploading the two images to Webflow, put their CDN URLs
@@ -33,7 +33,7 @@ html.dfs-night .tech-stack_icon { filter: brightness(.88); }
 
 /* Nav boxes (Login, My courses): solid by day; at night they take the same
    see-through glass as the nav bar, so they don't read as dark holes. */
-html.dfs-night .btn-animate-chars__bg.is-sign-in { background-color: rgba(23, 33, 56, .35); }
+html.dfs-night .btn-animate-chars__bg.is-sign-in { background-color: rgba(28, 33, 44, .35); }
 html.dfs-night .btn-animate-chars__bg.is-sign-in:hover { background-color: var(--brand-colors--light-bleu); }
 
 /* Blue Enroll buttons keep light text (like by day), not navy. */
@@ -47,14 +47,14 @@ html.dfs-night .reviews_label { filter: invert(1) hue-rotate(180deg) brightness(
    backdrop goes deeper and the cards lift to a lighter, moonlit navy with a
    hairline edge, so they still float. Card flap (inline SVG) matches. */
 html.dfs-night .course-overview_background {
-  background-image: linear-gradient(rgba(4, 8, 18, .45), rgba(4, 8, 18, .45)), var(--dfs-night-overview);
+  background-image: linear-gradient(rgba(7, 9, 12, .45), rgba(7, 9, 12, .45)), var(--dfs-night-overview);
 }
-html.dfs-night .course-item_bottom { background-color: #18233c; box-shadow: inset 0 0 0 1px #26324f; }
-html.dfs-night .course-item_flap svg [fill="#F1EDE2" i] { fill: #18233c; }
-html.dfs-night .course_item:hover .course-item_bottom { background-color: #1d2a47; }
+html.dfs-night .course-item_bottom { background-color: #1d232e; box-shadow: inset 0 0 0 1px #2a323f; }
+html.dfs-night .course-item_flap svg [fill="#F1EDE2" i] { fill: #1d232e; }
+html.dfs-night .course_item:hover .course-item_bottom { background-color: #232935; }
 
 /* The faint marquee words stay quiet, like by day, but just readable. */
-html.dfs-night .cta_pop_texts { color: #3e4b6b; }
+html.dfs-night .cta_pop_texts { color: #424b5b; }
 
 /* Photos: a touch dimmer so they don't glare out of the dark page. */
 html.dfs-night .parallax-img,
@@ -71,7 +71,7 @@ html.dfs-night .rhythms-review_avatar svg [fill="#3D3A35" i] { fill: #3d3a35; }
 html.dfs-night .parallax-img { filter: saturate(.85); }
 html.dfs-night .parallax-bg::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: #5f719c; mix-blend-mode: multiply;
+  background: #67707e; mix-blend-mode: multiply;
 }
 
 /* ---------- The toggle button (sits in the nav, before Login) ---------- */
@@ -139,23 +139,23 @@ html.dfs-night .countdown_component.is-announcement .countdown_label { color: va
 
 /* Money-back guarantee: by day the dashed shapes are beige on beige (barely there).
    At night they'd turn moonlight and pop, so keep them a quiet blue-grey. */
-html.dfs-night .money-back_component svg { color: #34415f; }
+html.dfs-night .money-back_component svg { color: #384150; }
 html.dfs-night .money-back_star { opacity: .35; }
 
 /* Arrow blocks that are dark by day turn moonlight at night: give the arrow the
    night ink, so it isn't white on light ("Learn more"). */
-html.dfs-night .btn-icon-icon__bg.is-dark ~ .btn-icon-icon__wrap { color: #0e1628; }
+html.dfs-night .btn-icon-icon__bg.is-dark ~ .btn-icon-icon__wrap { color: #141820; }
 
 /* Text on top of a photo ("You're The Product Of Your Systems") stays light, as by day:
    it uses the page-beige variable, which turns navy at night. */
 html.dfs-night .mac_text.is-5 { color: #fbf7ee; }
 
 /* Instructor photo: the same moonlit blue as the chapter illustrations. */
-html.dfs-night .instructor_image { filter: brightness(.8) sepia(.3) hue-rotate(185deg) saturate(.9); }
+html.dfs-night .instructor_image { filter: brightness(.8) sepia(.3) hue-rotate(185deg) saturate(.45); }
 
 /* Lesson video cover (the grey mountains behind the title): the same moonlit blue as the instructor photo,
    a bit deeper so it sits with the night mountains instead of glaring out of the dark page. */
-html.dfs-night .bunny-player__placeholder { filter: brightness(.62) sepia(.75) hue-rotate(185deg) saturate(1.5); }
+html.dfs-night .bunny-player__placeholder { filter: brightness(.62) sepia(.75) hue-rotate(185deg) saturate(.5); }
 
 /* Login / sign-up backdrop: night version of the same mountains (recoloured, no AI). */
 html.dfs-night .sing_in_bg { background-image: url(large_BG3-night.webp); }
@@ -186,7 +186,7 @@ html.dfs-night .panel-cap-bottom {
    illustrations, with everything on it in white (title, logo and course label). */
 html.dfs-night .cover_course-card::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: #5f719c; mix-blend-mode: multiply;
+  background: #67707e; mix-blend-mode: multiply;
 }
 html.dfs-night .cover_course-card .course_title,
 html.dfs-night .cover_course-card .logo_icon { color: #f2eee5; }
@@ -198,9 +198,9 @@ html.dfs-night .cover_course-card .course_tag.orange { color: #f2eee5; }
    dashboard script). Courses that aren't open yet (combo class is-inactive, or a
    "Coming soon" on the card) get the same quiet grey-blue as their button. */
 html.dfs-night .click_indicator_cr { background-color: #8fd3f5; border-color: #8fd3f5; }
-html.dfs-night .click_indicator_cr .cr_arrow { color: #0e1628; }
+html.dfs-night .click_indicator_cr .cr_arrow { color: #141820; }
 html.dfs-night .click_indicator_cr.is-inactive,
-html.dfs-night .course_card:has(.coming_soon) .click_indicator_cr { background-color: #1d2944; border-color: #1d2944; }
+html.dfs-night .course_card:has(.coming_soon) .click_indicator_cr { background-color: #222834; border-color: #222834; }
 html.dfs-night .click_indicator_cr.is-inactive .cr_arrow,
 html.dfs-night .course_card:has(.coming_soon) .click_indicator_cr .cr_arrow { color: var(--brand-colors--ll-gray); }
 
@@ -208,18 +208,18 @@ html.dfs-night .course_card:has(.coming_soon) .click_indicator_cr .cr_arrow { co
    on hover the dark-blue fill slides in (as by day) and the text turns highlight blue.
    Only this button for now, not the Enroll button in the same spot (is-full_split). */
 html.dfs-night .btn-icon-link.is-dashb .btn-icon-content.is-bleu_course:not(.is-full_split) {
-  background-color: #8fd3f5; border-color: #8fd3f5; color: #0e1628;
+  background-color: #8fd3f5; border-color: #8fd3f5; color: #141820;
 }
 html.dfs-night .btn-icon-link.is-dashb .btn-icon-content.is-bleu_course:not(.is-full_split):hover { color: #8fd3f5; }
 
 /* Lesson navigation: by day Previous is light (outline) and Next is the dark one. At
    night they'd swap; keep Next the stronger one with its own raised night blue. */
-html.dfs-night .cnb_option.is-dark { background-color: #25324f; color: #f2eee5; }
-html.dfs-night .cnb_option.is-dark:hover { background-color: #2e3d60; }
+html.dfs-night .cnb_option.is-dark { background-color: #2a323f; color: #f2eee5; }
+html.dfs-night .cnb_option.is-dark:hover { background-color: #353d4c; }
 
 /* "Coming soon": by day a dark-grey block. At night a quiet raised block with muted
    text, so it reads as "not yet" instead of a bright light-grey button. */
-html.dfs-night .coming_soon { background-color: #1d2944; }
+html.dfs-night .coming_soon { background-color: #222834; }
 html.dfs-night .coming_soon .text-color-white { color: var(--brand-colors--80-dark_gray); }
 
 /* A nav with a single button (login, course page): the toggle sits right against that
@@ -254,6 +254,8 @@ html.dfs-night .tinko-stage_text { color: rgba(221, 216, 204, .8); }
 html.dfs-night .tinko-stage_link { color: rgba(221, 216, 204, .7); }
 html.dfs-night .tinko-stage { background-image: linear-gradient(rgba(221, 216, 204, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(221, 216, 204, .05) 1px, transparent 1px); }
 /* Tinko's eyes take the night stage colour. */
-html.dfs-night .tinko-stage { --tinko-eye: #141e34; }
+html.dfs-night .tinko-stage { --tinko-eye: #1a1e28; }
 /* Dashboard tool cards: Tinko's eyes stay dark on the moonlit card cover. */
-html.dfs-night .cover_course-card { --tinko-eye: #1d2843; }
+html.dfs-night .cover_course-card { --tinko-eye: #212733; }
+/* Announcement bar: the panel tone, not the tag blue (Rim, 18 Dec: in blue it pops too much). */
+html.dfs-night .announcement_bar { background-color: #1c212c; }

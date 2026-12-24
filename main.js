@@ -3953,13 +3953,17 @@
           console.error('feedback: memberstack update failed', err);
         }
 
+        // The form link (dfs-cart /forms) only knows rhythms and tinko so far: Cadence answers go into the
+        // Rhythms table with "Sent from" = "cadence · <screen>" until it gets its own table (24 Dec).
+        var postAs = feedbackType === 'cadence' ? 'rhythms' : feedbackType;
         var payload = Object.assign({
-          formType: feedbackType ? 'feedback-' + feedbackType : 'feedback',
+          formType: postAs ? 'feedback-' + postAs : 'feedback',
           memberId: member.id || "",
           email: member.auth?.email || "",
           firstName: member.customFields?.["first-name"] || "",
           segment: segmentFor(data.scale)
         }, feedbackType ? linkInfo() : {}, data);
+        if (feedbackType === 'cadence') payload.appScreen = ['cadence', payload.appScreen].filter(Boolean).join(' · ');
 
         try {
           await fetch(FORMS_HOOK, {

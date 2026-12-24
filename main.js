@@ -2010,10 +2010,11 @@
     });
 
     // ==============================================
-    // AUTO-DETECT COURSE FROM URL
-    // e.g., /courses/fundamentals → "fundamentals"
-    const currentCourse = window.location.pathname.split('/courses/')[1]?.split('/')[0] ||
-      'fundamentals';
+    // WHICH COURSE: the router passes the progress key (opts.courseKey), so a course keeps saving under
+    // its own key whatever its address is (V2 moved to /courses/fundamentals on 24 Dec and still saves
+    // under courses['fundamentals-v2']). Fallback: read it from the URL, e.g. /courses/fundamentals → "fundamentals".
+    const currentCourse = (opts && opts.courseKey) ||
+      window.location.pathname.split('/courses/')[1]?.split('/')[0] || 'fundamentals';
     // V2 (/courses/fundamentals-v2): the lesson list comes from the menu itself, so slots can be added
     // in Webflow without touching this file. data-lesson-extra marks a lesson outside the progress bar
     // (optional lessons, Why, Bonus). Progress is saved under courses['fundamentals-v2'], never under 1.0.
@@ -3382,8 +3383,10 @@
             const courseData = courses[courseName];
             if (!courseData.lessons) return;
 
-            // Add-on lessons (lesson 0.3, Tinko) don't count, same as the progress bar in the course
-            const lessons = courseData.lessons.filter(l => l.id !== 'lesson-0.3');
+            // Add-on lessons don't count, same as the progress bar in the course: V1's lesson 0.3 (Tinko,
+            // also in old saves without the flag) and every lesson saved with extra: true (V2's optional ones)
+            const lessons = courseData.lessons.filter(l => !l.extra && l.id !== 'lesson-0.3');
+            if (!lessons.length) return;
             const completed = lessons.filter(l => l.complete).length;
             const total = lessons.length;
             const percent = Math.round((completed / total) * 100);
@@ -9941,13 +9944,21 @@
 
   var AUTH_PAGES = ['/login', '/create-account', '/create-account-2'];
 
-  if (path === '/courses/fundamentals') {
-    dfsCourse();
+  // The two Fundamentals course pages are told apart by their Webflow page id, not their address, so the
+  // slug swap (24 Dec: V2 becomes /courses/fundamentals, V1 becomes /courses/fundamentals-old) can happen
+  // in any order. The old addresses stay as a fallback.
+  var wfPage = document.documentElement.getAttribute('data-wf-page');
+  var COURSE_V2_PAGE = '6ad4b2a25ceae8fe2c8c8d7e', COURSE_V1_PAGE = '693a0a1154f51c398cb13b81';
+  var isCourseV2 = wfPage === COURSE_V2_PAGE || (wfPage !== COURSE_V1_PAGE && path === '/courses/fundamentals-v2');
+  var isCourseV1 = !isCourseV2 && (wfPage === COURSE_V1_PAGE || path === '/courses/fundamentals');
+
+  if (isCourseV1) {
+    dfsCourse({ courseKey: 'fundamentals' });
     dfsFormValidation();
     if (document.querySelector('[data-helper-connect]')) dfsHelper();   // lesson 0.3: Tinko
-  } else if (path === '/courses/fundamentals-v2') {
-    // Fundamentals 2.0 build (staging): same player, lessons read from the menu, own progress key
-    dfsCourse({ lessonsFromMenu: true });
+  } else if (isCourseV2) {
+    // Fundamentals 2.0: same player, lessons read from the menu, own progress key whatever the address
+    dfsCourse({ lessonsFromMenu: true, courseKey: 'fundamentals-v2' });
     dfsFormValidation();
     if (document.querySelector('[data-helper-connect]')) dfsHelper();   // lesson 0.2: Meet Tinko
   } else if (path === '/dashboard') {

@@ -2361,7 +2361,7 @@
         placeholder.removeAttribute('srcset');
       }
       // Load member progress first (before setting initial state)
-      await loadMemberProgress();
+      if (await loadMemberProgress()) saveVisit();
       setInitialState();
       setupCourseItemClicks();
       updateAccordionStatus(); // Set initial accordion status
@@ -2373,7 +2373,7 @@
         // Check if member has saved progress for this course
         if (memberData && memberData.data && memberData.data.courses && memberData.data.courses[
             currentCourse]) {
-          const savedLessons = memberData.data.courses[currentCourse].lessons;
+          const savedLessons = memberData.data.courses[currentCourse].lessons || []; // only a visit so far: no lessons yet
           // Update our lessons array with saved progress
           savedLessons.forEach(savedLesson => {
             const lesson = lessons.find(l => l.id === savedLesson.id);
@@ -2388,31 +2388,33 @@
           updateProgress(true); // true = page load, slower animation
         }
         // (no saved progress yet → keep the defaults)
+        return !!memberData; // only a signed-in member's visit gets saved
       } catch (error) {
         console.error('❌ Error loading member data:', error);
       }
     }
-    // Function to save progress to Memberstack
-    async function saveMemberProgress() {
-      try {
-        // First get existing data to preserve other courses
+    // Memberstack replaces the whole JSON on every save. So saves go one after the other, each on fresh data,
+    // and change only this course.
+    let saving = Promise.resolve();
+    function saveCourse(change) {
+      saving = saving.then(async () => {
         const memberData = await window.$memberstackDom.getMemberJSON();
-        const existingCourses = (memberData && memberData.data && memberData.data.courses) || {};
-        // Update only the current course
-        const updatedCourses = {
-          ...existingCourses,
-          [currentCourse]: {
-            lessons: lessons
-          }
-        };
-        await window.$memberstackDom.updateMemberJSON({
-          json: {
-            courses: updatedCourses
-          }
-        });
-      } catch (error) {
-        console.error('❌ Error saving progress:', error);
-      }
+        const data = (memberData && memberData.data) || {};
+        const courses = data.courses || {};
+        const next = change(courses[currentCourse] || {});
+        if (!next) return;
+        await window.$memberstackDom.updateMemberJSON({ json: { ...data, courses: { ...courses, [currentCourse]: next } } });
+      }).catch((error) => console.error('❌ Error saving progress:', error));
+      return saving;
+    }
+    // The day someone opened the course, for the reminder emails: a visit starts their quiet days again. Once a day at most.
+    function saveVisit() {
+      const now = new Date().toISOString();
+      return saveCourse((course) => (course.visited || '').slice(0, 10) === now.slice(0, 10) ? null : { ...course, visited: now });
+    }
+    // Function to save progress to Memberstack
+    function saveMemberProgress() {
+      return saveCourse((course) => ({ ...course, lessons }));
     }
     // [data-go-lesson="lesson-0.2"] (V2: "Not installed yet? Meet Tinko" on a Tinko step): opens that lesson
     // through its menu row and glides to its install block, if it has one.

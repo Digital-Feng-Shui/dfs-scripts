@@ -2372,6 +2372,12 @@
     // courses, so a later read that comes back without any is a wrong answer and is never written back.
     let loaded = false, hadCourses = false;
     function countCourses(courses) { return courses ? Object.keys(courses).length : 0; }
+    // synced: each lesson as this page last knew it from Memberstack. touched: the lessons ticked or un-ticked on
+    // this page. A save lays only the touched ones over the saved list it just read, so a second open tab
+    // doesn't undo the first one's ticks. touched keeps growing, so every save still repairs an earlier one.
+    const synced = {}, touched = {};
+    function markSynced() { lessons.forEach(lesson => { synced[lesson.id] = lesson.complete; }); }
+    markSynced();
     // Adds the saved ticks to the page's list (a tick made on this page before they arrived stays ticked)
     function applySaved(course) {
       ((course && course.lessons) || []).forEach(savedLesson => {
@@ -2392,6 +2398,7 @@
           applySaved(courses[currentCourse]);
           updateProgress(true); // true = page load, slower animation
         }
+        markSynced();
         // (no saved progress yet → keep the defaults)
         loaded = true;
         return true; // only a signed-in member's visit gets saved
@@ -2418,6 +2425,7 @@
         if (!loaded) { // ticked before the progress arrived: add the saved ticks first
           hadCourses = countCourses(courses) > 0;
           applySaved(courses[currentCourse]);
+          markSynced();
           loaded = true;
           updateProgress(true);
         }
@@ -2449,7 +2457,20 @@
     }
     // Function to save progress to Memberstack (always the page's full list, so a later save repairs an earlier one)
     function saveMemberProgress() {
-      return saveCourse((course) => ({ ...course, lessons }));
+      lessons.forEach(lesson => { if (lesson.complete !== synced[lesson.id]) touched[lesson.id] = lesson.complete; });
+      return saveCourse((course) => {
+        const saved = {};
+        (course.lessons || []).forEach(savedLesson => { saved[savedLesson.id] = !!savedLesson.complete; });
+        let fromElsewhere = false; // ticked or un-ticked in another tab since this page loaded: show it here too
+        lessons.forEach(lesson => {
+          const value = lesson.id in touched ? touched[lesson.id] : (lesson.id in saved ? saved[lesson.id] : lesson.complete);
+          if (value !== lesson.complete) { lesson.complete = value; fromElsewhere = true; }
+          updateLessonUI(lesson.id, lesson.complete);
+        });
+        markSynced();
+        if (fromElsewhere) updateProgress(true);
+        return { ...course, lessons };
+      });
     }
     // [data-go-lesson="lesson-0.2"] (V2: "Not installed yet? Meet Tinko" on a Tinko step): opens that lesson
     // through its menu row and glides to its install block, if it has one.

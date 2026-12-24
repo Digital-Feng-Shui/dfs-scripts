@@ -1,4 +1,4 @@
-// Course progress saving, without network: node tests/course-save.check.mjs main.js (8 checks; v1.7.187 failed 6)
+// Course progress saving, without network: node tests/course-save.check.mjs main.js (11 checks; v1.7.187 failed 6 of the first 8)
 import { readFileSync } from 'node:fs';
 const src = readFileSync(process.argv[2], 'utf8');
 const a = src.indexOf("    // Function to load member's progress from Memberstack"), b = src.indexOf('    // [data-go-lesson=', a);
@@ -68,4 +68,16 @@ const navigator = { locks: { request: async (name, cb) => { held.push(name); ret
 st = { data: { courses: {} } }; p = page(st, { navigator });
 await p.f.loadMemberProgress(); await p.tick('a'); await sleep(10);
 ok('4. the save took the dfs-member-json lock', held[0] === 'dfs-member-json' && ticked(st) === 'a');
+
+// 5. Two open tabs, minutes apart: neither undoes the other's ticks
+st = { data: { courses: { 'fundamentals-v2': { lessons: [] } } } };
+const A = page(st), B = page(st);
+await A.f.loadMemberProgress(); await B.f.loadMemberProgress();
+await A.tick('a'); await sleep(20);
+await B.tick('b'); await sleep(20);
+ok('5. tick a in tab A, later b in tab B: both saved', ticked(st) === 'ab');
+ok('5. tab B now shows a as ticked too', B.ui.a === true);
+B.lessons.find(l => l.id === 'b').complete = false; await B.f.saveMemberProgress(); await sleep(20);
+await A.tick('c'); await sleep(20);
+ok('5. un-tick b in B, then tick c in A: b stays un-ticked', ticked(st) === 'ac');
 console.log(fails ? fails + ' failed' : 'all passed');

@@ -2457,7 +2457,7 @@
     }
     // Function to save progress to Memberstack (always the page's full list, so a later save repairs an earlier one)
     function saveMemberProgress() {
-      lessons.forEach(lesson => { if (lesson.complete !== synced[lesson.id]) touched[lesson.id] = lesson.complete; });
+      lessons.forEach(lesson => { if (lesson.id in touched || lesson.complete !== synced[lesson.id]) touched[lesson.id] = lesson.complete; }); // once touched, the latest click always counts
       return saveCourse((course) => {
         const saved = {};
         (course.lessons || []).forEach(savedLesson => { saved[savedLesson.id] = !!savedLesson.complete; });

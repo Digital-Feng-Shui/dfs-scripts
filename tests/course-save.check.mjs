@@ -1,4 +1,4 @@
-// Course progress saving, without network: node tests/course-save.check.mjs main.js (11 checks; v1.7.187 failed 6 of the first 8)
+// Course progress saving, without network: node tests/course-save.check.mjs main.js (13 checks; v1.7.187 failed 6 of the first 8)
 import { readFileSync } from 'node:fs';
 const src = readFileSync(process.argv[2], 'utf8');
 const a = src.indexOf("    // Function to load member's progress from Memberstack"), b = src.indexOf('    // [data-go-lesson=', a);
@@ -80,4 +80,13 @@ ok('5. tab B now shows a as ticked too', B.ui.a === true);
 B.lessons.find(l => l.id === 'b').complete = false; await B.f.saveMemberProgress(); await sleep(20);
 await A.tick('c'); await sleep(20);
 ok('5. un-tick b in B, then tick c in A: b stays un-ticked', ticked(st) === 'ac');
+
+// 6. Two quick clicks on the same lesson, before the first save is done: the last click counts
+const set = (pg, id, v) => { pg.lessons.find(l => l.id === id).complete = v; return pg.f.saveMemberProgress(); };
+st = { data: { courses: { 'fundamentals-v2': { lessons: [] } } } }; p = page(st);
+await p.f.loadMemberProgress(); set(p, 'a', true); set(p, 'a', false); await sleep(40);
+ok('6. tick a, un-tick a at once: a saved as not ticked', ticked(st) === '' && p.lessons[0].complete === false);
+st = { data: { courses: { 'fundamentals-v2': { lessons: [{ id: 'a', complete: true }] } } } }; p = page(st);
+await p.f.loadMemberProgress(); set(p, 'a', false); set(p, 'a', true); await sleep(40);
+ok('6. un-tick a, tick a at once: a saved as ticked', ticked(st) === 'a' && p.lessons[0].complete === true);
 console.log(fails ? fails + ' failed' : 'all passed');

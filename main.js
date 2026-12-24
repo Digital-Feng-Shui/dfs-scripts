@@ -2367,44 +2367,79 @@
       updateAccordionStatus(); // Set initial accordion status
     }), 200);
     // Function to load member's progress from Memberstack
+    // loaded: the saved progress has been read once (by the load, or by the first save). Until then a tick
+    // must not save the page's own list, or it would replace the earlier ticks. hadCourses: the member had saved
+    // courses, so a later read that comes back without any is a wrong answer and is never written back.
+    let loaded = false, hadCourses = false;
+    function countCourses(courses) { return courses ? Object.keys(courses).length : 0; }
+    // Adds the saved ticks to the page's list (a tick made on this page before they arrived stays ticked)
+    function applySaved(course) {
+      ((course && course.lessons) || []).forEach(savedLesson => {
+        const lesson = lessons.find(l => l.id === savedLesson.id);
+        if (lesson) lesson.complete = lesson.complete || !!savedLesson.complete;
+      });
+      lessons.forEach(lesson => updateLessonUI(lesson.id, lesson.complete));
+    }
     async function loadMemberProgress() {
       try {
         const memberData = await window.$memberstackDom.getMemberJSON();
-        // Check if member has saved progress for this course
-        if (memberData && memberData.data && memberData.data.courses && memberData.data.courses[
-            currentCourse]) {
-          const savedLessons = memberData.data.courses[currentCourse].lessons || []; // only a visit so far: no lessons yet
-          // Update our lessons array with saved progress
-          savedLessons.forEach(savedLesson => {
-            const lesson = lessons.find(l => l.id === savedLesson.id);
-            if (lesson) {
-              lesson.complete = savedLesson.complete;
-            }
-          });
-          // Update UI to reflect loaded progress
-          lessons.forEach(lesson => {
-            updateLessonUI(lesson.id, lesson.complete);
-          });
+        if (!memberData) return false; // not signed in: nothing to load or save
+        if (loaded) return true; // a save already read and applied the saved progress
+        const courses = memberData.data && memberData.data.courses;
+        hadCourses = countCourses(courses) > 0;
+        // Check if member has saved progress for this course (only a visit so far: no lessons yet)
+        if (courses && courses[currentCourse]) {
+          applySaved(courses[currentCourse]);
           updateProgress(true); // true = page load, slower animation
         }
         // (no saved progress yet → keep the defaults)
-        return !!memberData; // only a signed-in member's visit gets saved
+        loaded = true;
+        return true; // only a signed-in member's visit gets saved
       } catch (error) {
         console.error('❌ Error loading member data:', error);
       }
     }
     // Memberstack replaces the whole JSON on every save. So saves go one after the other, each on fresh data,
-    // and change only this course.
+    // and change only this course. Each one gets SAVE_WAIT ms: a request that never answers (bad wifi, laptop
+    // asleep) doesn't hold up the ticks after it, and if it lands late anyway, the current list is saved again
+    // over it. A browser lock keeps two open tabs from saving at the same moment.
+    const SAVE_WAIT = 10000;
     let saving = Promise.resolve();
     function saveCourse(change) {
-      saving = saving.then(async () => {
+      const run = async () => {
         const memberData = await window.$memberstackDom.getMemberJSON();
-        const data = (memberData && memberData.data) || {};
+        if (!memberData) return; // not signed in
+        const data = memberData.data || {};
         const courses = data.courses || {};
+        if (hadCourses && !countCourses(courses)) {
+          console.warn('Progress not saved: Memberstack answered without your saved courses. Try again in a moment.');
+          return;
+        }
+        if (!loaded) { // ticked before the progress arrived: add the saved ticks first
+          hadCourses = countCourses(courses) > 0;
+          applySaved(courses[currentCourse]);
+          loaded = true;
+          updateProgress(true);
+        }
         const next = change(courses[currentCourse] || {});
         if (!next) return;
         await window.$memberstackDom.updateMemberJSON({ json: { ...data, courses: { ...courses, [currentCourse]: next } } });
-      }).catch((error) => console.error('❌ Error saving progress:', error));
+      };
+      const attempt = () => {
+        const request = run();
+        let timer;
+        const late = new Promise((resolve, reject) => {
+          timer = setTimeout(() => {
+            request.then(() => saveMemberProgress(), () => {}); // it may still land later, with an older list
+            reject(new Error('the save took longer than ' + SAVE_WAIT / 1000 + ' seconds'));
+          }, SAVE_WAIT);
+        });
+        return Promise.race([request, late]).finally(() => clearTimeout(timer));
+      };
+      const locks = typeof navigator !== 'undefined' && navigator.locks;
+      saving = saving
+        .then(() => (locks ? locks.request('dfs-member-json', attempt) : attempt()))
+        .catch((error) => console.error('❌ Error saving progress:', error));
       return saving;
     }
     // The day someone opened the course, for the reminder emails: a visit starts their quiet days again. Once a day at most.
@@ -2412,7 +2447,7 @@
       const now = new Date().toISOString();
       return saveCourse((course) => (course.visited || '').slice(0, 10) === now.slice(0, 10) ? null : { ...course, visited: now });
     }
-    // Function to save progress to Memberstack
+    // Function to save progress to Memberstack (always the page's full list, so a later save repairs an earlier one)
     function saveMemberProgress() {
       return saveCourse((course) => ({ ...course, lessons }));
     }

@@ -10081,7 +10081,8 @@
     if (document.querySelector('[data-foot]')) dfsFooter();                  // the new footer (component)
     if (document.querySelector('[data-art]')) dfsBlogArt(); // blog covers: drawn dither scenes
     // /fundamentals-v2-sales (Rim, 7 Dec): the V2 sales page carries V1's dinosaur section, reviews and checkout
-    if (path === '/' || path === '/fundamentals-v2-sales') dfsHome();
+    // /fundamentals-v3 (Rim, 26 Dec): V3 test copy of the sales page, staging only (draft before a live publish)
+    if (path === '/' || path === '/fundamentals-v2-sales' || path === '/fundamentals-v3') dfsHome();
   });
 
 })();

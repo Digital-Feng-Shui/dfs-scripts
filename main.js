@@ -376,6 +376,48 @@
     });
   }
 
+  // Calendar links (26 Dec, asked by NEWSLETTER/EMAILS): a [data-choice-calendar] line near a day picker. It stays
+  // hidden until a day is picked, then its links ([data-cal="google|apple|outlook"]) add that day to the calendar,
+  // all day. Same event as the reminder emails' calendarLinks() (reminders/v2-worker/worker.js); Apple = the .ics file.
+  function dfsChoiceCalendar() {
+    const TITLE = 'Start the Digital Feng Shui course';
+    const DETAILS = 'Your first lesson: https://www.digital-fengshui.com/courses/fundamentals';
+    const ICS = 'https://dfs-nudge.thomas-aukema.workers.dev/ics?d=';
+    const q = (o) => new URLSearchParams(o).toString().replace(/\+/g, '%20');
+    function links(day) {
+      const next = new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10);
+      return {
+        google: 'https://calendar.google.com/calendar/render?' + q({ action: 'TEMPLATE', text: TITLE, details: DETAILS }) +
+          '&dates=' + day.replace(/-/g, '') + '/' + next.replace(/-/g, ''),
+        outlook: 'https://outlook.live.com/calendar/0/deeplink/compose?' + q({ path: '/calendar/action/compose', rru: 'addevent',
+          subject: TITLE, startdt: day, enddt: next, allday: 'true', body: DETAILS }),
+        apple: ICS + day
+      };
+    }
+    document.querySelectorAll('[data-choice-calendar]').forEach(function (line) {
+      const group = (line.closest('[data-choice-reveal], form') || document).querySelector('[data-choice-dates]');
+      if (!group || line.__calendarReady) return;
+      line.__calendarReady = true;
+      function update() {
+        const picked = group.querySelector('input[type="radio"]:checked');
+        const day = picked && /^\d{4}-\d{2}-\d{2}$/.test(picked.value) ? picked.value : '';
+        line.style.display = day ? '' : 'none';
+        if (!day) return;
+        const urls = links(day);
+        line.querySelectorAll('[data-cal]').forEach(function (a) {
+          const url = urls[a.getAttribute('data-cal')];
+          if (!url) return;
+          a.href = url;
+          if (a.getAttribute('data-cal') === 'apple') a.removeAttribute('target');   // a file download: the form stays
+          else { a.target = '_blank'; a.rel = 'noopener'; }                           // a new tab, so the form isn't lost
+        });
+        relayoutScroll();
+      }
+      group.addEventListener('change', update);
+      update();
+    });
+  }
+
   function dfsChoiceFields() {
     // 1. Collapsible "pick one" fields
     document.querySelectorAll('[data-choice]').forEach(function (field) {
@@ -10006,6 +10048,7 @@
   // Form pieces first, so the form validation below sees the final radio buttons
   syncRadioNames(document);
   dfsChoiceDates();
+  dfsChoiceCalendar();
   dfsChoiceFields();
 
   var AUTH_PAGES = ['/login', '/create-account', '/create-account-2'];

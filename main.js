@@ -2451,9 +2451,13 @@
       return saving;
     }
     // The day someone opened the course, for the reminder emails: a visit starts their quiet days again. Once a day at most.
+    // tz: their time zone ("Europe/Amsterdam"), so those emails arrive in their own morning. Saved again when it changes.
     function saveVisit() {
       const now = new Date().toISOString();
-      return saveCourse((course) => (course.visited || '').slice(0, 10) === now.slice(0, 10) ? null : { ...course, visited: now });
+      let tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (error) {}
+      return saveCourse((course) => (course.visited || '').slice(0, 10) === now.slice(0, 10) && (!tz || course.tz === tz)
+        ? null : { ...course, visited: now, ...(tz ? { tz } : {}) });
     }
     // Function to save progress to Memberstack (always the page's full list, so a later save repairs an earlier one)
     function saveMemberProgress() {

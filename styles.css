@@ -875,6 +875,8 @@ html.dfs-night .rhythms-app_peaks::after{content:"";position:absolute;inset:0;ba
 
 /* Interface pieces aren't text to select: buttons, the app demos, and anything with data-no-select */
 [data-no-select],.button,.w-button,.rhythms-app,.rhythms-toast,[data-rhythms-step]{-webkit-user-select:none;user-select:none}
+/* the top bar and its menu: a small drag or Cmd+A never turns the words blue; everything stays clickable */
+.navbar_container,.site-menu_panel{-webkit-user-select:none;user-select:none}
 .rhythms-app [contenteditable="true"]{-webkit-user-select:text;user-select:text}
 
 /* The app's note on the Rhythms window (main.js dfsRhythmsToast; /rhythms hero and the V2 page's Rhythms section).
